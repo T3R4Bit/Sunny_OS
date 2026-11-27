@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Parhelion</title>
+  <rect width="64" height="64" rx="6" fill="#07080a"/>
+  <circle cx="32" cy="32" r="9" fill="#2596be"/>
+  <path d="M32 8a24 24 0 0 1 24 24" fill="none" stroke="#f7d101" stroke-width="4"/>
+  <path d="M32 56A24 24 0 0 1 8 32" fill="none" stroke="#c80f67" stroke-width="4"/>
+</svg>

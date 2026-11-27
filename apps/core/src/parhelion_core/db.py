@@ -1,0 +1,126 @@
+"""SQLite (WAL) storage. Single process, one connection guarded by a lock."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+  scopes TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT, revoked_at TEXT);
+CREATE TABLE IF NOT EXISTS layouts (
+  device_id TEXT NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL,
+  PRIMARY KEY (device_id, name));
+CREATE TABLE IF NOT EXISTS signals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, logging_day TEXT NOT NULL,
+  device_id TEXT, kind TEXT NOT NULL, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS transitions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, logging_day TEXT NOT NULL,
+  from_state TEXT NOT NULL, to_state TEXT NOT NULL, score REAL NOT NULL,
+  reason TEXT NOT NULL, signals TEXT NOT NULL,
+  corrected_state TEXT, corrected_ts TEXT, note TEXT);
+CREATE TABLE IF NOT EXISTS sleep_sessions (
+  night TEXT PRIMARY KEY, start_ts TEXT, end_ts TEXT,
+  garmin_start TEXT, garmin_end TEXT, corrected INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS checkins (
+  day TEXT NOT NULL, question_id TEXT NOT NULL, value TEXT NOT NULL, ts TEXT NOT NULL,
+  PRIMARY KEY (day, question_id));
+CREATE TABLE IF NOT EXISTS debriefs (
+  day TEXT NOT NULL, mode TEXT NOT NULL, generated_at TEXT NOT NULL, body TEXT NOT NULL,
+  opened_at TEXT, PRIMARY KEY (day, mode));
+CREATE TABLE IF NOT EXISTS cards (
+  id TEXT PRIMARY KEY, day TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'open', updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL, due TEXT, category TEXT NOT NULL DEFAULT '',
+  done_at TEXT, source TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS facts (
+  id TEXT PRIMARY KEY, day TEXT NOT NULL, text TEXT NOT NULL, kind TEXT NOT NULL,
+  status TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS local_events (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL, start_ts TEXT NOT NULL, end_ts TEXT NOT NULL,
+  source TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS dumps (
+  id TEXT PRIMARY KEY, day TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL,
+  created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS research (
+  id TEXT PRIMARY KEY, topic TEXT NOT NULL, urls TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', sources INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, finished_at TEXT);
+CREATE TABLE IF NOT EXISTS night_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, night TEXT NOT NULL, job TEXT NOT NULL,
+  status TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT,
+  spend_usd REAL NOT NULL DEFAULT 0, detail TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS spend (
+  day TEXT NOT NULL, bucket TEXT NOT NULL, usd REAL NOT NULL, PRIMARY KEY (day, bucket));
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, type TEXT NOT NULL, body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS events_ts ON events (ts);
+CREATE TABLE IF NOT EXISTS metrics (
+  ts TEXT NOT NULL, name TEXT NOT NULL, value REAL NOT NULL, PRIMARY KEY (name, ts));
+CREATE TABLE IF NOT EXISTS health_days (day TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, level TEXT NOT NULL,
+  text TEXT NOT NULL, delivered_at TEXT);
+"""
+
+Row = dict[str, Any]
+
+
+class Database:
+    def __init__(self, path: Path | str) -> None:
+        if path != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
+        self._conn.row_factory = sqlite3.Row
+        with self._lock:
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
+            self._conn.execute("PRAGMA busy_timeout=5000")
+            self._conn.executescript(SCHEMA)
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    def run(self, sql: str, params: Iterable[Any] = ()) -> int:
+        with self._lock:
+            cursor = self._conn.execute(sql, tuple(params))
+            return cursor.lastrowid or 0
+
+    def many(self, sql: str, rows: Iterable[tuple[Any, ...]]) -> None:
+        with self._lock:
+            self._conn.execute("BEGIN")
+            try:
+                self._conn.executemany(sql, rows)
+                self._conn.execute("COMMIT")
+            except Exception:
+                self._conn.execute("ROLLBACK")
+                raise
+
+    def all(self, sql: str, params: Iterable[Any] = ()) -> list[Row]:
+        with self._lock:
+            return [dict(r) for r in self._conn.execute(sql, tuple(params)).fetchall()]
+
+    def one(self, sql: str, params: Iterable[Any] = ()) -> Row | None:
+        rows = self.all(sql, params)
+        return rows[0] if rows else None
+
+    def get(self, key: str, default: Any = None) -> Any:
+        row = self.one("SELECT value FROM kv WHERE key = ?", (key,))
+        return json.loads(row["value"]) if row else default
+
+    def put(self, key: str, value: Any) -> None:
+        self.run(
+            "INSERT INTO kv (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, json.dumps(value)),
+        )

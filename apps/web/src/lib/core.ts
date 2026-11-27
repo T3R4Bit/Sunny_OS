@@ -1,0 +1,262 @@
+/** The client's whole connection to core: session, REST client, one socket and live state. */
+import {
+  type AgentEvent,
+  type AlertData,
+  type ChatDelta,
+  CoreSocket,
+  createClient,
+  type LinkStatus,
+  type ServerMessage,
+  type SessionInfo,
+  type SleepState,
+  type SleepStateName,
+  unwrap,
+  type WidgetState,
+} from "@parhelion/api";
+import { cache } from "./cache";
+import { desktopCredentials, isDesktop, transport } from "./platform";
+import { createStore, useStore } from "./store";
+
+export { unwrap };
+export const api = createClient(window.location.origin, transport.fetcher);
+
+export interface AppState {
+  phase: "loading" | "ready" | "signin" | "setup";
+  session: SessionInfo | null;
+  link: LinkStatus;
+  widgets: Record<string, WidgetState>;
+  sleep: SleepState | null;
+  events: AgentEvent[];
+  alerts: (AlertData & { id: number })[];
+  notice: string | null;
+  confirmUrl: string | null;
+}
+
+export const store = createStore<AppState>({
+  phase: "loading",
+  session: null,
+  link: "connecting",
+  widgets: {},
+  sleep: null,
+  events: [],
+  alerts: [],
+  notice: null,
+  confirmUrl: null,
+});
+
+export const useApp = <T>(select: (state: AppState) => T) => useStore(store, select);
+
+export function useScope(scope: string): boolean {
+  return useApp((s) => s.session?.scopes?.includes(scope) ?? false);
+}
+
+export const notify = (notice: string) => store.set({ notice });
+export const confirmLink = (url: string) => store.set({ confirmUrl: url });
+
+export function report(error: unknown): void {
+  notify(error instanceof Error ? error.message : "Request failed.");
+}
+
+// Chat frames bypass the store: only the message being streamed re-renders.
+type ChatListener = (delta: ChatDelta) => void;
+const chatListeners = new Map<string, Set<ChatListener>>();
+
+export function watchChat(sessionId: string, listener: ChatListener): () => void {
+  const set = chatListeners.get(sessionId) ?? new Set();
+  set.add(listener);
+  chatListeners.set(sessionId, set);
+  socket.watch(sessionId);
+  return () => {
+    set.delete(listener);
+    if (!set.size) {
+      chatListeners.delete(sessionId);
+      socket.unwatch(sessionId);
+    }
+  };
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const { widgets, sleep, session } = store.get();
+    void cache.put("snapshot", { widgets, sleep, session });
+  }, 400);
+}
+
+let alertId = 0;
+function receive(message: ServerMessage) {
+  switch (message.type) {
+    case "snapshot": {
+      const known = store.get().widgets;
+      // A widget core has not fetched yet must not erase a cached value.
+      const widgets = Object.fromEntries(
+        Object.entries(message.data.widgets).map(([key, next]) => [
+          key,
+          next.data == null && known[key]?.data != null ? known[key]! : next,
+        ]),
+      );
+      store.set({ widgets, sleep: message.data.sleep });
+      persist();
+      break;
+    }
+    case "widget":
+      store.set((s) => ({ widgets: { ...s.widgets, [message.data.key]: message.data } }));
+      persist();
+      break;
+    case "sleep":
+      store.set({ sleep: message.data });
+      persist();
+      break;
+    case "agent":
+      store.set((s) => ({ events: [...s.events.slice(-99), message.data] }));
+      break;
+    case "chat":
+      for (const listener of chatListeners.get(message.data.session_id) ?? []) {
+        listener(message.data);
+      }
+      break;
+    case "alert":
+      store.set((s) => ({
+        alerts: [...s.alerts.slice(-4), { ...message.data, id: ++alertId }],
+      }));
+      break;
+  }
+}
+
+export const socket = new CoreSocket({
+  open: transport.openSocket,
+  onMessage: receive,
+  onStatus: (link) => {
+    store.set({ link });
+    if (link === "unauthorized") void signedOut();
+  },
+});
+
+export async function signedOut(): Promise<void> {
+  socket.stop();
+  await cache.clear();
+  store.set({ phase: "signin", session: null, widgets: {}, sleep: null, events: [] });
+}
+
+export async function boot(kiosk: boolean): Promise<void> {
+  const warm = await cache.get<Pick<AppState, "widgets" | "sleep" | "session">>("snapshot");
+  if (warm?.session) {
+    store.set({
+      phase: "ready",
+      session: warm.session,
+      widgets: warm.widgets,
+      sleep: warm.sleep,
+    });
+  }
+  if (isDesktop && !(await desktopCredentials()).configured) {
+    store.set({ phase: "setup" });
+    return;
+  }
+  try {
+    let session = await unwrap(api.GET("/api/auth/session"));
+    if (!session.authenticated && session.fixtures) {
+      session = await unwrap(
+        api.POST("/api/auth/fixture-login", { body: { profile: kiosk ? "kiosk" : "web" } }),
+      );
+    }
+    if (!session.authenticated) {
+      await signedOut();
+      return;
+    }
+    if (warm?.session && warm.session.device_id !== session.device_id) {
+      await cache.clear();
+      store.set({ widgets: {}, sleep: null });
+    }
+    store.set({ phase: "ready", session });
+    persist();
+    socket.start();
+  } catch (error) {
+    // Core unreachable: keep showing the cache and keep trying.
+    if (!warm?.session) report(error);
+    store.set({ link: "closed" });
+    setTimeout(() => void boot(kiosk), 5000);
+  }
+}
+
+export async function setSleep(target: Exclude<SleepStateName, "waking">): Promise<void> {
+  const before = store.get().sleep;
+  if (before) {
+    store.set({
+      sleep: { ...before, state: target, pending: null, dim: target === "cant_sleep" },
+    });
+  }
+  try {
+    store.set({ sleep: await unwrap(api.POST("/api/sleep/toggle", { body: { state: target } })) });
+  } catch (error) {
+    store.set({ sleep: before });
+    report(error);
+  }
+}
+
+export async function resolvePending(action: "accept" | "cancel"): Promise<void> {
+  const path = action === "accept" ? "/api/sleep/pending/accept" : "/api/sleep/pending/cancel";
+  try {
+    store.set({ sleep: await unwrap(api.POST(path)) });
+  } catch (error) {
+    report(error);
+  }
+}
+
+export async function toggleTask(id: string): Promise<void> {
+  const state = store.get().widgets.tasks;
+  if (state?.data) {
+    const data = state.data as { open: { id: string }[]; done_today: { id: string }[] };
+    const item = data.open.find((t) => t.id === id) ?? data.done_today.find((t) => t.id === id);
+    if (item) {
+      const done = data.open.includes(item);
+      const without = (list: { id: string }[]) => list.filter((t) => t.id !== id);
+      const moved = { ...item, done };
+      store.set((s) => ({
+        widgets: {
+          ...s.widgets,
+          tasks: {
+            ...state,
+            data: {
+              open: done ? without(data.open) : [...data.open, moved],
+              done_today: done ? [moved, ...data.done_today] : without(data.done_today),
+            },
+          },
+        },
+      }));
+    }
+  }
+  try {
+    await unwrap(api.POST("/api/tasks/{task_id}/toggle", { params: { path: { task_id: id } } }));
+  } catch (error) {
+    if (state) store.set((s) => ({ widgets: { ...s.widgets, tasks: state } }));
+    report(error);
+  }
+}
+
+export async function decideApproval(
+  id: string,
+  choice: "once" | "session" | "always" | "deny",
+): Promise<void> {
+  const state = store.get().widgets.approvals;
+  const data = state?.data as { pending: { id: string }[] } | undefined;
+  if (state && data) {
+    store.set((s) => ({
+      widgets: {
+        ...s.widgets,
+        approvals: { ...state, data: { pending: data.pending.filter((a) => a.id !== id) } },
+      },
+    }));
+  }
+  try {
+    await unwrap(
+      api.POST("/api/approvals/{approval_id}", {
+        params: { path: { approval_id: id } },
+        body: { choice },
+      }),
+    );
+  } catch (error) {
+    if (state) store.set((s) => ({ widgets: { ...s.widgets, approvals: state } }));
+    report(error);
+  }
+}

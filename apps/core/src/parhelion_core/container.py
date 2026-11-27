@@ -1,0 +1,397 @@
+"""Builds every service once and wires them together."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from collections.abc import Coroutine
+from datetime import timedelta
+
+from .activity import ActivityLog
+from .adapters import calendar, system, weather
+from .auth import AuthStore
+from .bus import EventBus
+from .clock import Clock, iso, logging_day, parse_iso
+from .config import Settings
+from .db import Database
+from .debrief.checkin import Checkins
+from .debrief.dump import Dumps
+from .debrief.service import DebriefService
+from .health import adapter as health_adapter
+from .health.service import HealthService
+from .hermes.base import HermesAdapter
+from .hermes.fixture import FixtureHermes
+from .hermes.real import RealHermes
+from .hermes.unconfigured import UnconfiguredHermes
+from .money.adapter import MoneyAdapter, UnconfiguredMoney
+from .money.csv_import import CsvMoney
+from .money.fixture import FixtureMoney
+from .money.service import MoneyService
+from .money.warren import FixtureWarren, HttpWarren, UnconfiguredWarren, WarrenAdapter
+from .night.jobs import NightRunner
+from .night.research import Fetcher
+from .schemas import (
+    AdapterStatus,
+    AgentData,
+    AgentEvent,
+    ApprovalsData,
+    ChatDelta,
+    EventsData,
+    SystemData,
+    WeatherData,
+)
+from .security import RateLimiter
+from .sleep.engine import CANT_SLEEP, SLEEPING, Transition
+from .sleep.service import SleepService
+from .spend import Llm
+from .stats import StatsService
+from .tasks import TaskStore
+from .widgets import Source, WidgetHub
+
+log = logging.getLogger(__name__)
+TICK_SECONDS = 5
+METRIC_EVERY = timedelta(minutes=5)
+
+
+class Core:
+    def __init__(
+        self,
+        settings: Settings,
+        clock: Clock | None = None,
+        db: Database | None = None,
+        hermes: HermesAdapter | None = None,
+    ) -> None:
+        self.settings = settings
+        self.clock = clock or Clock(settings.tz)
+        fixtures = settings.fixtures
+        name = "fixtures.sqlite3" if fixtures else "parhelion.sqlite3"
+        self.db = db or Database(settings.data_dir / name)
+        self.bus = EventBus()
+        self.auth = AuthStore(self.db, self.clock)
+        self.signal_limit = RateLimiter(30, 60)
+        self.login_limit = RateLimiter(10, 60)
+
+        self.hermes = hermes or self._build_hermes()
+        self.calendar: calendar.CalendarAdapter
+        self.weather: weather.WeatherAdapter
+        self.system: system.SystemAdapter
+        health: health_adapter.HealthAdapter
+        money: MoneyAdapter
+        warren: WarrenAdapter
+        if fixtures:
+            self.calendar = calendar.FixtureCalendar(self.clock)
+            self.weather = weather.FixtureWeather(self.clock)
+            self.system = system.FixtureSystem(self.clock)
+            health = health_adapter.FixtureHealth(self.clock)
+            money = FixtureMoney(self.clock)
+            warren = FixtureWarren(self.clock)
+        else:
+            s = settings
+            self.calendar = (
+                calendar.IcsCalendar(s.calendar_urls, self.clock)
+                if s.calendar_urls
+                else calendar.UnconfiguredCalendar()
+            )
+            key = s.openweather_key.get_secret_value()
+            self.weather = (
+                weather.OpenWeather(key, s.lat, s.lon, self.clock)
+                if key and s.lat and s.lon
+                else weather.UnconfiguredWeather()
+            )
+            self.system = (
+                system.PrometheusSystem(s.metric_endpoints)
+                if s.metric_endpoints
+                else system.UnconfiguredSystem()
+            )
+            password = s.garmin_password.get_secret_value()
+            health = (
+                health_adapter.GarminHealth(s.garmin_email, password, s.garmin_tokenstore)
+                if s.garmin_email and password
+                else health_adapter.UnconfiguredHealth()
+            )
+            money = CsvMoney(s.money_csv_dir) if s.money_csv_dir else UnconfiguredMoney()
+            warren = (
+                HttpWarren(s.warren_url, s.warren_token.get_secret_value())
+                if s.warren_url
+                else UnconfiguredWarren()
+            )
+
+        self.sleep = SleepService(self.db, self.clock, self.bus)
+        self.tasks = TaskStore(self.db, self.clock)
+        self.money = MoneyService(money, warren, self.clock)
+        self.health = HealthService(
+            self.db, self.clock, health, self.weather, self.sleep, settings.weights
+        )
+        self.llm = Llm(
+            self.db,
+            self.clock,
+            self.hermes,
+            {"day": settings.day_spend_budget_usd, "night": settings.night_spend_budget_usd},
+            settings.usd_per_mtoken,
+        )
+        self.checkins = Checkins(self.db, self.clock)
+        self.dumps = Dumps(self.db, self.clock, self.llm, self.tasks)
+        self.night = NightRunner(
+            self.db,
+            self.clock,
+            self.llm,
+            self.hermes,
+            self.sleep,
+            self.health,
+            settings.vault_dir,
+            self._fetcher,
+        )
+        self.debriefs = DebriefService(
+            self.db,
+            self.clock,
+            settings.vault_dir,
+            self.calendar,
+            self.weather,
+            self.health,
+            self.money,
+            self.tasks,
+            self.sleep,
+            self.checkins,
+            self.dumps,
+        )
+        self.activity = ActivityLog(self.db, self.clock, self.hermes, settings.profiles)
+        self.stats = StatsService(
+            self.db, self.clock, self.health, self.money, self.hermes, self.activity
+        )
+        self.widgets = WidgetHub(self.db, self.clock, self.bus, self._sources())
+        self.hermes.on(self._on_hermes)
+        self.sleep.on_transition(self._on_transition)
+        self._background: set[asyncio.Task] = set()
+        self._refresh_queued: set[str] = set()
+
+    def _build_hermes(self) -> HermesAdapter:
+        s = self.settings
+        if s.fixtures:
+            return FixtureHermes(self.clock)
+        token = s.hermes_token.get_secret_value()
+        if s.hermes_url and token:
+            return RealHermes(s.hermes_url, token, s.profiles, self.clock)
+        return UnconfiguredHermes()
+
+    def _fetcher(self) -> Fetcher:
+        if self.settings.fixtures:
+            import httpx
+
+            def canned(request: httpx.Request) -> httpx.Response:
+                return httpx.Response(200, text=f"<p>Fixture page for {request.url.path}.</p>")
+
+            return Fetcher(
+                ["example.org"],
+                self.settings.research_max_fetches,
+                httpx.AsyncClient(transport=httpx.MockTransport(canned)),
+            )
+        return Fetcher(self.settings.research_hosts, self.settings.research_max_fetches)
+
+    # ── widget sources ────────────────────────────────────────────────────────
+
+    def _sources(self) -> list[Source]:
+        async def sleep_state():
+            return self.sleep.state()
+
+        async def events():
+            now = self.clock.now()
+            found = await self.debriefs.events_between(now, now + timedelta(days=3))
+            return EventsData(events=[e for e in found if parse_iso(e.end) > now][:8])
+
+        async def tasks():
+            return self.tasks.data()
+
+        async def agent():
+            status = await self.hermes.status()
+            return AgentData(
+                sessions=await self.hermes.live_sessions(),
+                gateway_latency_ms=status.latency_ms,
+                version=status.version,
+            )
+
+        async def approvals():
+            return ApprovalsData(pending=await self.hermes.approvals())
+
+        async def readiness():
+            data = self.health.today()
+            if data.sleep_minutes is None and self.health.adapter.mode == "unconfigured":
+                from .adapters import Unconfigured as Missing
+
+                raise Missing("Set GARMIN_EMAIL and GARMIN_PASSWORD")
+            return data
+
+        async def weather_now():
+            current = await self.weather.current()
+            today = logging_day(self.clock.now())
+            history = [d.pressure_hpa for d in self.health.days(14) if d.pressure_hpa is not None]
+            yesterday = next(
+                (
+                    d.pressure_hpa
+                    for d in self.health.days(3)
+                    if d.day == (today - timedelta(days=1)).isoformat()
+                ),
+                None,
+            )
+            return WeatherData(
+                **current.__dict__,
+                pressure_change_24h=None
+                if yesterday is None
+                else round(current.pressure_hpa - yesterday, 1),
+                pressure_series=history,
+            )
+
+        async def system_hosts():
+            hosts = await self.system.hosts()
+            self._record_metrics(hosts)
+            return SystemData(hosts=hosts)
+
+        return [
+            Source("sleep", 30, sleep_state),
+            Source("events", 300, events),
+            Source("tasks", 60, tasks),
+            Source("agent", 5, agent),
+            Source("approvals", 10, approvals),
+            Source("readiness", 600, readiness),
+            Source("weather", 900, weather_now),
+            Source("money", 900, self.money.snapshot, "finance:read"),
+            Source("warren", 120, self.money.warren.snapshot, "finance:read"),
+            Source("system", 15, system_hosts),
+            Source("activity", 120, self.activity.summary),
+        ]
+
+    def _record_metrics(self, hosts: list) -> None:
+        now = self.clock.now()
+        last = self.db.get("metrics.last")
+        if last and now - parse_iso(last) < METRIC_EVERY:
+            return
+        self.db.put("metrics.last", iso(now))
+        self.db.many(
+            "INSERT OR REPLACE INTO metrics (ts, name, value) VALUES (?,?,?)",
+            [
+                (iso(now), f"{h.name}:{key}", getattr(h, key))
+                for h in hosts
+                for key in ("cpu", "ram", "gpu")
+                if getattr(h, key) is not None
+            ],
+        )
+
+    # ── wiring ────────────────────────────────────────────────────────────────
+
+    def spawn(self, work: Coroutine) -> None:
+        task = asyncio.create_task(work)
+        self._background.add(task)
+        task.add_done_callback(self._background.discard)
+
+    def refresh_soon(self, *keys: str) -> None:
+        """Coalesces bursts of changes into one fetch per widget."""
+        for key in keys:
+            if key in self._refresh_queued:
+                continue
+            self._refresh_queued.add(key)
+
+            async def later(name: str = key) -> None:
+                await asyncio.sleep(0.2)
+                self._refresh_queued.discard(name)
+                await self.widgets.refresh(name)
+
+            self.spawn(later())
+
+    def _on_hermes(self, kind: str, payload: object) -> None:
+        if kind == "agent" and isinstance(payload, AgentEvent):
+            self.activity.record(payload)
+            self.bus.publish("agent", payload.model_dump(exclude_none=True))
+            if payload.type == "approval":
+                self.sleep.alert(f"Approval needed: {payload.project}")
+            elif payload.type == "error":
+                self.sleep.alert(f"Agent error in {payload.project}")
+            elif payload.type == "session_end" and payload.session_id:
+                self.night.queue_summary(payload.profile, payload.session_id)
+            self.refresh_soon("agent")
+        elif kind == "chat" and isinstance(payload, ChatDelta):
+            self.bus.publish("chat", payload.model_dump(), scope="chat", chat=payload.session_id)
+        elif kind == "changed":
+            targets = {
+                "approvals": ("approvals",),
+                "sessions": ("agent",),
+                "projects": ("activity",),
+            }
+            self.refresh_soon(*targets.get(str(payload), ()))
+
+    def _on_transition(self, change: Transition) -> None:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        self.refresh_soon("sleep")
+        if change.to_state == SLEEPING:
+            self.spawn(self.night.run())
+        elif change.to_state == CANT_SLEEP:
+            self.spawn(self.night.run(cheap_only=True))
+
+    async def _scheduler(self) -> None:
+        pruned = None
+        while True:
+            try:
+                self.sleep.tick()
+                await self.widgets.poll_due(time.monotonic())
+                self.spawn(self._slow_jobs())
+                today = self.clock.now().date()
+                if pruned != today:
+                    pruned = today
+                    self.activity.prune()
+                    self.db.run(
+                        "DELETE FROM metrics WHERE ts < ?",
+                        (iso(self.clock.now() - timedelta(days=14)),),
+                    )
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("scheduler tick failed")
+            await asyncio.sleep(TICK_SECONDS)
+
+    async def _slow_jobs(self) -> None:
+        if getattr(self, "_slow_running", False):
+            return
+        self._slow_running = True
+        try:
+            await self.health.capture_pressure()
+            await self.health.scheduled_sync()
+            await self.debriefs.prewarm()
+        finally:
+            self._slow_running = False
+
+    async def start(self) -> None:
+        if self.settings.fixtures:
+            from .fixtures.seed import seed
+
+            await seed(self)
+        await self.hermes.start()
+        self._scheduler_task = asyncio.create_task(self._scheduler())
+
+    async def stop(self) -> None:
+        tasks = [self._scheduler_task, *self._background]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await self.hermes.stop()
+        self.db.close()
+
+    def adapter_statuses(self) -> list[AdapterStatus]:
+        pairs = [
+            ("Hermes", self.hermes.mode, "HERMES_URL"),
+            ("Calendar", self.calendar.mode, "PARHELION_ICS_URLS"),
+            ("Weather", self.weather.mode, "OPENWEATHER_API_KEY"),
+            ("Garmin", self.health.adapter.mode, "GARMIN_EMAIL"),
+            ("Money", self.money.adapter.mode, "PARHELION_MONEY_CSV_DIR"),
+            ("Warren", self.money.warren.mode, "PARHELION_WARREN_URL"),
+            ("System metrics", self.system.mode, "PARHELION_METRICS_TARGETS"),
+        ]
+        return [
+            AdapterStatus(
+                name=name,
+                mode=mode,  # type: ignore[arg-type]
+                detail=f"set {variable}" if mode == "unconfigured" else "",
+            )
+            for name, mode, variable in pairs
+        ]

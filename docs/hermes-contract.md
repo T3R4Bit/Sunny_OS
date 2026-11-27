@@ -10,12 +10,12 @@ see the last section.
 
 ## Authentication
 
-| What | Shape | Source |
-| --- | --- | --- |
-| Token source | env `HERMES_DASHBOARD_SESSION_TOKEN` (literal or `file:<path>`); random per start if unset | `hermes_cli/web_server_session_token.py:16` |
+| What                  | Shape                                                                                                                 | Source                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Token source          | env `HERMES_DASHBOARD_SESSION_TOKEN` (literal or `file:<path>`); random per start if unset                            | `hermes_cli/web_server_session_token.py:16`            |
 | Provider registration | Registers when the env var is set; Hermes warns under 32 chars. Disable switch `dashboard.session_token_auth.enabled` | `plugins/dashboard_auth/session_token/__init__.py:122` |
-| REST | `Authorization: Bearer <token>` | `hermes_cli/dashboard_auth/middleware.py:265` |
-| WebSocket | `GET /api/ws?token=<token>` | `hermes_cli/web_server_chat.py:311` |
+| REST                  | `Authorization: Bearer <token>`                                                                                       | `hermes_cli/dashboard_auth/middleware.py:265`          |
+| WebSocket             | `GET /api/ws?token=<token>`                                                                                           | `hermes_cli/web_server_chat.py:311`                    |
 
 The gate is on for any non-loopback bind (`hermes_cli/web_server_boundary.py`, `should_require_auth`),
 which is the TrueNAS case. Core sends no `Origin` header, which the WebSocket origin check allows.
@@ -26,34 +26,34 @@ Basic-auth credentials are not used by core.
 Endpoint `/api/ws` (`hermes_cli/web_routers/chat_ws.py:650`), handled by `handle_ws`
 (`tui_gateway/ws.py:439`). Newline-delimited JSON-RPC 2.0 in both directions.
 
-| Frame | Shape | Source |
-| --- | --- | --- |
-| Ready | `{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready","payload":{...}}}` sent after accept | `tui_gateway/ws.py:666` |
-| Result | `{"jsonrpc":"2.0","id":<id>,"result":{...}}` | `tui_gateway/server.py:747` |
-| Error | `{"jsonrpc":"2.0","id":<id>,"error":{...}}` | `tui_gateway/server.py:751` |
-| Event | `{"jsonrpc":"2.0","method":"event","params":{"type","session_id","payload"?}}` | `tui_gateway/server.py:575` |
+| Frame          | Shape                                                                                                                                  | Source                              |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Ready          | `{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready","payload":{...}}}` sent after accept                               | `tui_gateway/ws.py:666`             |
+| Result         | `{"jsonrpc":"2.0","id":<id>,"result":{...}}`                                                                                           | `tui_gateway/server.py:747`         |
+| Error          | `{"jsonrpc":"2.0","id":<id>,"error":{...}}`                                                                                            | `tui_gateway/server.py:751`         |
+| Event          | `{"jsonrpc":"2.0","method":"event","params":{"type","session_id","payload"?}}`                                                         | `tui_gateway/server.py:575`         |
 | Server request | `{"jsonrpc":"2.0","id":"srq-<12 hex>","method":<kind>,"params":{"session_id",...}}`; answered with a result frame carrying the same id | `tui_gateway/server_requests.py:96` |
-| Liveness | request `gateway.ping`, answered on the read loop | `tui_gateway/ws.py:97` |
+| Liveness       | request `gateway.ping`, answered on the read loop                                                                                      | `tui_gateway/ws.py:97`              |
 
 ## RPC methods used
 
 Parameter models are strict: an unknown key is rejected (JSON-RPC `4000`).
 
-| Method | Params core sends | Result fields core reads | Contract / handler |
-| --- | --- | --- | --- |
-| `client.capabilities` | `server_requests: true` | none | `tui_gateway/contracts/liveness.py:71`, advertise at `tui_gateway/server_requests.py:148` |
-| `gateway.ping` | none | any reply | `tui_gateway/ws.py:97` |
-| `projects.tree` | `profile`, `preview_limit` | `projects[]`: `id,label,path,isAuto,isNoProject,sessionCount,lastActive,totalTokens,totalCostUsd,repos[].groups[]` | `tui_gateway/contracts/projects_pets.py:296`, `methods_config.py:137`; node model `projects_pets.py:266` |
-| `projects.project_sessions` | `profile`, `project_id` | `project.repos[].groups[].sessions[]` | `contracts/projects_pets.py:309`, `methods_config.py:152` |
-| `session.create` | `profile`, `cwd`, `cwd_explicit`, `title`, `source`, `idempotency_key` | `session_id`, `stored_session_id` | `contracts/sessions.py:150`, `methods_session.py:381` |
-| `session.resume` | `session_id` (stored id), `profile`, `inline_images: false` | `session_id` (runtime id), `messages[]`, `running`, `open_requests[]` | `contracts/sessions.py:201` |
-| `session.activate` | `session_id` (runtime id), `omit_messages` | live snapshot, `open_requests[]` | `contracts/sessions.py:214`, `methods_session.py:1054` |
-| `session.active_list` | `profile` | `sessions[]`: `id,session_key,title,status,model,source,started_at,last_active,message_count` | `contracts/sessions.py:291`, `methods_session.py:1040` |
-| `session.interrupt` | `session_id` | `status` | `contracts/sessions.py:650` |
-| `session.workspace.move` | `session_key`, `cwd`, `profile` | `cwd`, `branch` | `contracts/sessions.py:370` |
-| `prompt.submit` | `session_id`, `text` | `status` (`streaming`/`queued`/`steered`/`redirected`) | `contracts/prompt_voice.py:83`, `methods_prompt.py:856` |
-| `approval.respond` | `session_id`, `request_id`, `choice` | `resolved` | `contracts/prompt_voice.py:347`, `methods_prompt.py:1369` |
-| `llm.oneshot` | `instructions`, `input`, `max_tokens`, `temperature` | `text` | `contracts/sessions.py:814`, `methods_session.py:1249` |
+| Method                      | Params core sends                                                      | Result fields core reads                                                                                           | Contract / handler                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `client.capabilities`       | `server_requests: true`                                                | none                                                                                                               | `tui_gateway/contracts/liveness.py:71`, advertise at `tui_gateway/server_requests.py:148`                |
+| `gateway.ping`              | none                                                                   | any reply                                                                                                          | `tui_gateway/ws.py:97`                                                                                   |
+| `projects.tree`             | `profile`, `preview_limit`                                             | `projects[]`: `id,label,path,isAuto,isNoProject,sessionCount,lastActive,totalTokens,totalCostUsd,repos[].groups[]` | `tui_gateway/contracts/projects_pets.py:296`, `methods_config.py:137`; node model `projects_pets.py:266` |
+| `projects.project_sessions` | `profile`, `project_id`                                                | `project.repos[].groups[].sessions[]`                                                                              | `contracts/projects_pets.py:309`, `methods_config.py:152`                                                |
+| `session.create`            | `profile`, `cwd`, `cwd_explicit`, `title`, `source`, `idempotency_key` | `session_id`, `stored_session_id`                                                                                  | `contracts/sessions.py:150`, `methods_session.py:381`                                                    |
+| `session.resume`            | `session_id` (stored id), `profile`, `inline_images: false`            | `session_id` (runtime id), `messages[]`, `running`, `open_requests[]`                                              | `contracts/sessions.py:201`                                                                              |
+| `session.activate`          | `session_id` (runtime id), `omit_messages`                             | live snapshot, `open_requests[]`                                                                                   | `contracts/sessions.py:214`, `methods_session.py:1054`                                                   |
+| `session.active_list`       | `profile`                                                              | `sessions[]`: `id,session_key,title,status,model,source,started_at,last_active,message_count`                      | `contracts/sessions.py:291`, `methods_session.py:1040`                                                   |
+| `session.interrupt`         | `session_id`                                                           | `status`                                                                                                           | `contracts/sessions.py:650`                                                                              |
+| `session.workspace.move`    | `session_key`, `cwd`, `profile`                                        | `cwd`, `branch`                                                                                                    | `contracts/sessions.py:370`                                                                              |
+| `prompt.submit`             | `session_id`, `text`                                                   | `status` (`streaming`/`queued`/`steered`/`redirected`)                                                             | `contracts/prompt_voice.py:83`, `methods_prompt.py:856`                                                  |
+| `approval.respond`          | `session_id`, `request_id`, `choice`                                   | `resolved`                                                                                                         | `contracts/prompt_voice.py:347`, `methods_prompt.py:1369`                                                |
+| `llm.oneshot`               | `instructions`, `input`, `max_tokens`, `temperature`                   | `text`                                                                                                             | `contracts/sessions.py:814`, `methods_session.py:1249`                                                   |
 
 Session statuses: `idle`, `starting`, `waiting`, `working`, `streaming`, `resuming`
 (`contracts/sessions.py`, `LiveSessionStatus`).
@@ -63,8 +63,8 @@ Session statuses: `idle`, `starting`, `waiting`, `working`, `streaming`, `resumi
 
 ## Server requests used
 
-| Request | Params | Answer | Source |
-| --- | --- | --- | --- |
+| Request    | Params                                                                                           | Answer                                            | Source                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `approval` | `session_id, request_id, command, description, choices[], tool_name, kind?, path?, host?, risk?` | `{"choice": "once"\|"session"\|"always"\|"deny"}` | params `contracts/server_requests.py:184`, result `:226`, registration `:234`, choices `:166` |
 
 Other kinds (`clarify`, `sudo`, `secret`, vault prompts, desktop bridges) are answered with a
@@ -74,40 +74,40 @@ JSON-RPC `-32601` error: Parhelion v0 has no card for them.
 
 All from `tui_gateway/contracts/events.py` unless noted.
 
-| Event | Payload fields core reads | Line |
-| --- | --- | --- |
-| `message.start` | none | 150 |
-| `message.delta` | `text` (null marks a segment boundary), `offset`, `segment` | 178 |
-| `message.complete` | `text`, `status`, `usage`, `error` | 307 |
-| `tool.start` | `tool_id, name, context, args` | 415 |
-| `tool.complete` | `tool_id, name, duration_s, summary` | 435 |
-| `error` | `message` | 120 |
-| `session.title` | `title` | 366 |
-| `approval.cancelled` | `session_id, request_ids` | 577 |
-| `request.cancel` | `id, method, reason` | `contracts/server_requests.py:426` |
-| `sessions.changed` | signal only | 864 |
-| `projects.changed` | signal only | 866 |
-| `cron.changed` | signal only | 863 |
+| Event                | Payload fields core reads                                   | Line                               |
+| -------------------- | ----------------------------------------------------------- | ---------------------------------- |
+| `message.start`      | none                                                        | 150                                |
+| `message.delta`      | `text` (null marks a segment boundary), `offset`, `segment` | 178                                |
+| `message.complete`   | `text`, `status`, `usage`, `error`                          | 307                                |
+| `tool.start`         | `tool_id, name, context, args`                              | 415                                |
+| `tool.complete`      | `tool_id, name, duration_s, summary`                        | 435                                |
+| `error`              | `message`                                                   | 120                                |
+| `session.title`      | `title`                                                     | 366                                |
+| `approval.cancelled` | `session_id, request_ids`                                   | 577                                |
+| `request.cancel`     | `id, method, reason`                                        | `contracts/server_requests.py:426` |
+| `sessions.changed`   | signal only                                                 | 864                                |
+| `projects.changed`   | signal only                                                 | 866                                |
+| `cron.changed`       | signal only                                                 | 863                                |
 
 ## REST endpoints used
 
-| Endpoint | Fields read | Source |
-| --- | --- | --- |
-| `GET /api/status` | public liveness probe, used for latency | `hermes_cli/web_routers/status.py:562` |
-| `GET /api/system/stats` | `hostname, cpu_percent, memory.percent, disk.percent, uptime_seconds` | `status.py:678` |
-| `GET /api/profiles` | `profiles[]` | `profiles.py:760` |
-| `GET /api/sessions?profile=&limit=&offset=&order=recent` | `sessions[]` (`StoredSessionRow`, `contracts/common.py:111`), `total` | `sessions.py:205` |
-| `GET /api/sessions/search?q=&profile=` | `results[]` | `sessions.py:314` |
-| `GET /api/sessions/{id}/messages?profile=` | `session_id, messages[]` (`TranscriptMessage`, `contracts/common.py:168`) | `sessions.py:803` |
-| `PATCH /api/sessions/{id}` | body `title`, `pinned`, `profile` | `sessions.py:996`, body `hermes_cli/web_models.py:283` |
-| `GET /api/chat/workspaces?profile=` | `projects[], repos[], default_cwd, home` | `chat_workspaces.py:72` |
-| `GET /api/git/status?path=` | `branch, ahead, behind, changed, added, removed, files[]` | `git.py:50`, shape `hermes_cli/web_git.py:233` |
-| `GET /api/git/worktrees?path=` | `worktrees[]`: `path, branch, isMain, detached, locked` | `git.py:110`, shape `web_git.py:609` |
-| `GET /api/fs/list?path=` | `entries[]`, `error` | `files.py:1171` |
-| `GET /api/fs/read-text?path=` | `text`, `binary` (AGENTS.md preview) | `files.py:1194` |
-| `GET /api/analytics/usage?days=&profile=` | `daily[]` (`day, input_tokens, output_tokens, estimated_cost, actual_cost, sessions, api_calls`), `tools`, `totals` | `analytics.py:115`; row shape `persistence/sqlite/conversation/usage_analytics.py:154` |
-| `GET /api/cron/jobs` | job list (Observer orbit markers) | `cron.py:778` |
-| `GET /api/plugins/kanban/board` | project board | `plugins/kanban/dashboard/plugin_api.py:357`, mounted at `hermes_cli/web_server_dashboard.py:1409` |
+| Endpoint                                                 | Fields read                                                                                                         | Source                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `GET /api/status`                                        | public liveness probe, used for latency                                                                             | `hermes_cli/web_routers/status.py:562`                                                             |
+| `GET /api/system/stats`                                  | `hostname, cpu_percent, memory.percent, disk.percent, uptime_seconds`                                               | `status.py:678`                                                                                    |
+| `GET /api/profiles`                                      | `profiles[]`                                                                                                        | `profiles.py:760`                                                                                  |
+| `GET /api/sessions?profile=&limit=&offset=&order=recent` | `sessions[]` (`StoredSessionRow`, `contracts/common.py:111`), `total`                                               | `sessions.py:205`                                                                                  |
+| `GET /api/sessions/search?q=&profile=`                   | `results[]`                                                                                                         | `sessions.py:314`                                                                                  |
+| `GET /api/sessions/{id}/messages?profile=`               | `session_id, messages[]` (`TranscriptMessage`, `contracts/common.py:168`)                                           | `sessions.py:803`                                                                                  |
+| `PATCH /api/sessions/{id}`                               | body `title`, `pinned`, `profile`                                                                                   | `sessions.py:996`, body `hermes_cli/web_models.py:283`                                             |
+| `GET /api/chat/workspaces?profile=`                      | `projects[], repos[], default_cwd, home`                                                                            | `chat_workspaces.py:72`                                                                            |
+| `GET /api/git/status?path=`                              | `branch, ahead, behind, changed, added, removed, files[]`                                                           | `git.py:50`, shape `hermes_cli/web_git.py:233`                                                     |
+| `GET /api/git/worktrees?path=`                           | `worktrees[]`: `path, branch, isMain, detached, locked`                                                             | `git.py:110`, shape `web_git.py:609`                                                               |
+| `GET /api/fs/list?path=`                                 | `entries[]`, `error`                                                                                                | `files.py:1171`                                                                                    |
+| `GET /api/fs/read-text?path=`                            | `text`, `binary` (AGENTS.md preview)                                                                                | `files.py:1194`                                                                                    |
+| `GET /api/analytics/usage?days=&profile=`                | `daily[]` (`day, input_tokens, output_tokens, estimated_cost, actual_cost, sessions, api_calls`), `tools`, `totals` | `analytics.py:115`; row shape `persistence/sqlite/conversation/usage_analytics.py:154`             |
+| `GET /api/cron/jobs`                                     | job list (Observer orbit markers)                                                                                   | `cron.py:778`                                                                                      |
+| `GET /api/plugins/kanban/board`                          | project board                                                                                                       | `plugins/kanban/dashboard/plugin_api.py:357`, mounted at `hermes_cli/web_server_dashboard.py:1409` |
 
 All `web_routers` paths are under `hermes_cli/web_routers/`.
 

@@ -1,0 +1,103 @@
+/** Things that sit above every page: the sleep banner, notices, link confirmation, dim veil. */
+import { Button, Dialog } from "@parhelion/ui";
+import { useEffect } from "react";
+import { resolvePending, store, useApp } from "../lib/core";
+import { useNow } from "../lib/hooks";
+import { openExternal } from "../lib/platform";
+
+function SleepBanner() {
+  const pending = useApp((s) => s.sleep?.pending);
+  const now = useNow(1000);
+  if (!pending) return null;
+  const sleeping = pending.kind === "auto_sleep";
+  const left = pending.deadline ? Math.max(0, Date.parse(pending.deadline) - now) : 0;
+  return (
+    <div className="banner glass" role="alert">
+      <span>
+        {sleeping
+          ? `Night mode in ${Math.ceil(left / 60_000)} min.`
+          : "Activity while sleeping. Switch to can't sleep?"}
+      </span>
+      <div className="row">
+        {!sleeping && (
+          <Button tone="action" onClick={() => void resolvePending("accept")}>
+            Switch
+          </Button>
+        )}
+        <Button
+          tone={sleeping ? "action" : "default"}
+          onClick={() => void resolvePending("cancel")}
+        >
+          {sleeping ? "Cancel" : "Dismiss"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Notices() {
+  const notice = useApp((s) => s.notice);
+  const alerts = useApp((s) => s.alerts);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => store.set({ notice: null }), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  if (!notice && !alerts.length) return null;
+  return (
+    <div className="notices" role="status">
+      {notice && (
+        <button type="button" className="notice panel" onClick={() => store.set({ notice: null })}>
+          {notice}
+        </button>
+      )}
+      {alerts.slice(-3).map((alert) => (
+        <button
+          type="button"
+          key={alert.id}
+          className="notice panel tone-alert"
+          title="Dismiss"
+          onClick={() => store.set((s) => ({ alerts: s.alerts.filter((a) => a.id !== alert.id) }))}
+        >
+          {alert.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function LinkConfirm() {
+  const url = useApp((s) => s.confirmUrl);
+  if (!url) return null;
+  const close = () => store.set({ confirmUrl: null });
+  return (
+    <Dialog title="Open external link" onClose={close}>
+      <p>This address came from content Parhelion does not control.</p>
+      <code className="mono token">{url}</code>
+      <div className="row">
+        <Button
+          tone="action"
+          onClick={() => {
+            close();
+            void openExternal(url);
+          }}
+        >
+          Open
+        </Button>
+        <Button onClick={close}>Cancel</Button>
+      </div>
+    </Dialog>
+  );
+}
+
+export default function Overlays() {
+  const dim = useApp((s) => s.sleep?.dim ?? false);
+  return (
+    <>
+      <SleepBanner />
+      <Notices />
+      <LinkConfirm />
+      <div className="dim-veil" data-on={dim || undefined} aria-hidden="true" />
+    </>
+  );
+}

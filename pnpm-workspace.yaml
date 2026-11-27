@@ -4,3 +4,7 @@ packages:
   - packages/*
 allowBuilds:
   esbuild: true
+  # An install script that is not needed to build.
+  pixi.js: false
+minimumReleaseAgeExclude:
+  - vite@8.4.0

@@ -1,0 +1,84 @@
+"""Hermes with no address: every call says what to set."""
+
+from __future__ import annotations
+
+from typing import NoReturn
+
+from ..schemas import (
+    ApprovalItem,
+    ChatList,
+    ChatThread,
+    FileList,
+    LiveSession,
+    ProjectDetail,
+    ProjectSummary,
+    SessionCreated,
+    Workspaces,
+)
+from .base import HermesAdapter, HermesUnavailable, ScheduledJob, Status, Usage
+
+
+def _refuse() -> NoReturn:
+    raise HermesUnavailable("Set HERMES_URL and HERMES_DASHBOARD_SESSION_TOKEN")
+
+
+class UnconfiguredHermes(HermesAdapter):
+    mode = "unconfigured"
+
+    async def status(self) -> Status:
+        _refuse()
+
+    async def live_sessions(self) -> list[LiveSession]:
+        _refuse()
+
+    async def approvals(self) -> list[ApprovalItem]:
+        _refuse()
+
+    async def respond_approval(self, approval_id: str, choice: str) -> None:
+        _refuse()
+
+    async def projects(self, profile: str) -> list[ProjectSummary]:
+        _refuse()
+
+    async def project(self, profile: str, project_id: str) -> ProjectDetail:
+        _refuse()
+
+    async def chats(self, profile: str | None, query: str, limit: int, offset: int) -> ChatList:
+        _refuse()
+
+    async def thread(self, profile: str, chat_id: str) -> ChatThread:
+        _refuse()
+
+    async def create_session(
+        self, profile: str, cwd: str | None, title: str | None, request_id: str
+    ) -> SessionCreated:
+        _refuse()
+
+    async def submit(self, profile: str, chat_id: str, text: str) -> tuple[str, str]:
+        _refuse()
+
+    async def interrupt(self, profile: str, chat_id: str) -> None:
+        _refuse()
+
+    async def update_chat(
+        self, profile: str, chat_id: str, title: str | None, pinned: bool | None
+    ) -> None:
+        _refuse()
+
+    async def move_chat(self, profile: str, chat_id: str, cwd: str) -> None:
+        _refuse()
+
+    async def workspaces(self, profile: str) -> Workspaces:
+        _refuse()
+
+    async def files(self, path: str) -> FileList:
+        _refuse()
+
+    async def usage(self, days: int) -> Usage:
+        _refuse()
+
+    async def scheduled(self) -> list[ScheduledJob]:
+        _refuse()
+
+    async def oneshot(self, instructions: str, text: str, max_tokens: int = 800) -> str:
+        _refuse()

@@ -1,0 +1,824 @@
+"""Wire types. The TypeScript client is generated from these, so they are the only definition."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class Model(BaseModel):
+    pass
+
+
+class Ok(Model):
+    ok: bool = True
+
+
+# ── auth ──────────────────────────────────────────────────────────────────────
+
+
+class SessionInfo(Model):
+    authenticated: bool
+    fixtures: bool
+    device_id: str | None = None
+    device_name: str | None = None
+    scopes: list[str] = Field(default_factory=list)
+
+
+class LoginRequest(Model):
+    token: str
+
+
+class FixtureLoginRequest(Model):
+    profile: Literal["web", "desktop", "kiosk"] = "web"
+
+
+class DeviceRow(Model):
+    id: str
+    name: str
+    scopes: list[str]
+    created_at: str
+    last_seen: str | None = None
+    revoked_at: str | None = None
+
+
+class DeviceCreate(Model):
+    name: str = Field(min_length=1, max_length=60)
+    preset: Literal["desktop", "web", "phone", "kiosk"]
+
+
+class DeviceCreated(Model):
+    id: str
+    token: str
+    scopes: list[str]
+
+
+# ── sleep ─────────────────────────────────────────────────────────────────────
+
+SleepStateName = Literal["awake", "sleeping", "cant_sleep", "waking"]
+
+
+class PendingChange(Model):
+    to: SleepStateName
+    kind: Literal["auto_sleep", "propose_cant_sleep"]
+    deadline: str | None = None
+    score: float
+
+
+class SleepState(Model):
+    state: SleepStateName
+    since: str
+    logging_day: str
+    score: float
+    pending: PendingChange | None = None
+    dim: bool = False
+    queued_alerts: int = 0
+
+
+class SleepToggle(Model):
+    state: Literal["awake", "sleeping", "cant_sleep"]
+
+
+class Phrase(Model):
+    text: str = Field(max_length=200)
+
+
+class SignalIn(Model):
+    kind: Literal[
+        "sleep_focus",
+        "alarm",
+        "alarm_set",
+        "desktop",
+        "activity",
+        "pi_touch",
+        "manual",
+    ]
+    value: str = Field(max_length=40)
+    ts: str | None = None
+
+
+class ActivityIn(Model):
+    kind: Literal["app", "chat", "touch"] = "app"
+
+
+class TransitionRow(Model):
+    id: int
+    ts: str
+    logging_day: str
+    from_state: str
+    to_state: str
+    score: float
+    reason: str
+    signals: list[str]
+    corrected_state: str | None = None
+    corrected_ts: str | None = None
+    note: str | None = None
+
+
+class Correction(Model):
+    state: SleepStateName
+    ts: str
+    note: str = Field("", max_length=300)
+
+
+class SleepLog(Model):
+    transitions: list[TransitionRow]
+    bedtime: str
+    wake_time: str
+    learned_from_nights: int
+
+
+class SignalAccepted(Model):
+    ok: bool = True
+    state: SleepStateName
+
+
+# ── widgets ───────────────────────────────────────────────────────────────────
+
+
+class WidgetState(Model):
+    key: str
+    status: Literal["ok", "stale", "error", "unconfigured"]
+    updated_at: str | None = None
+    error: str | None = None
+    data: Any = None
+
+
+class CalendarEvent(Model):
+    id: str
+    title: str
+    start: str
+    end: str
+    location: str | None = None
+    source: str = "calendar"
+
+
+class EventsData(Model):
+    events: list[CalendarEvent]
+
+
+class TaskItem(Model):
+    id: str
+    title: str
+    due: str | None = None
+    category: str = ""
+    done: bool = False
+
+
+class TasksData(Model):
+    open: list[TaskItem]
+    done_today: list[TaskItem]
+
+
+class ApprovalItem(Model):
+    id: str
+    session_id: str
+    session_title: str
+    project: str | None = None
+    command: str
+    description: str
+    choices: list[str]
+    created_at: str
+
+
+class ApprovalsData(Model):
+    pending: list[ApprovalItem]
+
+
+class LiveSession(Model):
+    id: str
+    title: str
+    project: str | None = None
+    profile: str
+    status: str
+    tool: str | None = None
+    tool_started_at: str | None = None
+
+
+class AgentData(Model):
+    sessions: list[LiveSession]
+    gateway_latency_ms: int | None = None
+    version: str | None = None
+
+
+class ReadinessComponent(Model):
+    name: str
+    score: int | None
+    weight: float
+
+
+class ReadinessData(Model):
+    day: str
+    score: int | None
+    components: list[ReadinessComponent]
+    sleep_minutes: int | None = None
+    sleep_quality: int | None = None
+    trend: list[int | None]
+
+
+class WeatherData(Model):
+    location: str
+    temp_f: float
+    conditions: str
+    high_f: float
+    low_f: float
+    tomorrow: str
+    pressure_hpa: float
+    pressure_change_24h: float | None = None
+    pressure_series: list[float]
+
+
+class MoneySnapshot(Model):
+    net_worth: float
+    cash: float
+    spend_month: float
+    spend_prev_month: float
+    bills_due: int
+    flags: int
+
+
+class WarrenPosition(Model):
+    symbol: str
+    quantity: float
+    market_value: float
+    unrealized_pnl: float
+
+
+class WarrenData(Model):
+    as_of: str
+    day_pnl: float
+    total_pnl: float
+    equity: float
+    curve: list[float]
+    positions: list[WarrenPosition]
+
+
+class HostStat(Model):
+    name: str
+    online: bool
+    cpu: float | None = None
+    ram: float | None = None
+    disk: float | None = None
+    gpu: float | None = None
+    gpu_mem: float | None = None
+    gpu_temp: float | None = None
+
+
+class SystemData(Model):
+    hosts: list[HostStat]
+
+
+class ProjectActivity(Model):
+    id: str
+    name: str
+    profile: str
+    sessions_7d: int
+    commits_7d: int
+    last_active: str | None = None
+
+
+class ActivityData(Model):
+    projects: list[ProjectActivity]
+
+
+class LayoutItem(Model):
+    id: str
+    size: Literal["S", "M", "L"]
+    x: int
+    y: int
+    hidden: bool = False
+
+
+class Layout(Model):
+    items: list[LayoutItem]
+
+
+# ── deep stats ────────────────────────────────────────────────────────────────
+
+
+class Point(Model):
+    day: str
+    value: float | None
+
+
+class Series(Model):
+    id: str
+    label: str
+    unit: str = ""
+    points: list[Point]
+
+
+class Bar(Model):
+    label: str
+    value: float
+    previous: float | None = None
+
+
+class Bill(Model):
+    name: str
+    due: str
+    amount: float
+
+
+class StatsSection(Model):
+    id: str
+    status: Literal["ok", "unconfigured", "error"] = "ok"
+    series: list[Series] = Field(default_factory=list)
+    bars: list[Bar] = Field(default_factory=list)
+    bills: list[Bill] = Field(default_factory=list)
+
+
+class Stats(Model):
+    sections: list[StatsSection]
+
+
+# ── debrief ───────────────────────────────────────────────────────────────────
+
+
+class Card(Model):
+    id: str
+    kind: Literal["idea", "suggestion", "fact", "report", "bill", "charge", "issue", "action"]
+    title: str
+    detail: str = ""
+    status: Literal["open", "approved", "dismissed"] = "open"
+    actions: list[Literal["approve", "dismiss", "revert", "report", "run"]] = Field(
+        default_factory=list
+    )
+
+
+class DebriefLine(Model):
+    text: str = ""
+    card: Card | None = None
+    task_id: str | None = None
+
+
+class DebriefSection(Model):
+    id: str
+    label: str
+    lines: list[DebriefLine]
+
+
+class Debrief(Model):
+    day: str
+    mode: Literal["morning", "night"]
+    generated_at: str
+    reused: bool = False
+    sections: list[DebriefSection]
+
+
+class DebriefIndex(Model):
+    default_mode: Literal["morning", "night"]
+    today: str
+    days: list[str]
+
+
+class DebriefRequest(Model):
+    mode: Literal["morning", "night"] | None = None
+    day: str | None = None
+    phrase: str | None = Field(None, max_length=200)
+
+
+class CardAction(Model):
+    action: Literal["approve", "dismiss", "revert"]
+
+
+class Question(Model):
+    id: str
+    prompt: str
+    options: list[str]
+    answer: str | None = None
+
+
+class CheckinData(Model):
+    day: str
+    questions: list[Question]
+
+
+class Answer(Model):
+    value: str = Field(max_length=40)
+
+
+class DumpStart(Model):
+    text: str = Field(min_length=1, max_length=20000)
+
+
+class DumpAnswers(Model):
+    answers: list[str] = Field(max_length=2)
+
+
+class ProposedFact(Model):
+    id: str
+    text: str
+    kind: str
+
+
+class ProposedTask(Model):
+    id: str
+    title: str
+    due: str | None = None
+    category: str = ""
+
+
+class Dump(Model):
+    id: str
+    state: Literal["questions", "proposal", "filed", "discarded"]
+    summary: str = ""
+    questions: list[str] = Field(default_factory=list)
+    facts: list[ProposedFact] = Field(default_factory=list)
+    tasks: list[ProposedTask] = Field(default_factory=list)
+
+
+class DumpConfirm(Model):
+    fact_ids: list[str]
+    task_ids: list[str]
+
+
+class ResearchTopic(Model):
+    topic: str = Field(min_length=3, max_length=200)
+    urls: list[str] = Field(default_factory=list, max_length=20)
+
+
+class ResearchRow(Model):
+    id: str
+    topic: str
+    status: str
+    summary: str
+    sources: int
+
+
+class NightRun(Model):
+    id: int
+    night: str
+    job: str
+    status: str
+    started_at: str
+    finished_at: str | None = None
+    spend_usd: float
+    detail: dict[str, Any]
+
+
+class NightRuns(Model):
+    runs: list[NightRun]
+    research: list[ResearchRow]
+
+
+# ── observer ──────────────────────────────────────────────────────────────────
+
+AgentEventType = Literal[
+    "session_start",
+    "session_end",
+    "tool_start",
+    "tool_end",
+    "file_write",
+    "commit",
+    "approval",
+    "approval_resolved",
+    "error",
+    "job_scheduled",
+    "job_run",
+]
+
+
+class AgentEvent(Model):
+    id: str
+    ts: str
+    type: AgentEventType
+    node: str
+    project: str
+    profile: str = "default"
+    session_id: str | None = None
+    ref: str | None = None
+    tool: str | None = None
+    duration_ms: int | None = None
+    action: str = ""
+    run_at: str | None = None
+
+
+class ObserverNode(Model):
+    id: str
+    label: str
+    kind: Literal["project", "profile"]
+    profile: str
+
+
+class ObserverSnapshot(Model):
+    nodes: list[ObserverNode]
+    events: list[AgentEvent]
+    latency_ms: int | None = None
+
+
+# ── projects and chats ────────────────────────────────────────────────────────
+
+
+class ProjectSummary(Model):
+    id: str
+    name: str
+    profile: str
+    path: str | None = None
+    session_count: int = 0
+    last_active: str | None = None
+    cost_usd: float = 0
+
+
+class ProfileGroup(Model):
+    profile: str
+    projects: list[ProjectSummary]
+
+
+class ProjectList(Model):
+    groups: list[ProfileGroup]
+
+
+class ChatRow(Model):
+    id: str
+    profile: str
+    title: str
+    preview: str = ""
+    last_active: str | None = None
+    message_count: int = 0
+    pinned: bool = False
+    source: str = ""
+
+
+class ChatList(Model):
+    chats: list[ChatRow]
+    total: int
+
+
+class BoardColumn(Model):
+    name: str
+    cards: list[str]
+
+
+class GitFile(Model):
+    path: str
+    status: str
+    added: int = 0
+    removed: int = 0
+
+
+class GitStatus(Model):
+    branch: str | None = None
+    ahead: int = 0
+    behind: int = 0
+    added: int = 0
+    removed: int = 0
+    files: list[GitFile] = Field(default_factory=list)
+
+
+class Worktree(Model):
+    path: str
+    branch: str | None = None
+    main: bool = False
+    sessions: list[str] = Field(default_factory=list)
+
+
+class ProjectDetail(Model):
+    project: ProjectSummary
+    sessions: list[ChatRow]
+    board: list[BoardColumn] | None = None
+    git: GitStatus | None = None
+    worktrees: list[Worktree] = Field(default_factory=list)
+    agents_md: str | None = None
+    unavailable: list[str] = Field(default_factory=list)
+
+
+class ToolCall(Model):
+    id: str
+    name: str
+    context: str = ""
+    summary: str = ""
+    status: Literal["running", "done"] = "done"
+    duration_ms: int | None = None
+
+
+class ChatMessage(Model):
+    id: str
+    role: Literal["user", "assistant", "tool", "system"]
+    text: str = ""
+    tool: ToolCall | None = None
+    ts: str | None = None
+
+
+class ChatThread(Model):
+    chat: ChatRow
+    messages: list[ChatMessage]
+    running: bool = False
+    live_id: str | None = None
+
+
+class ChatPatch(Model):
+    profile: str = "default"
+    title: str | None = Field(None, max_length=200)
+    pinned: bool | None = None
+
+
+class ChatMove(Model):
+    profile: str = "default"
+    cwd: str
+
+
+class SessionNew(Model):
+    profile: str = "default"
+    cwd: str | None = None
+    title: str | None = Field(None, max_length=200)
+    request_id: str = Field(min_length=8, max_length=80)
+
+
+class SessionCreated(Model):
+    id: str
+    live_id: str
+
+
+class PromptIn(Model):
+    profile: str = "default"
+    text: str = Field(min_length=1, max_length=100000)
+    attachments: list[str] = Field(default_factory=list, max_length=20)
+
+
+class PromptAccepted(Model):
+    live_id: str
+    status: str
+
+
+class ApprovalDecision(Model):
+    choice: Literal["once", "session", "always", "deny"]
+
+
+class FileEntry(Model):
+    name: str
+    path: str
+    directory: bool
+
+
+class FileList(Model):
+    path: str
+    entries: list[FileEntry]
+
+
+class Workspace(Model):
+    name: str
+    path: str
+
+
+class Workspaces(Model):
+    default_cwd: str
+    items: list[Workspace]
+
+
+# ── money ─────────────────────────────────────────────────────────────────────
+
+
+class Account(Model):
+    id: str
+    name: str
+    kind: str
+    balance: float
+    as_of: str
+
+
+class Recurring(Model):
+    name: str
+    amount: float
+    cadence: str
+    next_due: str
+
+
+class Flag(Model):
+    id: str
+    date: str
+    merchant: str
+    amount: float
+    reason: str
+
+
+class Holding(Model):
+    symbol: str
+    name: str
+    quantity: float
+    value: float
+    cost_basis: float | None = None
+
+
+class Money(Model):
+    status: Literal["ok", "unconfigured", "error"]
+    source: str
+    error: str | None = None
+    accounts: list[Account] = Field(default_factory=list)
+    categories: list[Bar] = Field(default_factory=list)
+    recurring: list[Recurring] = Field(default_factory=list)
+    bills: list[Bill] = Field(default_factory=list)
+    flags: list[Flag] = Field(default_factory=list)
+    holdings: list[Holding] = Field(default_factory=list)
+    warren: WarrenData | None = None
+
+
+# ── health ────────────────────────────────────────────────────────────────────
+
+
+class HealthDay(Model):
+    day: str
+    sleep_minutes: int | None = None
+    sleep_quality: int | None = None
+    readiness: int | None = None
+    stress: int | None = None
+    body_battery: int | None = None
+    resting_hr: int | None = None
+    vo2max: float | None = None
+    training_load: float | None = None
+    pressure_hpa: float | None = None
+    migraine: bool | None = None
+
+
+class Correlation(Model):
+    id: str
+    title: str
+    groups: list[Bar]
+    days_with_data: int
+    note: str
+
+
+class Health(Model):
+    status: Literal["ok", "unconfigured", "error"]
+    error: str | None = None
+    today: ReadinessData
+    weights: dict[str, float]
+    days: list[HealthDay]
+    hints: list[str]
+    correlations: list[Correlation]
+    last_sync: str | None = None
+
+
+# ── settings ──────────────────────────────────────────────────────────────────
+
+
+class AdapterStatus(Model):
+    name: str
+    mode: Literal["real", "fixture", "unconfigured"]
+    detail: str = ""
+
+
+class SettingsInfo(Model):
+    version: str
+    fixtures: bool
+    timezone: str
+    hermes_tag: str
+    vault_dir: str
+    wake_alarm: str | None
+    adapters: list[AdapterStatus]
+    day_budget_usd: float
+    night_budget_usd: float
+
+
+class SettingsPatch(Model):
+    wake_alarm: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$|^$")
+
+
+#: Types that travel only over the WebSocket; added to the OpenAPI components for the client.
+class ChatDelta(Model):
+    session_id: str
+    live_id: str
+    kind: Literal["start", "delta", "tool", "complete", "error"]
+    text: str = ""
+    tool: ToolCall | None = None
+
+
+class AlertData(Model):
+    level: Literal["info", "alert"]
+    text: str
+    ts: str
+
+
+class WsServerMessage(Model):
+    type: Literal[
+        "hello", "snapshot", "widget", "sleep", "agent", "chat", "debrief", "alert", "pong"
+    ]
+    seq: int
+    data: Any = None
+
+
+class WsClientMessage(Model):
+    type: Literal["ping", "watch_chat", "unwatch_chat", "activity"]
+    session_id: str | None = None
+    kind: str | None = None
+
+
+WS_MODELS: list[type[BaseModel]] = [
+    WsServerMessage,
+    WsClientMessage,
+    ChatDelta,
+    AlertData,
+    AgentEvent,
+    EventsData,
+    TasksData,
+    ApprovalsData,
+    AgentData,
+    ReadinessData,
+    WeatherData,
+    MoneySnapshot,
+    WarrenData,
+    SystemData,
+    ActivityData,
+    SleepState,
+]

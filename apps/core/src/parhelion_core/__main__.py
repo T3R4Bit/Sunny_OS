@@ -1,0 +1,119 @@
+"""``uv run core [serve|pair|devices|revoke|openapi|hermes-check]``."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+from .auth import PRESETS, AuthStore
+from .clock import Clock
+from .config import Settings
+from .db import Database
+
+
+def _auth(settings: Settings) -> AuthStore:
+    name = "fixtures.sqlite3" if settings.fixtures else "parhelion.sqlite3"
+    return AuthStore(Database(settings.data_dir / name), Clock(settings.tz))
+
+
+def serve(settings: Settings) -> None:
+    import uvicorn
+
+    from .app import create_app
+    from .logging_setup import setup_logging
+
+    setup_logging()
+    uvicorn.run(
+        create_app(settings),
+        host=settings.host,
+        port=settings.port,
+        log_config=None,
+        access_log=False,
+        # Source addresses are resolved by NetworkGuard against the trusted proxy list.
+        proxy_headers=False,
+        ws_max_size=1_000_000,
+    )
+
+
+async def hermes_check(settings: Settings) -> int:
+    """Calls each read-only Hermes endpoint and reports which ones answer."""
+    from .hermes.real import RealHermes
+
+    token = settings.hermes_token.get_secret_value()
+    if not settings.hermes_url or not token:
+        print("Set HERMES_URL and HERMES_DASHBOARD_SESSION_TOKEN first.")
+        return 2
+    adapter = RealHermes(settings.hermes_url, token, settings.profiles, Clock(settings.tz))
+    await adapter.start()
+    profile = settings.profiles[0]
+    checks = {
+        "GET /api/status": adapter.status,
+        "GET /api/system/stats": adapter.system_stats,
+        "rpc projects.tree": lambda: adapter.projects(profile),
+        "GET /api/sessions": lambda: adapter.chats(profile, "", 5, 0),
+        "GET /api/sessions/search": lambda: adapter.chats(profile, "a", 5, 0),
+        "GET /api/chat/workspaces": lambda: adapter.workspaces(profile),
+        "GET /api/fs/list": lambda: adapter.files(""),
+        "GET /api/analytics/usage": lambda: adapter.usage(7),
+        "GET /api/cron/jobs": adapter.scheduled,
+    }
+    failures = 0
+    for label, call in checks.items():
+        try:
+            result = await call()
+            print(f"ok    {label}: {str(result)[:100]}")
+        except Exception as error:
+            failures += 1
+            print(f"FAIL  {label}: {type(error).__name__}: {error}")
+    await adapter.stop()
+    return 1 if failures else 0
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="core")
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("serve", help="run the service (default)")
+    pair = sub.add_parser("pair", help="create a device token")
+    pair.add_argument("--name", required=True)
+    pair.add_argument("--preset", choices=sorted(PRESETS), required=True)
+    sub.add_parser("devices", help="list devices")
+    revoke = sub.add_parser("revoke", help="revoke a device")
+    revoke.add_argument("device_id")
+    export = sub.add_parser("openapi", help="write the OpenAPI schema")
+    export.add_argument("path", type=Path)
+    sub.add_parser("hermes-check", help="probe the configured Hermes server")
+    args = parser.parse_args(argv)
+    settings = Settings()
+
+    if args.command == "pair":
+        device, token = _auth(settings).create(args.name, PRESETS[args.preset])
+        print(f"device {device.id}  scopes: {' '.join(sorted(device.scopes))}")
+        print("token (shown once):")
+        print(token)
+    elif args.command == "devices":
+        for row in _auth(settings).list():
+            state = "revoked" if row["revoked_at"] else "active"
+            print(f"{row['id']}  {state:<8} {row['name']}  {' '.join(row['scopes'])}")
+    elif args.command == "revoke":
+        if not _auth(settings).revoke(args.device_id):
+            sys.exit("no active device with that id")
+        print("revoked")
+    elif args.command == "openapi":
+        from .app import create_app
+
+        spec = create_app(settings).openapi()
+        args.path.write_text(
+            json.dumps(spec, indent=2, sort_keys=True) + "\n", "utf-8", newline="\n"
+        )
+        print(f"wrote {args.path}")
+    elif args.command == "hermes-check":
+        sys.exit(asyncio.run(hermes_check(settings)))
+    else:
+        serve(settings)
+
+
+if __name__ == "__main__":
+    main()

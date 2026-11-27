@@ -1,0 +1,149 @@
+"""The only door to Hermes. Shapes are documented in docs/hermes-contract.md."""
+
+from __future__ import annotations
+
+import abc
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from ..schemas import (
+    AgentEvent,
+    ApprovalItem,
+    ChatDelta,
+    ChatList,
+    ChatThread,
+    FileList,
+    LiveSession,
+    ProjectDetail,
+    ProjectSummary,
+    SessionCreated,
+    Workspaces,
+)
+
+HERMES_TAG = "v0.23.4"
+
+
+class HermesUnavailable(Exception):
+    """Hermes is unreachable, unconfigured or refused the request."""
+
+
+@dataclass
+class UsageDay:
+    day: str
+    tokens: int
+    cost_usd: float
+    sessions: int
+
+
+@dataclass
+class Usage:
+    days: list[UsageDay] = field(default_factory=list)
+    tool_calls: int = 0
+    tool_failures: int | None = None
+
+
+@dataclass
+class ScheduledJob:
+    id: str
+    name: str
+    run_at: str
+    project: str | None = None
+
+
+@dataclass
+class Status:
+    version: str | None
+    latency_ms: int
+
+
+Listener = Callable[[str, object], None]
+
+
+class HermesAdapter(abc.ABC):
+    mode: str = "real"
+
+    def __init__(self) -> None:
+        self._listeners: list[Listener] = []
+
+    def on(self, listener: Listener) -> None:
+        """Receive ``("agent", AgentEvent)``, ``("chat", ChatDelta)`` and
+        ``("changed", name)`` notifications."""
+        self._listeners.append(listener)
+
+    def emit_agent(self, event: AgentEvent) -> None:
+        for listener in self._listeners:
+            listener("agent", event)
+
+    def emit_chat(self, delta: ChatDelta) -> None:
+        for listener in self._listeners:
+            listener("chat", delta)
+
+    def emit_changed(self, what: str) -> None:
+        for listener in self._listeners:
+            listener("changed", what)
+
+    async def start(self) -> None:
+        return None
+
+    async def stop(self) -> None:
+        return None
+
+    @abc.abstractmethod
+    async def status(self) -> Status: ...
+
+    @abc.abstractmethod
+    async def live_sessions(self) -> list[LiveSession]: ...
+
+    @abc.abstractmethod
+    async def approvals(self) -> list[ApprovalItem]: ...
+
+    @abc.abstractmethod
+    async def respond_approval(self, approval_id: str, choice: str) -> None: ...
+
+    @abc.abstractmethod
+    async def projects(self, profile: str) -> list[ProjectSummary]: ...
+
+    @abc.abstractmethod
+    async def project(self, profile: str, project_id: str) -> ProjectDetail: ...
+
+    @abc.abstractmethod
+    async def chats(self, profile: str | None, query: str, limit: int, offset: int) -> ChatList: ...
+
+    @abc.abstractmethod
+    async def thread(self, profile: str, chat_id: str) -> ChatThread: ...
+
+    @abc.abstractmethod
+    async def create_session(
+        self, profile: str, cwd: str | None, title: str | None, request_id: str
+    ) -> SessionCreated: ...
+
+    @abc.abstractmethod
+    async def submit(self, profile: str, chat_id: str, text: str) -> tuple[str, str]:
+        """Send a turn; returns ``(live_session_id, status)``."""
+
+    @abc.abstractmethod
+    async def interrupt(self, profile: str, chat_id: str) -> None: ...
+
+    @abc.abstractmethod
+    async def update_chat(
+        self, profile: str, chat_id: str, title: str | None, pinned: bool | None
+    ) -> None: ...
+
+    @abc.abstractmethod
+    async def move_chat(self, profile: str, chat_id: str, cwd: str) -> None: ...
+
+    @abc.abstractmethod
+    async def workspaces(self, profile: str) -> Workspaces: ...
+
+    @abc.abstractmethod
+    async def files(self, path: str) -> FileList: ...
+
+    @abc.abstractmethod
+    async def usage(self, days: int) -> Usage: ...
+
+    @abc.abstractmethod
+    async def scheduled(self) -> list[ScheduledJob]: ...
+
+    @abc.abstractmethod
+    async def oneshot(self, instructions: str, text: str, max_tokens: int = 800) -> str:
+        """A single completion with no tools. Every LLM call in Parhelion goes through here."""

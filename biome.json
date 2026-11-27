@@ -3,6 +3,7 @@
   "files": {
     "includes": [
       "**",
+      "!**/*.md",
       "!**/dist",
       "!**/node_modules",
       "!**/src-tauri/target",
@@ -23,14 +24,15 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
-      "style": { "noNonNullAssertion": "off" },
+      "preset": "recommended",
+      "style": { "noNonNullAssertion": "off", "noDescendingSpecificity": "off" },
       "a11y": {
         "noStaticElementInteractions": "off",
         "useSemanticElements": "off",
         "useKeyWithClickEvents": "off"
       },
-      "suspicious": { "noArrayIndexKey": "off" }
+      "suspicious": { "noArrayIndexKey": "off" },
+      "complexity": { "noImportantStyles": "off" }
     }
   }
 }

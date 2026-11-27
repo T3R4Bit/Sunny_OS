@@ -4,31 +4,31 @@ Source of truth: [docs/SPEC.md](docs/SPEC.md). Do not edit it.
 
 ## Commands
 
-| Task | Command |
-| --- | --- |
-| Install | `pnpm install` and `uv sync` |
-| Run core | `uv run core` (set `PARHELION_FIXTURES=1` for no credentials) |
-| Run web | `pnpm dev` (Vite on 5173, proxies `/api` to 8787) |
-| Run in Docker | `docker compose -f deploy/docker-compose.yml up --build` |
-| Regenerate API client and CSS tokens | `pnpm gen` |
-| Lint / format | `pnpm lint` / `pnpm format` |
-| Typecheck | `pnpm typecheck` |
-| Tests | `pnpm test` |
-| Budgets (after build) | `pnpm budgets` |
-| End-to-end and screenshots | `pnpm build` then `pnpm e2e` |
-| Pair a device | `uv run core pair --name laptop --preset desktop` |
+| Task                                 | Command                                                       |
+| ------------------------------------ | ------------------------------------------------------------- |
+| Install                              | `pnpm install` and `uv sync`                                  |
+| Run core                             | `uv run core` (set `PARHELION_FIXTURES=1` for no credentials) |
+| Run web                              | `pnpm dev` (Vite on 5173, proxies `/api` to 8787)             |
+| Run in Docker                        | `docker compose -f deploy/docker-compose.yml up --build`      |
+| Regenerate API client and CSS tokens | `pnpm gen`                                                    |
+| Lint / format                        | `pnpm lint` / `pnpm format`                                   |
+| Typecheck                            | `pnpm typecheck`                                              |
+| Tests                                | `pnpm test`                                                   |
+| Budgets (after build)                | `pnpm budgets`                                                |
+| End-to-end and screenshots           | `pnpm build` then `pnpm e2e`                                  |
+| Pair a device                        | `uv run core pair --name laptop --preset desktop`             |
 
 ## Layout
 
-| Path | Contents |
-| --- | --- |
-| `apps/core` | FastAPI service: auth, Hermes proxy, sleep engine, debriefs, adapters, scheduler, event bus |
-| `apps/web` | React + Vite UI, shared by web, desktop and kiosk |
-| `apps/desktop` | Tauri 2 shell: keychain, idle/lock/sleep signals, tray, the connection to core |
-| `packages/ui` | `tokens.ts` (the only place for design values), glass primitives, widget and chart kits |
-| `packages/api` | Client generated from core's OpenAPI schema |
-| `deploy` | Docker, Pi kiosk script, HTTPS notes |
-| `docs` | SPEC, PROGRESS, DECISIONS, BLOCKERS, hermes-contract, ios-shortcuts, screenshots |
+| Path           | Contents                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `apps/core`    | FastAPI service: auth, Hermes proxy, sleep engine, debriefs, adapters, scheduler, event bus |
+| `apps/web`     | React + Vite UI, shared by web, desktop and kiosk                                           |
+| `apps/desktop` | Tauri 2 shell: keychain, idle/lock/sleep signals, tray, the connection to core              |
+| `packages/ui`  | `tokens.ts` (the only place for design values), glass primitives, widget and chart kits     |
+| `packages/api` | Client generated from core's OpenAPI schema                                                 |
+| `deploy`       | Docker, Pi kiosk script, HTTPS notes                                                        |
+| `docs`         | SPEC, PROGRESS, DECISIONS, BLOCKERS, hermes-contract, ios-shortcuts, screenshots            |
 
 ## Ground rules
 

@@ -1,0 +1,109 @@
+import { type Health as HealthData, type Schemas, unwrap } from "@parhelion/api";
+import { ago, duration, Empty, Meter, Panel, Skeleton, Stat, shortDate } from "@parhelion/ui";
+import { Bars, LineChart } from "@parhelion/ui/charts";
+import { api } from "../lib/core";
+import { useResource } from "../lib/hooks";
+
+type Day = Schemas["HealthDay"];
+
+const CHARTS: [string, (d: Day) => number | null | undefined, (v: number) => string][] = [
+  ["Readiness", (d) => d.readiness, (v) => String(Math.round(v))],
+  ["Sleep duration", (d) => (d.sleep_minutes == null ? null : d.sleep_minutes), (v) => duration(v)],
+  ["Sleep quality", (d) => d.sleep_quality, (v) => String(Math.round(v))],
+  ["Stress", (d) => d.stress, (v) => String(Math.round(v))],
+  ["Body battery", (d) => d.body_battery, (v) => String(Math.round(v))],
+  ["Resting HR", (d) => d.resting_hr, (v) => `${Math.round(v)} bpm`],
+  ["VO2 max", (d) => d.vo2max, (v) => v.toFixed(1)],
+  ["Training load", (d) => d.training_load, (v) => String(Math.round(v))],
+  ["Pressure", (d) => d.pressure_hpa, (v) => `${Math.round(v)} hPa`],
+];
+
+export default function Health() {
+  const resource = useResource<HealthData>(() => unwrap(api.GET("/api/health-data")), "health");
+  const data = resource.data;
+  return (
+    <div className="page">
+      <header className="page-head">
+        <h1>Health</h1>
+        {data && <span className="mono faint">last sync {ago(data.last_sync)}</span>}
+      </header>
+      {resource.error && <Empty>Health data unavailable. {resource.error}</Empty>}
+      {!data && !resource.error && (
+        <Panel>
+          <Skeleton lines={8} />
+        </Panel>
+      )}
+      {data?.status === "unconfigured" && (
+        <Panel>
+          <Empty>No watch is connected. Pressure and check-ins still record.</Empty>
+        </Panel>
+      )}
+      {data?.status === "error" && (
+        <Panel>
+          <Empty>{data.error}. Showing stored data.</Empty>
+        </Panel>
+      )}
+      {data && (
+        <div className="columns">
+          <Panel title={`Sunny Readiness · night of ${shortDate(data.today.day)}`}>
+            <div className="stats">
+              <Stat label="Readiness" value={data.today.score ?? "—"} tone="sunny" />
+              <Stat label="Sleep" value={duration(data.today.sleep_minutes)} />
+              <Stat label="Quality" value={data.today.sleep_quality ?? "—"} />
+            </div>
+            <div className="stack">
+              {data.today.components.map((c) => (
+                <div key={c.name} className="weighted">
+                  <Meter label={c.name.replace(/_/g, " ")} value={c.score} />
+                  <span className="mono faint">weight {c.weight.toFixed(2)}</span>
+                </div>
+              ))}
+              <span className="mono faint">
+                Weights come from PARHELION_READINESS_WEIGHTS and are normalised.
+              </span>
+            </div>
+          </Panel>
+          <Panel title="Observations">
+            {data.hints.length ? (
+              <ul className="list loose">
+                {data.hints.map((hint) => (
+                  <li key={hint}>{hint}</li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>Not enough data for observations.</Empty>
+            )}
+          </Panel>
+          {data.correlations.map((c) => (
+            <Panel
+              key={c.id}
+              title={c.title}
+              actions={<span className="mono faint">{c.days_with_data} days</span>}
+            >
+              {c.days_with_data ? (
+                <div className="stack">
+                  <Bars rows={c.groups} max={100} format={(v) => `${v}%`} />
+                  <span className="mono faint">{c.note}</span>
+                </div>
+              ) : (
+                <Empty>No answered check-ins with matching data.</Empty>
+              )}
+            </Panel>
+          ))}
+          <Panel title="Trends · 90 days" className="span-all">
+            <div className="charts">
+              {CHARTS.map(([title, pick, format]) => (
+                <LineChart
+                  key={title}
+                  title={title}
+                  format={format}
+                  points={data.days.map((d) => ({ label: shortDate(d.day), value: pick(d) }))}
+                />
+              ))}
+            </div>
+          </Panel>
+        </div>
+      )}
+    </div>
+  );
+}

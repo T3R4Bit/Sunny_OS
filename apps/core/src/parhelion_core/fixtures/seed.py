@@ -1,0 +1,213 @@
+"""Populates a fixture database. Reseeds when the logging day changes, so demos stay current."""
+
+from __future__ import annotations
+
+import json
+import math
+from datetime import datetime, time, timedelta
+from typing import TYPE_CHECKING
+
+from ..adapters.weather import fixture_pressure
+from ..clock import iso, logging_day
+from ..hermes.fixture import PROJECTS
+from ..schemas import AgentEvent
+from ..sleep.engine import SleepEngine
+
+if TYPE_CHECKING:
+    from ..container import Core
+
+TABLES = (
+    "signals",
+    "transitions",
+    "sleep_sessions",
+    "checkins",
+    "debriefs",
+    "cards",
+    "tasks",
+    "facts",
+    "local_events",
+    "dumps",
+    "research",
+    "night_runs",
+    "spend",
+    "events",
+    "metrics",
+    "health_days",
+    "alerts",
+    "kv",
+)
+
+
+async def seed(core: Core) -> bool:
+    db, clock = core.db, core.clock
+    now = clock.now()
+    today = logging_day(now)
+    if db.get("fixtures.seeded") == today.isoformat():
+        return False
+    for table in TABLES:
+        db.run(f"DELETE FROM {table}")  # noqa: S608 - fixed table names
+    core.sleep.engine = SleepEngine(clock, core.sleep.prior)
+
+    await core.health.backfill()
+    for back in range(0, 120):
+        day = today - timedelta(days=back)
+        core.health._merge(
+            day.isoformat(), {"pressure_hpa": round(fixture_pressure(day.toordinal()))}
+        )
+    db.put("health.last_sync", iso(now - timedelta(hours=2)))
+
+    # Nights: sleep sessions, and check-ins with a few honest gaps.
+    for back in range(1, 61):
+        night = today - timedelta(days=back)
+        record = core.health.adapter.day(night + timedelta(days=1))  # type: ignore[attr-defined]
+        db.run(
+            "INSERT INTO sleep_sessions (night, start_ts, end_ts) VALUES (?,?,?)",
+            (night.isoformat(), iso(record.sleep_start), iso(record.sleep_end)),
+        )
+        if back % 9 == 0:
+            continue
+        n = night.toordinal()
+        swing = abs(fixture_pressure(n) - fixture_pressure(n - 1))
+        answers = {
+            "migraine": "yes" if swing > 5.5 or n % 17 == 0 else "no",
+            "sleep_quality": ("poor", "fair", "good", "great")[n % 4],
+            "mood": ("low", "flat", "okay", "good")[(n // 2) % 4],
+        }
+        for question, value in answers.items():
+            db.run(
+                "INSERT INTO checkins (day, question_id, value, ts) VALUES (?,?,?,?)",
+                (night.isoformat(), question, value, iso(record.sleep_start)),
+            )
+
+    last_night = today - timedelta(days=1)
+    session = core.sleep.session(last_night)
+    if session:
+        for stamp, before, after, why, score in (
+            (
+                session["start_ts"],
+                "awake",
+                "sleeping",
+                "score held through the confirm window",
+                0.95,
+            ),
+            (session["end_ts"], "sleeping", "waking", "wake alarm stopped", -0.25),
+        ):
+            db.run(
+                "INSERT INTO transitions "
+                "(ts, logging_day, from_state, to_state, score, reason, signals) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (
+                    stamp,
+                    last_night.isoformat(),
+                    before,
+                    after,
+                    score,
+                    why,
+                    json.dumps(["sleep focus on (+0.60)", "desktops idle or locked (+0.35)"]),
+                ),
+            )
+
+    for title, days, category, done in (
+        ("Submit ACCT 2100 chapter 9 homework", 1, "school", False),
+        ("Order upright bearing spacers", 3, "fsae", False),
+        ("Renew parking permit", 5, "admin", False),
+        ("Review Warren drawdown guard", 2, "finance", False),
+        ("Back up the Pi image", None, "homelab", False),
+        ("Email advisor about spring schedule", 0, "school", True),
+        ("Replace M-700 case fan", 0, "homelab", True),
+    ):
+        task_id = core.tasks.add(
+            title,
+            None if days is None else (today + timedelta(days=days)).isoformat(),
+            category,
+            "fixture",
+        )
+        if done:
+            core.tasks.toggle(task_id)
+
+    core.debriefs.add_card(
+        "idea", "Cache weather by grid cell", "three jobs fetch the same forecast each night"
+    )
+    core.debriefs.add_card(
+        "idea", "Move FSAE notes into the project", "twice this week a session searched for them"
+    )
+    for index, text in enumerate(
+        ("Focus drops in long afternoon labs", "Prefers shop work on Saturday mornings")
+    ):
+        db.run(
+            "INSERT INTO facts (id, day, text, kind, status, created_at) "
+            "VALUES (?,?,?,?, 'pending', ?)",
+            (f"fx-fact-{index}", last_night.isoformat(), text, "preference", iso(now)),
+        )
+
+    finished = iso(datetime.combine(today, time(3, 10), clock.tz))
+    db.run(
+        "INSERT INTO research (id, topic, urls, status, summary, sources, created_at, finished_at) "
+        "VALUES (?,?,?, 'done', ?, 14, ?, ?)",
+        (
+            "r-fixture",
+            "ZFS special vdev sizing",
+            "[]",
+            "Fixture research summary. Sources agree that metadata-only special vdevs stay small, "
+            "and that the vdev needs the same redundancy as the pool.",
+            finished,
+            finished,
+        ),
+    )
+    core.night.queue_research("Carbon upright layup schedules", ["https://example.org/layup"])
+    for job in ("session_summaries", "context", "health_analysis", "research", "self_check"):
+        db.run(
+            "INSERT INTO night_runs (night, job, status, started_at, finished_at, spend_usd) "
+            "VALUES (?,?, 'ok', ?, ?, ?)",
+            (
+                last_night.isoformat(),
+                job,
+                finished,
+                finished,
+                0.02 if job in ("context", "research") else 0,
+            ),
+        )
+
+    # Six weeks of agent activity for the project charts.
+    rows = []
+    names = list(PROJECTS)
+    for back in range(42, 0, -1):
+        day = today - timedelta(days=back)
+        n = day.toordinal()
+        for index, project in enumerate(names):
+            if (n + index * 3) % (index + 2):
+                continue
+            session_id = f"hist-{project}-{n}"
+            stamp = datetime.combine(day, time(14 + index), clock.tz)
+            kinds = ["session_start", *["tool_end"] * (4 + n % 5)]
+            if (n + index) % 3 == 0:
+                kinds.append("commit")
+            if (n + index) % 11 == 0:
+                kinds.append("error")
+            for step, kind in enumerate([*kinds, "session_end"]):
+                event = AgentEvent(
+                    id=f"hist-{n}-{index}-{step}",
+                    ts=iso(stamp + timedelta(minutes=step * 3)),
+                    type=kind,  # type: ignore[arg-type]
+                    node=project,
+                    project=project,
+                    profile=PROJECTS[project][0],
+                    session_id=session_id,
+                    action=kind.replace("_", " "),
+                )
+                rows.append((event.ts, event.type, event.model_dump_json(exclude_none=True)))
+    db.many("INSERT INTO events (ts, type, body) VALUES (?,?,?)", rows)
+
+    metrics = []
+    for step in range(48 * 4, 0, -1):
+        stamp = iso(now - timedelta(minutes=15 * step))
+        for index, (host, base) in enumerate((("TrueNAS", 22), ("M-700", 14), ("LLM server", 35))):
+            wave = math.sin(step / 7 + index)
+            metrics.append((stamp, f"{host}:cpu", round(base + 9 * wave, 1)))
+            metrics.append((stamp, f"{host}:ram", round(base + 30 + 4 * wave, 1)))
+            if host == "LLM server":
+                metrics.append((stamp, f"{host}:gpu", round(50 + 40 * math.sin(step / 5), 1)))
+    db.many("INSERT OR REPLACE INTO metrics (ts, name, value) VALUES (?,?,?)", metrics)
+
+    db.put("fixtures.seeded", today.isoformat())
+    return True

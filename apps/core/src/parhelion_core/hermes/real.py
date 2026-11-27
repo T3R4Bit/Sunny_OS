@@ -1,0 +1,671 @@
+"""Hermes over HTTP and /api/ws. Every shape used here is listed in docs/hermes-contract.md."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import itertools
+import json
+import logging
+import time
+from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import quote, urlencode, urlsplit, urlunsplit
+
+import httpx
+import websockets
+
+from ..clock import Clock, iso
+from ..schemas import (
+    ApprovalItem,
+    BoardColumn,
+    ChatList,
+    ChatMessage,
+    ChatRow,
+    ChatThread,
+    FileEntry,
+    FileList,
+    GitFile,
+    GitStatus,
+    LiveSession,
+    ProjectDetail,
+    ProjectSummary,
+    SessionCreated,
+    ToolCall,
+    Workspace,
+    Workspaces,
+    Worktree,
+)
+from .base import HermesAdapter, HermesUnavailable, ScheduledJob, Status, Usage, UsageDay
+from .events import SessionMeta, agent_event, clip, normalize
+
+log = logging.getLogger(__name__)
+
+CHOICES = ["once", "session", "always", "deny"]
+_METHOD_NOT_FOUND = -32601
+
+
+def _when(value: Any) -> str | None:
+    if isinstance(value, int | float) and value > 0:
+        return datetime.fromtimestamp(value, UTC).isoformat(timespec="seconds")
+    return str(value) if value else None
+
+
+def _rows(payload: Any, *keys: str) -> list[dict]:
+    """A list of objects, whether bare or wrapped under one of ``keys``."""
+    if isinstance(payload, dict):
+        for key in keys:
+            if isinstance(payload.get(key), list):
+                payload = payload[key]
+                break
+    return [r for r in payload if isinstance(r, dict)] if isinstance(payload, list) else []
+
+
+class RealHermes(HermesAdapter):
+    mode = "real"
+
+    def __init__(
+        self,
+        url: str,
+        token: str,
+        profiles: list[str],
+        clock: Clock,
+        http: httpx.AsyncClient | None = None,
+    ) -> None:
+        super().__init__()
+        self.url = url.rstrip("/")
+        self.token = token
+        self.profiles = profiles
+        self.clock = clock
+        self.http = http or httpx.AsyncClient(
+            base_url=self.url, headers={"Authorization": f"Bearer {token}"}, timeout=20
+        )
+        self._ws: Any = None
+        self._ids = itertools.count(1)
+        self._pending: dict[int, asyncio.Future] = {}
+        self._connected = asyncio.Event()
+        self._tasks: list[asyncio.Task] = []
+        self._sessions: dict[str, SessionMeta] = {}
+        self._approvals: dict[str, ApprovalItem] = {}
+        self._approval_live: dict[str, tuple[str, str]] = {}
+        self._project_of: dict[str, tuple[str, str]] = {}
+
+    # ── connection ────────────────────────────────────────────────────────────
+
+    def ws_url(self) -> str:
+        parts = urlsplit(self.url)
+        scheme = "wss" if parts.scheme == "https" else "ws"
+        path = parts.path.rstrip("/") + "/api/ws"
+        return urlunsplit((scheme, parts.netloc, path, urlencode({"token": self.token}), ""))
+
+    async def start(self) -> None:
+        self._tasks = [
+            asyncio.create_task(self._connection_loop()),
+            asyncio.create_task(self._watch_loop()),
+        ]
+
+    async def stop(self) -> None:
+        for task in self._tasks:
+            task.cancel()
+        for task in self._tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+        await self.http.aclose()
+
+    async def _connection_loop(self) -> None:
+        delay = 1.0
+        while True:
+            try:
+                async with websockets.connect(
+                    self.ws_url(), max_size=32 * 1024 * 1024, open_timeout=10
+                ) as socket:
+                    self._ws = socket
+                    delay = 1.0
+                    async for raw in socket:
+                        for line in str(raw).splitlines():
+                            if line.strip():
+                                await self._frame(json.loads(line))
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                # The URL carries the token, so only the error type is logged.
+                log.warning("hermes socket lost: %s", type(error).__name__)
+            finally:
+                self._ws = None
+                self._connected.clear()
+                for future in self._pending.values():
+                    if not future.done():
+                        future.set_exception(HermesUnavailable("connection lost"))
+                self._pending.clear()
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 30)
+
+    async def _send(self, frame: dict) -> None:
+        if self._ws is None:
+            raise HermesUnavailable("not connected to Hermes")
+        await self._ws.send(json.dumps(frame))
+
+    async def rpc(self, method: str, params: dict | None = None, wait: float = 30) -> dict:
+        try:
+            await asyncio.wait_for(self._connected.wait(), 5)
+        except TimeoutError as error:
+            raise HermesUnavailable("not connected to Hermes") from error
+        request_id = next(self._ids)
+        future: asyncio.Future = asyncio.get_running_loop().create_future()
+        self._pending[request_id] = future
+        clean = {k: v for k, v in (params or {}).items() if v is not None}
+        try:
+            await self._send(
+                {"jsonrpc": "2.0", "id": request_id, "method": method, "params": clean}
+            )
+            return await asyncio.wait_for(future, wait)
+        except TimeoutError as error:
+            raise HermesUnavailable(f"{method} timed out") from error
+        finally:
+            self._pending.pop(request_id, None)
+
+    async def _frame(self, frame: dict) -> None:
+        method, frame_id = frame.get("method"), frame.get("id")
+        if method == "event":
+            await self._event(frame.get("params") or {})
+        elif method and frame_id is not None:
+            await self._server_request(str(frame_id), method, frame.get("params") or {})
+        elif frame_id in self._pending:
+            future = self._pending[frame_id]
+            if future.done():
+                return
+            if "error" in frame:
+                error = frame["error"] or {}
+                future.set_exception(HermesUnavailable(str(error.get("message") or error)))
+            else:
+                future.set_result(frame.get("result") or {})
+
+    async def _event(self, params: dict) -> None:
+        kind = str(params.get("type") or "")
+        payload = params.get("payload") or {}
+        live_id = str(params.get("session_id") or "")
+        if kind == "gateway.ready":
+            # Replies arrive on this same reader, so the handshake must not block it.
+            self._tasks.append(asyncio.create_task(self._handshake()))
+        elif kind in ("sessions.changed", "projects.changed", "cron.changed"):
+            self.emit_changed(kind.split(".")[0])
+        elif kind == "request.cancel":
+            self._resolve(str(payload.get("id") or ""))
+        elif kind == "approval.cancelled":
+            wanted = set(payload.get("request_ids") or [])
+            for approval_id, (_, request_id) in list(self._approval_live.items()):
+                if request_id in wanted:
+                    self._resolve(approval_id)
+        elif live_id:
+            meta = self._meta(live_id)
+            events, delta = normalize(meta, kind, payload, iso(self.clock.now()))
+            for event in events:
+                self.emit_agent(event)
+            if delta:
+                self.emit_chat(delta)
+
+    async def _handshake(self) -> None:
+        self._connected.set()
+        try:
+            await self.rpc("client.capabilities", {"server_requests": True})
+        except HermesUnavailable as error:
+            log.warning("hermes capabilities refused: %s", error)
+
+    def _meta(self, live_id: str) -> SessionMeta:
+        if live_id not in self._sessions:
+            self._sessions[live_id] = SessionMeta(live_id, live_id)
+        return self._sessions[live_id]
+
+    async def _server_request(self, request_id: str, method: str, params: dict) -> None:
+        if method != "approval":
+            await self._send(
+                {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "error": {"code": _METHOD_NOT_FOUND, "message": "not handled by Parhelion"},
+                }
+            )
+            return
+        self._add_approval(request_id, params)
+
+    def _add_approval(self, approval_id: str, params: dict) -> None:
+        live_id = str(params.get("session_id") or "")
+        meta = self._meta(live_id)
+        command = str(params.get("command") or params.get("path") or params.get("host") or "")
+        item = ApprovalItem(
+            id=approval_id,
+            session_id=meta.stored_id,
+            session_title=meta.title or "session",
+            project=meta.project,
+            command=command,
+            description=str(params.get("description") or params.get("risk") or ""),
+            choices=[str(c) for c in params.get("choices") or CHOICES],
+            created_at=iso(self.clock.now()),
+        )
+        fresh = approval_id not in self._approvals
+        self._approvals[approval_id] = item
+        self._approval_live[approval_id] = (live_id, str(params.get("request_id") or ""))
+        if fresh:
+            self.emit_agent(
+                agent_event(
+                    meta, item.created_at, "approval", command or "approval needed", ref=approval_id
+                )
+            )
+            self.emit_changed("approvals")
+
+    def _resolve(self, approval_id: str) -> None:
+        item = self._approvals.pop(approval_id, None)
+        live = self._approval_live.pop(approval_id, None)
+        if item and live:
+            self.emit_agent(
+                agent_event(
+                    self._meta(live[0]),
+                    iso(self.clock.now()),
+                    "approval_resolved",
+                    "approval resolved",
+                    ref=approval_id,
+                )
+            )
+            self.emit_changed("approvals")
+
+    async def _watch_loop(self) -> None:
+        """Attach to sessions started elsewhere. Activation adds a viewer, it displaces nobody."""
+        watched: set[str] = set()
+        generation: Any = None
+        while True:
+            await asyncio.sleep(5)
+            if not self._connected.is_set():
+                continue
+            if generation is not self._ws:
+                generation, watched = self._ws, set()
+            try:
+                await self._refresh_project_index()
+                result = await self.rpc("session.active_list", {})
+                for row in _rows(result, "sessions"):
+                    live_id = str(row.get("id") or "")
+                    if not live_id:
+                        continue
+                    meta = self._meta(live_id)
+                    meta.stored_id = str(row.get("session_key") or live_id)
+                    meta.title = str(row.get("title") or row.get("preview") or "")
+                    meta.status = str(row.get("status") or "idle")
+                    if meta.stored_id in self._project_of:
+                        meta.project_id, meta.project = self._project_of[meta.stored_id]
+                    if live_id not in watched:
+                        snapshot = await self.rpc(
+                            "session.activate", {"session_id": live_id, "omit_messages": True}
+                        )
+                        watched.add(live_id)
+                        for request in snapshot.get("open_requests") or []:
+                            if request.get("method") == "approval":
+                                self._add_approval(str(request["id"]), request.get("params") or {})
+                live = {str(r.get("id")) for r in _rows(result, "sessions")}
+                for gone in set(self._sessions) - live:
+                    self._sessions.pop(gone, None)
+                    watched.discard(gone)
+            except HermesUnavailable as error:
+                log.info("hermes session watch: %s", error)
+
+    async def _refresh_project_index(self) -> None:
+        if self._project_of and next(self._ids) % 12:
+            return
+        index: dict[str, tuple[str, str]] = {}
+        for profile in self.profiles:
+            result = await self.rpc("projects.tree", {"profile": profile, "preview_limit": 0})
+            for node in _rows(result, "projects"):
+                if node.get("isNoProject"):
+                    continue
+                for session_id in node.get("sessionIds") or []:
+                    index[str(session_id)] = (str(node["id"]), str(node.get("label") or node["id"]))
+        self._project_of = index
+
+    # ── reads ─────────────────────────────────────────────────────────────────
+
+    async def _get(self, endpoint: str, /, **params: Any) -> Any:
+        try:
+            response = await self.http.get(
+                endpoint, params={k: v for k, v in params.items() if v is not None}
+            )
+            response.raise_for_status()
+            return response.json()
+        except (httpx.HTTPError, ValueError) as error:
+            raise HermesUnavailable(f"GET {endpoint} failed: {type(error).__name__}") from error
+
+    async def status(self) -> Status:
+        started = time.perf_counter()
+        body = await self._get("/api/status")
+        latency = int((time.perf_counter() - started) * 1000)
+        version = body.get("version") if isinstance(body, dict) else None
+        return Status(str(version) if version else None, latency)
+
+    async def system_stats(self) -> dict:
+        body = await self._get("/api/system/stats")
+        return body if isinstance(body, dict) else {}
+
+    async def live_sessions(self) -> list[LiveSession]:
+        if not self._connected.is_set():
+            raise HermesUnavailable("not connected to Hermes")
+        return [
+            LiveSession(
+                id=m.stored_id,
+                title=m.title or "session",
+                project=m.project,
+                profile=m.profile,
+                status=m.status,
+                tool=m.tool,
+                tool_started_at=m.tool_started_at,
+            )
+            for m in self._sessions.values()
+        ]
+
+    async def approvals(self) -> list[ApprovalItem]:
+        if not self._connected.is_set():
+            raise HermesUnavailable("not connected to Hermes")
+        return list(self._approvals.values())
+
+    async def respond_approval(self, approval_id: str, choice: str) -> None:
+        if approval_id not in self._approvals:
+            raise KeyError(approval_id)
+        await self._send({"jsonrpc": "2.0", "id": approval_id, "result": {"choice": choice}})
+        self._resolve(approval_id)
+
+    async def projects(self, profile: str) -> list[ProjectSummary]:
+        result = await self.rpc("projects.tree", {"profile": profile, "preview_limit": 0})
+        return [
+            self._project_summary(profile, node)
+            for node in _rows(result, "projects")
+            if not node.get("isNoProject")
+        ]
+
+    @staticmethod
+    def _project_summary(profile: str, node: dict) -> ProjectSummary:
+        return ProjectSummary(
+            id=str(node.get("id")),
+            name=str(node.get("label") or node.get("id")),
+            profile=profile,
+            path=node.get("path"),
+            session_count=int(node.get("sessionCount") or 0),
+            last_active=_when(node.get("lastActive")),
+            cost_usd=float(node.get("totalCostUsd") or 0),
+        )
+
+    @staticmethod
+    def _chat_row(profile: str, row: dict) -> ChatRow:
+        return ChatRow(
+            id=str(row.get("id") or row.get("session_id")),
+            profile=str(row.get("profile") or profile),
+            title=str(row.get("title") or "Untitled"),
+            preview=clip(str(row.get("preview") or row.get("snippet") or ""), 140),
+            last_active=_when(row.get("last_active") or row.get("started_at")),
+            message_count=int(row.get("message_count") or 0),
+            pinned=bool(row.get("pinned")),
+            source=str(row.get("source") or ""),
+        )
+
+    async def project(self, profile: str, project_id: str) -> ProjectDetail:
+        result = await self.rpc(
+            "projects.project_sessions", {"profile": profile, "project_id": project_id}
+        )
+        node = result.get("project")
+        if not node:
+            raise KeyError(project_id)
+        sessions: list[ChatRow] = []
+        lanes: list[Worktree] = []
+        for repo in node.get("repos") or []:
+            for lane in repo.get("groups") or []:
+                rows = [self._chat_row(profile, s) for s in lane.get("sessions") or []]
+                sessions.extend(rows)
+                lanes.append(
+                    Worktree(
+                        path=str(lane.get("path") or repo.get("path") or ""),
+                        branch=lane.get("label"),
+                        main=bool(lane.get("isMain")),
+                        sessions=[r.title for r in rows],
+                    )
+                )
+        detail = ProjectDetail(
+            project=self._project_summary(profile, node), sessions=sessions, worktrees=lanes
+        )
+        path = node.get("path")
+        if path:
+            await self._project_files(detail, str(path))
+        try:
+            board = await self._get("/api/plugins/kanban/board")
+            detail.board = [
+                BoardColumn(
+                    name=str(c.get("name")),
+                    cards=[str(t.get("title") or t.get("id")) for t in c.get("tasks") or []],
+                )
+                for c in _rows(board, "columns")
+            ] or None
+        except HermesUnavailable:
+            detail.unavailable.append("board")
+        return detail
+
+    async def _project_files(self, detail: ProjectDetail, path: str) -> None:
+        try:
+            body = await self._get("/api/git/status", path=path)
+            if isinstance(body, dict) and "branch" in body:
+                detail.git = GitStatus(
+                    branch=body.get("branch"),
+                    ahead=int(body.get("ahead") or 0),
+                    behind=int(body.get("behind") or 0),
+                    added=int(body.get("added") or 0),
+                    removed=int(body.get("removed") or 0),
+                    files=[
+                        GitFile(
+                            path=str(f.get("path")),
+                            status=str(f.get("status") or "?"),
+                            added=int(f.get("added") or 0),
+                            removed=int(f.get("removed") or 0),
+                        )
+                        for f in _rows(body, "files")
+                    ],
+                )
+        except HermesUnavailable:
+            detail.unavailable.append("git")
+        try:
+            body = await self._get("/api/fs/read-text", path=f"{path.rstrip('/')}/AGENTS.md")
+            if isinstance(body, dict) and not body.get("binary"):
+                detail.agents_md = str(body.get("text") or "") or None
+        except HermesUnavailable:
+            detail.unavailable.append("AGENTS.md")
+
+    async def chats(self, profile: str | None, query: str, limit: int, offset: int) -> ChatList:
+        profiles = [profile] if profile else self.profiles
+        rows: list[ChatRow] = []
+        total = 0
+        for name in profiles:
+            if query:
+                body = await self._get("/api/sessions/search", q=query, profile=name, limit=limit)
+                found = [self._chat_row(name, r) for r in _rows(body, "results")]
+                total += len(found)
+            else:
+                body = await self._get(
+                    "/api/sessions", profile=name, limit=min(limit + offset, 100), order="recent"
+                )
+                found = [self._chat_row(name, r) for r in _rows(body, "sessions")]
+                total += int(body.get("total") or len(found)) if isinstance(body, dict) else 0
+            # Chats are the sessions that belong to no project.
+            rows.extend(r for r in found if r.id not in self._project_of)
+        rows.sort(key=lambda r: (r.pinned, r.last_active or ""), reverse=True)
+        return ChatList(chats=rows[offset : offset + limit], total=total)
+
+    async def thread(self, profile: str, chat_id: str) -> ChatThread:
+        safe = quote(chat_id, safe="")
+        info = await self._get(f"/api/sessions/{safe}", profile=profile)
+        body = await self._get(
+            f"/api/sessions/{safe}/messages", profile=profile, inline_images="false"
+        )
+        messages: list[ChatMessage] = []
+        for index, row in enumerate(_rows(body, "messages")):
+            role = str(row.get("role") or "system")
+            if role not in ("user", "assistant", "tool", "system"):
+                role = "system"
+            if row.get("display_kind") == "hidden":
+                continue
+            content = row.get("content")
+            text = row.get("text") or (content if isinstance(content, str) else "")
+            tool = None
+            if role == "tool":
+                tool = ToolCall(
+                    id=str(row.get("tool_call_id") or index),
+                    name=str(row.get("name") or "tool"),
+                    context=clip(str(row.get("context") or ""), 200),
+                    summary=clip(str(text or ""), 400),
+                )
+                text = ""
+            elif not text:
+                continue
+            messages.append(
+                ChatMessage(
+                    id=str(row.get("row_id") or index),
+                    role=role,  # type: ignore[arg-type]
+                    text=str(text),
+                    tool=tool,
+                    ts=_when(row.get("timestamp")),
+                )
+            )
+        live = next((m for m in self._sessions.values() if m.stored_id == chat_id), None)
+        return ChatThread(
+            chat=self._chat_row(
+                profile, {**(info if isinstance(info, dict) else {}), "id": chat_id}
+            ),
+            messages=messages,
+            running=bool(live and live.status in ("working", "streaming", "waiting")),
+            live_id=live.live_id if live else None,
+        )
+
+    # ── writes ────────────────────────────────────────────────────────────────
+
+    async def create_session(
+        self, profile: str, cwd: str | None, title: str | None, request_id: str
+    ) -> SessionCreated:
+        result = await self.rpc(
+            "session.create",
+            {
+                "profile": profile,
+                "cwd": cwd,
+                "cwd_explicit": True if cwd else None,
+                "title": title,
+                "source": "parhelion",
+                "idempotency_key": request_id,
+            },
+        )
+        live_id, stored = str(result["session_id"]), str(result["stored_session_id"])
+        self._sessions[live_id] = SessionMeta(live_id, stored, profile, title or "")
+        return SessionCreated(id=stored, live_id=live_id)
+
+    async def _live(self, profile: str, chat_id: str) -> str:
+        for meta in self._sessions.values():
+            if meta.stored_id == chat_id:
+                return meta.live_id
+        result = await self.rpc(
+            "session.resume",
+            {"session_id": chat_id, "profile": profile, "inline_images": False},
+            wait=60,
+        )
+        live_id = str(result["session_id"])
+        meta = self._meta(live_id)
+        meta.stored_id, meta.profile = chat_id, profile
+        return live_id
+
+    async def submit(self, profile: str, chat_id: str, text: str) -> tuple[str, str]:
+        live_id = await self._live(profile, chat_id)
+        result = await self.rpc("prompt.submit", {"session_id": live_id, "text": text})
+        return live_id, str(result.get("status") or "streaming")
+
+    async def interrupt(self, profile: str, chat_id: str) -> None:
+        live_id = await self._live(profile, chat_id)
+        await self.rpc("session.interrupt", {"session_id": live_id})
+
+    async def update_chat(
+        self, profile: str, chat_id: str, title: str | None, pinned: bool | None
+    ) -> None:
+        body: dict[str, Any] = {"profile": profile}
+        if title is not None:
+            body["title"] = title
+        if pinned is not None:
+            body["pinned"] = pinned
+        try:
+            response = await self.http.patch(f"/api/sessions/{quote(chat_id, safe='')}", json=body)
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            raise HermesUnavailable(f"session update failed: {type(error).__name__}") from error
+
+    async def move_chat(self, profile: str, chat_id: str, cwd: str) -> None:
+        await self.rpc(
+            "session.workspace.move", {"session_key": chat_id, "cwd": cwd, "profile": profile}
+        )
+        self._project_of = {}
+
+    async def workspaces(self, profile: str) -> Workspaces:
+        body = await self._get("/api/chat/workspaces", profile=profile)
+        items: dict[str, str] = {}
+        for repo in _rows(body, "repos"):
+            if repo.get("root"):
+                items[str(repo["root"])] = str(repo.get("label") or repo["root"])
+        for project in _rows(body, "projects"):
+            path = project.get("primary_path") or project.get("path")
+            if path:
+                items[str(path)] = str(project.get("name") or project.get("label") or path)
+        return Workspaces(
+            default_cwd=str(body.get("default_cwd") or ""),
+            items=[Workspace(name=n, path=p) for p, n in items.items()],
+        )
+
+    async def files(self, path: str) -> FileList:
+        if not path:
+            path = (await self.workspaces(self.profiles[0])).default_cwd or "."
+        body = await self._get("/api/fs/list", path=path)
+        entries = [
+            FileEntry(
+                name=str(e.get("name")),
+                path=str(e.get("path") or f"{path.rstrip('/')}/{e.get('name')}"),
+                directory=bool(
+                    e.get("isDirectory") or e.get("is_dir") or e.get("type") == "directory"
+                ),
+            )
+            for e in _rows(body, "entries")
+        ]
+        return FileList(path=path, entries=entries)
+
+    async def usage(self, days: int) -> Usage:
+        usage = Usage()
+        merged: dict[str, UsageDay] = {}
+        for profile in self.profiles:
+            body = await self._get("/api/analytics/usage", days=days, profile=profile)
+            for row in _rows(body, "daily"):
+                day = str(row.get("day"))
+                entry = merged.setdefault(day, UsageDay(day, 0, 0.0, 0))
+                entry.tokens += int(row.get("input_tokens") or 0) + int(
+                    row.get("output_tokens") or 0
+                )
+                entry.cost_usd += float(row.get("actual_cost") or row.get("estimated_cost") or 0)
+                entry.sessions += int(row.get("sessions") or 0)
+            for tool in _rows(body.get("tools") if isinstance(body, dict) else None, "tools"):
+                usage.tool_calls += int(tool.get("count") or 0)
+        usage.days = [merged[d] for d in sorted(merged)]
+        return usage
+
+    async def scheduled(self) -> list[ScheduledJob]:
+        body = await self._get("/api/cron/jobs")
+        jobs = []
+        for row in _rows(body, "jobs"):
+            run_at = _when(row.get("next_run_at") or row.get("next_run"))
+            if run_at:
+                jobs.append(ScheduledJob(str(row.get("id")), str(row.get("name") or "job"), run_at))
+        return jobs
+
+    async def oneshot(self, instructions: str, text: str, max_tokens: int = 800) -> str:
+        result = await self.rpc(
+            "llm.oneshot",
+            {
+                "instructions": instructions,
+                "input": text,
+                "max_tokens": max_tokens,
+                "temperature": 0.2,
+            },
+            wait=90,
+        )
+        return str(result.get("text") or "")

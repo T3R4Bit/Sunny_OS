@@ -1,0 +1,104 @@
+"""Application factory: the API, the WebSocket and the built web UI."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.openapi.utils import get_openapi
+from fastapi.responses import FileResponse
+from pydantic.json_schema import models_json_schema
+
+from . import __version__
+from .config import Settings
+from .container import Core
+from .money.router import router as money_router
+from .routes import auth, dashboard, debrief, workspace, ws
+from .schemas import WS_MODELS, Ok, WsClientMessage
+from .security import NetworkGuard
+
+
+def _find_web_dist(settings: Settings) -> Path | None:
+    candidates = [settings.web_dist] if settings.web_dist else []
+    candidates.append(Path(__file__).resolve().parents[3] / "web" / "dist")
+    return next((c for c in candidates if c and (c / "index.html").is_file()), None)
+
+
+def create_app(settings: Settings | None = None, core: Core | None = None) -> FastAPI:
+    settings = settings or (core.settings if core else Settings())
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.core = core or Core(settings)
+        await app.state.core.start()
+        try:
+            yield
+        finally:
+            await app.state.core.stop()
+
+    app = FastAPI(
+        title="Parhelion core",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url="/api/openapi.json" if settings.fixtures else None,
+    )
+    for router in (
+        auth.router,
+        dashboard.router,
+        debrief.router,
+        workspace.router,
+        money_router,
+        ws.router,
+    ):
+        app.include_router(router)
+
+    @app.get("/api/health", response_model=Ok, tags=["meta"])
+    def health() -> Ok:
+        return Ok()
+
+    dist = _find_web_dist(settings)
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def web(path: str) -> FileResponse:
+        if dist is None or path.startswith("api/") or path == "api":
+            raise HTTPException(404, "not found")
+        root = dist.resolve()
+        target = (root / path).resolve()
+        if path and target.is_file() and target.is_relative_to(root):
+            hashed = target.parent.name == "assets"
+            cache = "public, max-age=31536000, immutable" if hashed else "no-cache"
+            return FileResponse(target, headers={"Cache-Control": cache})
+        if "." in path.rsplit("/", 1)[-1]:
+            raise HTTPException(404, "not found")
+        return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
+
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(
+        NetworkGuard, allowed=settings.allowed_networks, proxies=settings.proxy_networks
+    )
+
+    def schema() -> dict[str, Any]:
+        if app.openapi_schema:
+            return app.openapi_schema
+        spec = get_openapi(title=app.title, version=app.version, routes=app.routes)
+        _, extra = models_json_schema(
+            [
+                # What core sends is described as sent; what a client sends, as accepted.
+                (m, "validation" if m is WsClientMessage else "serialization")
+                for m in WS_MODELS
+            ],
+            ref_template="#/components/schemas/{model}",
+        )
+        components = spec.setdefault("components", {}).setdefault("schemas", {})
+        for name, definition in extra.get("$defs", {}).items():
+            components.setdefault(name, definition)
+        app.openapi_schema = spec
+        return spec
+
+    app.openapi = schema  # type: ignore[method-assign]
+    return app
