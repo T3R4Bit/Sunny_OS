@@ -1,0 +1,25 @@
+{
+  "name": "parhelion",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "pnpm --filter @parhelion/web dev",
+    "dev:core": "uv run core",
+    "build": "pnpm --filter @parhelion/web build",
+    "gen": "uv run core openapi packages/api/openapi.json && pnpm --filter @parhelion/api gen && pnpm --filter @parhelion/ui gen",
+    "lint": "biome check . && uv run ruff check . && uv run ruff format --check .",
+    "format": "biome check --write . && uv run ruff check --fix . && uv run ruff format .",
+    "typecheck": "pnpm -r typecheck && uv run mypy",
+    "test": "pnpm -r test && uv run pytest -q",
+    "budgets": "node scripts/check-budgets.mjs",
+    "e2e": "playwright test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm budgets"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "1.65.1",
+    "@types/node": "^26.0.0",
+    "typescript": "5.9.3"
+  }
+}

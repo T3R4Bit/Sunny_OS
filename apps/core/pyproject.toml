@@ -1,0 +1,27 @@
+[project]
+name = "parhelion-core"
+version = "0.1.0"
+description = "Parhelion core service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.34",
+  "httpx>=0.28",
+  "websockets>=14",
+  "pydantic>=2.10",
+  "pydantic-settings>=2.7",
+  "tzdata>=2025.1",
+  "icalendar>=6",
+  "recurring-ical-events>=3",
+  "garminconnect>=0.2.26",
+]
+
+[project.scripts]
+core = "parhelion_core.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/parhelion_core"]
