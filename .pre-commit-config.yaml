@@ -6,6 +6,8 @@ repos:
       - id: trailing-whitespace
         exclude: ^docs/SPEC\.md$
       - id: check-added-large-files
+        # Screenshots are large by nature.
+        exclude: ^docs/screenshots/
       - id: detect-private-key
   - repo: local
     hooks:
