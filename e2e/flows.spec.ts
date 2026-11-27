@@ -14,7 +14,7 @@ test("command palette reaches every page", async ({ page }) => {
   ] as const) {
     if (page.url().includes("kiosk")) break;
     await page.keyboard.press("Control+k");
-    await page.getByRole("combobox").fill(title);
+    await page.getByRole("combobox", { name: "Search pages and actions" }).fill(title);
     await page.getByRole("option", { name: new RegExp(`^${title}\\s*Page`, "i") }).click();
     await expect(page).toHaveURL(new RegExp(`${path}($|\\?|/)`));
   }

@@ -16,13 +16,27 @@ from .prior import TimePrior
 
 STATE_KEY = "sleep.engine"
 
+# "I'm up for lunch" is not a wake-up.
+_UP = r"(awake|up(?! (to|for|on)\b))"
+
 PHRASES: list[tuple[re.Pattern[str], str, str | None]] = [
     (re.compile(r"\b(can'?t|cannot) sleep\b", re.I), CANT_SLEEP, None),
     (re.compile(r"\b(good ?night|nighty night)\b", re.I), SLEEPING, "night"),
     (re.compile(r"\b(going|off|heading) to (bed|sleep)\b", re.I), SLEEPING, None),
     (re.compile(r"\b(good ?morning)\b", re.I), AWAKE, "morning"),
-    (re.compile(r"\bi'?m (awake|up)\b|\bi am (awake|up)\b", re.I), AWAKE, None),
+    (re.compile(rf"\b(i'?m|i am) {_UP}\b", re.I), AWAKE, None),
 ]
+
+
+#: A chat message longer than this is conversation about sleep, not a sleep command.
+CHAT_PHRASE_WORDS = 6
+
+
+def chat_phrase(text: str) -> str | None:
+    """The state a short chat message asks for, such as "going to bed"."""
+    if "?" in text or len(text.split()) > CHAT_PHRASE_WORDS:
+        return None
+    return parse_phrase(text)[0]
 
 
 def parse_phrase(text: str) -> tuple[str | None, str | None]:

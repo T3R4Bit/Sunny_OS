@@ -116,7 +116,10 @@ async def test_unconfigured_hermes_degrades_without_crashing(tmp_path):
     from parhelion_core.container import Core
 
     settings = Settings(
-        _env_file=None, PARHELION_DATA_DIR=tmp_path, PARHELION_VAULT_DIR=tmp_path / "v"
+        _env_file=None,
+        PARHELION_FIXTURES=False,
+        PARHELION_DATA_DIR=tmp_path,
+        PARHELION_VAULT_DIR=tmp_path / "v",
     )
     core = Core(settings)
     state = await core.widgets.refresh("agent")

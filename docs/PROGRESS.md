@@ -1,15 +1,66 @@
 # Progress
 
-| Milestone | Scope                                                | Status  |
-| --------- | ---------------------------------------------------- | ------- |
-| M0        | Repo, tooling, CI, docs                              | Done    |
-| M1        | Core skeleton, auth, event bus, API client, fixtures | Built, unit tests pass |
-| M2        | UI shell                                             | Built, unit tests pass |
-| M3        | Dashboard                                            | Built, unit tests pass |
-| M4        | Sleep/wake engine                                    | Built, unit tests pass |
-| M5        | Debrief                                              | Built, unit tests pass |
-| M6        | Observer                                             | Built, unit tests pass |
-| M7        | Projects and Chats, Hermes adapter                   | Built, unit tests pass |
-| M8        | Money and Health                                     | Built, unit tests pass |
-| M9        | Desktop shell and deploy                             | Pending |
-| M10       | Verification                                         | Pending |
+v0 is built and runs on fixtures. Nothing has been connected to a real service yet.
+
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| M0 | Repo, tooling, CI, pre-commit, docs | Done. CI has never run (no remote) |
+| M1 | Core, auth and scopes, event bus, API client, fixtures | Done |
+| M2 | Tokens, glass kit, sidebar, routes, command palette | Done |
+| M3 | Widget registry, grid and edit mode, 12 widgets, Deep Stats | Done |
+| M4 | Sleep/wake engine, signals endpoint, iOS guide, scenarios | Done. iPhone automations not tried |
+| M5 | Debriefs, check-in, brain dump, prewarm, history | Done on the fake model |
+| M6 | Observer, WebGL and Canvas2D, reduced motion | Done. Not run on a Pi |
+| M7 | Projects, Chats, Hermes adapter | Done. Adapter not run against a real Hermes |
+| M8 | Money and Health | Done on fixtures |
+| M9 | Tauri shell, Pi script, compose | Done. See "Not verified" |
+| M10 | Verification, screenshots, budgets, README | Done |
+
+## Verification (2026-11-27, Windows 11, i7-1365U)
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome, Ruff), typecheck (tsc, mypy) | Clean |
+| Python tests | 82 pass, including the sleep scenarios, money read-only guard and health-hint test |
+| TypeScript tests | 26 pass |
+| Rust tests | 4 pass |
+| Playwright against `uv run core` | 32 pass; no console or CSP errors |
+| Docker Compose on fixtures | Image builds, container healthy; page and flow tests passed against it |
+| Desktop app against a fixture core | Sign-in, 12 widgets, socket, chat streaming and sign-out pass; token not found in webview storage or cookies |
+| Real mode with no credentials | Starts; each missing source reads "Not configured" or unavailable; fixture sign-in is refused |
+| `pnpm audit`, `pip-audit` | No known vulnerabilities |
+
+## Budgets
+
+| Budget | Target | Measured | How |
+| --- | --- | --- | --- |
+| Initial web JS, gzipped | under 250 KB | 92 KB | `pnpm budgets` |
+| Dashboard first paint from cache | under 300 ms | 110 to 180 ms | e2e, API delayed 2 s, median of 5 |
+| Input to paint | under 50 ms | 12 to 16 ms | e2e, edit-mode toggle, 9th of 10 |
+| Dashboard scrolling | 60 fps | 59 to 61 fps | e2e |
+| Observer, desktop (WebGL) | 60 fps | 60 fps | e2e, headless Edge |
+| Observer, Pi (Canvas2D) | 30 fps | 30 fps with the CPU throttled 4x; JS heap 5 MB | e2e on this PC, **not a Pi** |
+| Blur layers on screen | at most 4 | holds on every page | e2e |
+| Desktop cold start | under 1 s | 870 ms median, 820 to 960 | `PARHELION_MEASURE`, app start to first frame, 9 launches, warm OS cache. An earlier set read 915 ms median with a 1070 ms worst |
+
+Latest browser figures are in `docs/budgets.json`. CI uses looser frame-rate and paint limits
+because its runners render in software. Cold start is not checked in CI.
+
+## Not verified
+
+- Anything against a real Hermes, calendar, weather, Garmin, metrics, Warren or money export. The
+  real adapters have parser tests on sample payloads, and the Hermes adapter a local stand-in
+  gateway. See `docs/hermes-contract.md`, "To verify against the live server".
+- The Pi: kiosk script, memory budget and frame rate on real hardware.
+- Desktop lock, unlock, suspend and resume on a real session. The message mapping and idle logic are
+  unit tested.
+- Desktop tray menu clicks and running the NSIS installer.
+- Cold start straight after a reboot, which will be slower than the figure above.
+- The CI workflow and the iPhone automations.
+
+## Known gaps in v0
+
+- Nothing produces IDEAS cards outside fixtures (see BLOCKERS).
+- Project commit counts include only commits made in agent sessions core observed.
+- Night spend is estimated, because `llm.oneshot` reports no usage.
+- No voice, light mode or mobile packaging (out of scope). Plugin sandboxing is not started.

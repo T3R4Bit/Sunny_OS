@@ -7,8 +7,6 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      PARHELION_FIXTURES: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

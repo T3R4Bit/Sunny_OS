@@ -25,6 +25,7 @@ from ..schemas import (
     SessionNew,
     Workspaces,
 )
+from ..sleep.service import chat_phrase
 from .deps import Core, get_core, require
 
 router = APIRouter(prefix="/api", tags=["workspace"])
@@ -101,6 +102,9 @@ async def new_session(body: SessionNew, core: Core = Depends(get_core)) -> Sessi
 )
 async def send(chat_id: str, body: PromptIn, core: Core = Depends(get_core)) -> PromptAccepted:
     core.sleep.signal("activity", "chat")
+    # "good night" typed to Sunny counts as the toggle; the message is still delivered.
+    if target := chat_phrase(body.text):
+        core.sleep.toggle(target, f"chat: {body.text[:60]}")
     text = body.text
     if body.attachments:
         text += "\n\n" + "\n".join(f"@file:{path}" for path in body.attachments)

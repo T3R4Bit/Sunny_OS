@@ -11,7 +11,7 @@ import pytest
 from parhelion_core.clock import FakeClock, default_debrief_mode, logging_day
 from parhelion_core.sleep.engine import SleepEngine
 from parhelion_core.sleep.prior import TimePrior
-from parhelion_core.sleep.service import parse_phrase
+from parhelion_core.sleep.service import chat_phrase, parse_phrase
 
 from .conftest import at
 
@@ -301,3 +301,24 @@ def test_garmin_corrects_records_but_never_state(core, clock):
     core.sleep.retro_correct(night, at("2026-11-10 23:40"), at("2026-11-11 06:50"))
     assert core.sleep.engine.state == "sleeping"
     assert core.sleep.session(night)["garmin_start"].startswith("2026-11-10T23:40")
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("good night", "sleeping"),
+        ("I'm up", "awake"),
+        ("I'm up for lunch", None),
+        ("why do I say I can't sleep?", None),
+        ("write a story about a child going to bed early", None),
+    ],
+)
+def test_only_short_chat_messages_toggle_sleep(text, expected):
+    assert chat_phrase(text) == expected
+
+
+def test_saying_good_night_in_chat_starts_sleep(client, tokens, core):
+    body = {"profile": "default", "text": "good night"}
+    response = client.post("/api/chats/c-1/messages", json=body, headers=tokens("web"))
+    assert response.status_code == 200
+    assert core.sleep.engine.state == "sleeping"

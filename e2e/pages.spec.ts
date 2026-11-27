@@ -47,6 +47,31 @@ test("dashboard fills exactly one screen, then deep stats", async ({ page }) => 
   await page.screenshot({ path: shot("dashboard-full"), fullPage: true });
 });
 
+for (const [width, height] of [
+  [1280, 720],
+  [1440, 880],
+  [1920, 1080],
+] as const) {
+  test(`no widget overflows sideways at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "/");
+    await expect(page.locator("[data-widget]")).toHaveCount(12);
+    const wide = await page.locator("[data-widget]").evaluateAll((cells) =>
+      cells
+        .filter((cell) => {
+          const body = cell.querySelector(".widget-body")!;
+          const edge = body.getBoundingClientRect().right + 1;
+          // Truncated text clips itself; anything else past the edge is cut off.
+          return [
+            ...body.querySelectorAll("button, .tag, .stat-value, .headline, .figure, a"),
+          ].some((el) => !el.closest(".truncate") && el.getBoundingClientRect().right > edge);
+        })
+        .map((cell) => cell.getAttribute("data-widget")),
+    );
+    expect(wide).toEqual([]);
+  });
+}
+
 test.describe("kiosk", () => {
   test.use({ viewport: { width: 1024, height: 600 }, hasTouch: true });
 

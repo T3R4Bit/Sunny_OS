@@ -20,3 +20,4 @@ playwright-report/
 *.tsbuildinfo
 requirements-audit.txt
 .claude/settings.local.json
+test-results-data/

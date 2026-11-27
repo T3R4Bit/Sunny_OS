@@ -1,0 +1,72 @@
+# Blockers
+
+What is needed from you to move each part from fixtures to real data. Put values in `.env` (local)
+or `deploy/.env` (Docker host). Nothing here is committed.
+
+Set `PARHELION_FIXTURES=0` to use real sources. Any source left empty shows "Not configured" and
+the rest of the app keeps working.
+
+## Needed for real data
+
+| # | Adapter | Exactly what to provide |
+| --- | --- | --- |
+| 1 | Hermes | `HERMES_DASHBOARD_SESSION_TOKEN`: one random value of 32 characters or more (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), set **both** on the Hermes TrueNAS app and in Parhelion's env. `PARHELION_HERMES_HOST` (or `HERMES_URL`) for port 30433. Hermes on `v0.23.4`. Then run `uv run core hermes-check` and send me its output. |
+| 2 | Calendar | `PARHELION_ICS_URLS`: the secret iCal address of each calendar, comma separated. |
+| 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `PARHELION_LAT`, `PARHELION_LON`. Do this early: a missed day of pressure cannot be backfilled. |
+| 4 | Garmin | `GARMIN_EMAIL`, `GARMIN_PASSWORD`, `PARHELION_GARMIN_TOKENSTORE` (a writable folder). If the account uses two-factor sign-in, the first login has to be done by hand once to fill the token store. The 365-day backfill runs once on the first sync. |
+| 5 | Money | **Choose a source** (below). Until then: `PARHELION_MONEY_CSV_DIR` with `accounts.csv` (name, kind, balance, as_of), `transactions*.csv` (date, account, merchant, category, amount; negative is money out) and optionally `holdings.csv` (symbol, name, quantity, value, cost_basis). |
+| 6 | Warren | How Warren exposes its figures. Either give its API so I can write the adapter, or serve the JSON below and set `PARHELION_WARREN_URL` (and `PARHELION_WARREN_TOKEN` if it needs a bearer token). |
+| 7 | System metrics | `PARHELION_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server. |
+| 8 | Research | `PARHELION_RESEARCH_ALLOWLIST`: the hosts night research may fetch. Empty means nothing is fetched. |
+| 9 | Vault | `PARHELION_VAULT_PATH`: the Obsidian folder on the Docker host, writable by uid 10001. |
+
+Warren JSON (one `GET`):
+
+```json
+{
+  "as_of": "2026-11-27T09:30:00-05:00",
+  "day_pnl": 12.5,
+  "total_pnl": 340.0,
+  "equity": 5340.0,
+  "curve": [5300.0, 5327.5, 5340.0],
+  "positions": [
+    { "symbol": "SPY", "quantity": 4, "market_value": 2391.2, "unrealized_pnl": 44.1 }
+  ]
+}
+```
+
+## Decisions for you
+
+**Money source.** All are read-only for Parhelion.
+
+| Option | What it is | Trade-off |
+| --- | --- | --- |
+| Actual Budget | Self-hosted budgeting; SimpleFIN bank sync built in | Best if you want to budget too. Its API is a Node library, so the adapter needs a small sidecar. |
+| Firefly III | Self-hosted finance manager with a REST API | Simplest adapter (HTTP with a personal access token). Bank import is a separate component. |
+| SimpleFIN Bridge | Paid aggregator with a plain read-only HTTP feed | No server to run and read-only by design. A third party holds the bank connection, and there are no categories. |
+| Stay on CSV | Manual exports | Nothing leaves your machines. Manual work. |
+
+**Timezone.** Default is `America/New_York`, taken from this PC. Confirm `PARHELION_TIMEZONE`.
+
+**Pi model.** Which Raspberry Pi is `sunny-companion` (`cat /proc/device-tree/model`)? The kiosk is
+built for a Pi 3B (about 905 MB usable) and the script switches to low-memory flags under 1.5 GB.
+It has not run on a Pi.
+
+**Tasks.** v0 keeps its own task list. Say if tasks should come from somewhere else.
+
+**Ideas.** What should produce the IDEAS cards in the morning debrief? No night job is specified to.
+
+**Where core runs.** TrueNAS (default) or `sunshine-m700`, and Tailscale Serve or Nginx Proxy
+Manager (`deploy/https.md`).
+
+## Reference material I could not read
+
+`T3R4Bit/Sunny` is private, so `SUNNY_COMPLETE_REBUILD_GUIDE.md` (parts 12, 14, 16, 18) was not
+read; sections 4 to 6 of the spec were used. Send those parts if the sleep rules or the Sunny
+Readiness formula should match the original.
+
+## Only you can do
+
+- iPhone: build the four automations in `docs/ios-shortcuts.md` and keep Tailscale connected.
+- Pi: run `deploy/pi-kiosk.sh` and sign in once with a kiosk token.
+- GitHub: there is no remote yet, so CI has never run. Create a repository and push.

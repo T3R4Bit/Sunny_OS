@@ -18,6 +18,10 @@ Source of truth: [docs/SPEC.md](docs/SPEC.md). Do not edit it.
 | End-to-end and screenshots           | `pnpm build` then `pnpm e2e`                                  |
 | Pair a device                        | `uv run core pair --name laptop --preset desktop`             |
 
+Install the Git hooks once with `uvx pre-commit install`. On Windows, `pnpm e2e` drives the installed
+Edge; CI downloads Playwright's Chromium. The built desktop app can be driven against a fixture core
+with `node scripts/desktop-smoke.mjs <url> <desktop token>`.
+
 ## Layout
 
 | Path           | Contents                                                                                    |

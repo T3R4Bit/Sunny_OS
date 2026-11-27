@@ -78,7 +78,7 @@ async def socket(ws: WebSocket) -> None:
             with contextlib.suppress(WebSocketDisconnect, RuntimeError):
                 task.result()
     finally:
+        # No await here: the handler may itself be cancelled while it closes down.
+        core.bus.unsubscribe(subscriber)
         for task in tasks:
             task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        core.bus.unsubscribe(subscriber)

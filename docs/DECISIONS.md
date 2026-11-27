@@ -1,0 +1,130 @@
+# Decisions
+
+One entry per non-obvious choice. Newest sections follow the build order.
+
+## Repo and tooling
+
+**Paths in the spec.** The pasted spec lost its slashes (`docsSPEC.md`, `appsweb`, `apiws`). Read as
+`docs/SPEC.md`, `apps/web`, `/api/ws`. `docs/SPEC.md` keeps the text exactly as received.
+Alternative: ask first; not worth blocking, the intent was unambiguous.
+
+**Hermes pin `v0.23.4`.** The newest stable tag. The repo also carries `v2026.x` date tags whose
+newest (`v2026.9.24`) is version 0.21.5, and many `rc`/`canary` tags, which were ignored.
+
+**Node 26, Python 3.12, TypeScript 5.9.** Node 26 is the current LTS. TypeScript 7 was available but
+`openapi-typescript` uses the 5.x compiler API.
+
+**Few front-end dependencies.** The router, store, widget grid, charts and command palette are small
+local code, which keeps the first load at about 92 KB gzipped. Alternatives: react-router,
+zustand, react-grid-layout, a chart library.
+
+## Core
+
+**An `admin` scope.** The spec lists five data scopes plus `kiosk`. Device management and settings
+need a gate of their own, otherwise any leaked `chat` token could mint tokens. Alternative: reuse
+`approve`.
+
+**Scope names** are written `finance:read` and `signals:write` (the paste shows `financeread`,
+`signalswrite`).
+
+**Kiosk is a restriction, not only a scope.** A device with `kiosk` is refused by every route unless
+that route opts in, and cannot be granted anything beyond `read`. New routes are closed to the Pi
+by default.
+
+**The sleep toggle for the Pi** also covers cancelling or accepting a pending change, because the
+confirm window is shown there.
+
+**Source addresses.** Checked in a pure ASGI layer so it also covers the WebSocket.
+`X-Forwarded-For` is read only from listed proxies; uvicorn's own proxy handling is off.
+
+**Desktop connects from Rust, with no CORS.** The spec gives the Rust side the keychain and the
+connection, so the webview passes requests through it and never holds the token. Alternative: the
+webview calls core directly with a bearer token, which needs CORS and exposes the token to scripts.
+
+**One SQLite connection behind a lock.** One user, small queries. Alternative: aiosqlite or an ORM.
+
+## Hermes
+
+**Approvals are answered on the server-request frame.** Hermes sends `approval` as a JSON-RPC
+request; core replies on the same id. `approval.respond` exists and is documented, but replying to
+the request is the protocol's primary path. Unverified live.
+
+**Core watches other clients' sessions** by polling `session.active_list` and calling
+`session.activate`, which adds a viewer. Without this the Observer sees only sessions core started.
+Side effect to confirm live: an attached viewer keeps a session from being reaped.
+
+**All model calls use `llm.oneshot`.** It has no tools, so night jobs structurally cannot create
+tools, send messages or push. Alternative: agent sessions with a restricted toolset.
+
+**Spend is estimated** from text length (`PARHELION_USD_PER_MTOKEN`) because `llm.oneshot` returns
+no usage. The night bucket is separate from the day bucket.
+
+## Sleep
+
+**Weights.** Focus +0.60, desktops away +0.35, 30 quiet minutes +0.15, usual window +0.20 or -0.50
+outside it, recent activity -0.50, desktop in use -0.25, Pi touched -0.10. Enter at 0.70, withdraw
+below 0.45, 15 minutes minimum dwell. The out-of-window penalty is large enough that focus, a
+locked PC and quiet together cannot sleep a 15:00 nap.
+
+**Auto-wake only between 04:00 and 18:00.** The spec says after 04:00; an upper bound stops an
+evening Focus change from waking a manual early night.
+
+**A focus-off within 12 minutes of a snooze is ignored,** since iOS can drop the Sleep focus while
+the alarm is still snoozing.
+
+**"I'm awake" before 04:00 goes straight to AWAKE,** not WAKING: it is a break in the night.
+
+**Can't sleep is proposed, never applied automatically.** The spec says "proposes".
+
+**The time prior** is the median bed and wake time of the last 30 recorded nights, once there are at
+least five; before that 23:00 to 07:30. The window opens an hour before bedtime.
+
+## Debrief
+
+**Day key.** Debriefs file under the logging day. A morning debrief asked for before 05:00 shows the
+calendar date's events, because that is the day in front.
+
+**Suggestions** are one work block for the nearest dated task in the first free gap of two hours or
+more. Approving it creates a block inside Parhelion only; no outside calendar is written.
+
+**Ideas have no producer in v0.** The card type, approval and revert work, but none of the night jobs
+in section 5 is defined as generating ideas. Only fixtures create them.
+
+**Money is removed per request** from a debrief for devices without `finance:read`. The vault export
+keeps it; the vault stays on the homelab.
+
+## Data sources
+
+**Calendar by secret iCal URL.** Read-only and no OAuth. Alternative: CalDAV or provider APIs.
+
+**Tasks live in Parhelion's database.** Alternative: an external task service (see BLOCKERS).
+
+**System metrics from Prometheus exporters** (`node_exporter`, `nvidia_gpu_exporter`): stable,
+documented formats on any host. Alternative: the TrueNAS API, whose shape differs by release.
+
+**Warren** is read from one JSON document in Parhelion's own shape, because Warren's API is unknown.
+
+**Sunny Readiness formula** is new: the original lives in the private rebuild guide. Weights are
+sleep duration .30, quality .25, body battery .15, stress .10, resting HR .10, training load .10.
+
+**Garmin day keys.** Garmin files the night ending on day D under D; Parhelion files it under D-1,
+the logging day it began.
+
+**Project activity counts come from events core has seen,** so commits made outside agent sessions
+are not counted.
+
+## UI
+
+**Grid units are columns.** `S` 1x1, `M` 2x1, `L` 2x2 on 12, 6 or 2 columns by device width. Six `L`
+and six `M` widgets make the default exactly one 12 by 3 screen.
+
+**Panels are translucent without blur.** Twelve blurred widgets would break the four-layer limit, so
+only the sidebar, banner, dialog and kiosk bar blur.
+
+**One renderer contract.** Both Observer renderers draw the same shape list from one model.
+
+**Local Playwright uses installed Edge;** CI uses Playwright's Chromium.
+
+## Deploy
+
+**One variable moves core between hosts:** `PARHELION_HERMES_HOST`.

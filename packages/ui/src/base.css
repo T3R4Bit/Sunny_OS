@@ -451,6 +451,15 @@ textarea {
   scrollbar-width: thin;
 }
 
+/* Narrow widgets wrap their rows rather than scroll sideways. */
+.widget-body {
+  overflow-x: hidden;
+}
+
+.widget-body .row {
+  flex-wrap: wrap;
+}
+
 .widget[data-stale] .widget-body {
   opacity: 0.6;
 }

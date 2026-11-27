@@ -1,0 +1,12 @@
+{
+  "identifier": "default",
+  "description": "The main window may listen for core messages and open confirmed web links.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }]
+    }
+  ]
+}
