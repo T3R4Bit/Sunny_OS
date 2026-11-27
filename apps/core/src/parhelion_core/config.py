@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     data_dir: Path = Field(default=Path("./data"), alias="PARHELION_DATA_DIR")
     vault_dir: Path = Field(default=Path("./vault"), alias="PARHELION_VAULT_DIR")
     web_dist: Path | None = Field(default=None, alias="PARHELION_WEB_DIST")
-    timezone: str = Field(default="America/Chicago", alias="PARHELION_TIMEZONE")
+    timezone: str = Field(default="America/New_York", alias="PARHELION_TIMEZONE")
     allowed_cidrs: str = Field(default=DEFAULT_CIDRS, alias="PARHELION_ALLOWED_CIDRS")
     trusted_proxies: str = Field(default="", alias="PARHELION_TRUSTED_PROXIES")
     cookie_secure: bool = Field(default=True, alias="PARHELION_COOKIE_SECURE")

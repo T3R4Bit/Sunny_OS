@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentType, memo, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type GridItem,
   moveBefore,
@@ -41,8 +41,11 @@ export function isStale(source: WidgetSource, staleAfterMs: number, now: number)
   return source.status !== "ok" || now - Date.parse(source.updated_at) > staleAfterMs;
 }
 
-/** Each widget degrades on its own: last value plus "stale since", never a blank board. */
-export function WidgetFrame({
+/**
+ * Each widget degrades on its own: last value plus "stale since", never a blank board.
+ * Memoised, so edit mode or one widget's data leaves the others alone.
+ */
+export const WidgetFrame = memo(function WidgetFrame({
   definition,
   source,
   size,
@@ -78,7 +81,7 @@ export function WidgetFrame({
       </div>
     </article>
   );
-}
+});
 
 export function WidgetGrid({
   items,

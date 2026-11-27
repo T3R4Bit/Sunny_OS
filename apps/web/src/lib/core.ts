@@ -85,6 +85,7 @@ function persist() {
 }
 
 let alertId = 0;
+const ALERT_MS = 12_000;
 function receive(message: ServerMessage) {
   switch (message.type) {
     case "snapshot": {
@@ -116,11 +117,15 @@ function receive(message: ServerMessage) {
         listener(message.data);
       }
       break;
-    case "alert":
-      store.set((s) => ({
-        alerts: [...s.alerts.slice(-4), { ...message.data, id: ++alertId }],
-      }));
+    case "alert": {
+      const id = ++alertId;
+      store.set((s) => ({ alerts: [...s.alerts.slice(-2), { ...message.data, id }] }));
+      setTimeout(
+        () => store.set((s) => ({ alerts: s.alerts.filter((a) => a.id !== id) })),
+        ALERT_MS,
+      );
       break;
+    }
   }
 }
 

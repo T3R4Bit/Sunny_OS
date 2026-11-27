@@ -1,5 +1,19 @@
 const pad = (n: number) => String(n).padStart(2, "0");
 
+// Building an Intl formatter costs far more than using one.
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+const MONTH_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const usd = (digits: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+const CENTS = usd(2);
+const WHOLE = usd(0);
+const COMPACT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
 /** 24-hour "0930". */
 export function hhmm(value: string | Date): string {
   const d = new Date(value);
@@ -14,12 +28,12 @@ export function clockTime(value: string | Date): string {
 export function weekday(value: string | Date): string {
   // A bare date is a calendar day, not midnight UTC.
   const d = typeof value === "string" && value.length === 10 ? new Date(`${value}T12:00`) : value;
-  return new Date(d).toLocaleDateString("en-US", { weekday: "short" });
+  return WEEKDAY.format(new Date(d));
 }
 
 export function shortDate(value: string): string {
   const d = new Date(value.length === 10 ? `${value}T12:00` : value);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return MONTH_DAY.format(d);
 }
 
 export function ago(value: string | null | undefined, now = Date.now()): string {
@@ -37,12 +51,7 @@ export function duration(minutes: number | null | undefined): string {
 }
 
 export function money(value: number, cents = true): string {
-  return value.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  });
+  return (cents ? CENTS : WHOLE).format(value);
 }
 
 export function signed(value: number): string {
@@ -50,5 +59,5 @@ export function signed(value: number): string {
 }
 
 export function compact(value: number): string {
-  return value.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
+  return COMPACT.format(value);
 }

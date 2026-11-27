@@ -131,6 +131,13 @@ async def seed(core: Core) -> bool:
     core.debriefs.add_card(
         "idea", "Move FSAE notes into the project", "twice this week a session searched for them"
     )
+    block = datetime.combine(today + timedelta(days=1), time(12, 30), clock.tz)
+    core.debriefs.add_card(
+        "suggestion",
+        f"{block:%a} 1230-1530  FSAE CAD block",
+        "free between class and the gym",
+        {"start": iso(block), "end": iso(block + timedelta(hours=3))},
+    )
     for index, text in enumerate(
         ("Focus drops in long afternoon labs", "Prefers shop work on Saturday mornings")
     ):

@@ -1,0 +1,9 @@
+{
+  "cachedFirstPaintMs": 153,
+  "inputToPaintP90Ms": 11.5,
+  "scrollFps": 60,
+  "observerDesktopFps": 60,
+  "observerDesktopRenderer": "webgl",
+  "observerKioskFpsAt4xThrottle": 30,
+  "kioskJsHeapMb": 4.8
+}

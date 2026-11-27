@@ -66,15 +66,19 @@ export function LineChart({
   points,
   tone = "sunny",
   format = (v) => String(Math.round(v * 10) / 10),
+  ceiling,
 }: {
   title: string;
   points: ChartPoint[];
   tone?: ChartTone;
   format?: (value: number) => string;
+  /** A value the axis cannot pass, such as 100 for a percentage. */
+  ceiling?: number;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const values = points.map((p) => p.value);
-  const [low, high] = extent(values);
+  const [low, padded] = extent(values);
+  const high = ceiling == null ? padded : Math.min(ceiling, padded);
   const lastKnown = points.findLast((p) => p.value != null);
   const shown = hover == null ? lastKnown : points[hover];
   return (

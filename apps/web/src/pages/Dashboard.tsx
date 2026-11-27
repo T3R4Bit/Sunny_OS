@@ -26,7 +26,7 @@ export default function Dashboard({ kiosk = false }: { kiosk?: boolean }) {
   const editing = !kiosk && query.get("edit") === "1";
   const now = useNow(15_000);
   const [ref, size] = useSize<HTMLDivElement>();
-  const [height, setHeight] = useState(window.innerHeight);
+  const [viewport, setViewport] = useState({ width: innerWidth, height: innerHeight });
   const definitions = useMemo(() => definitionsFor(scopes ?? [], kiosk), [scopes, kiosk]);
   const defaults = useMemo(
     () => (kiosk ? KIOSK_LAYOUT : DESKTOP_LAYOUT).filter((i) => definitions.has(i.id)),
@@ -36,7 +36,7 @@ export default function Dashboard({ kiosk = false }: { kiosk?: boolean }) {
   const touched = useRef(false);
 
   useEffect(() => {
-    const resize = () => setHeight(window.innerHeight);
+    const resize = () => setViewport({ width: innerWidth, height: innerHeight });
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
@@ -91,7 +91,7 @@ export default function Dashboard({ kiosk = false }: { kiosk?: boolean }) {
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (event.key.toLowerCase() !== "e" || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (target.closest("input, textarea, select, dialog, [contenteditable]")) return;
+      if (target.closest?.("input, textarea, select, dialog, [contenteditable]")) return;
       toggleEdit();
     };
     window.addEventListener("keydown", key);
@@ -99,7 +99,8 @@ export default function Dashboard({ kiosk = false }: { kiosk?: boolean }) {
   }, [kiosk, toggleEdit]);
 
   const hidden = items.filter((i) => i.hidden);
-  const columns = columnsFor(size.width || window.innerWidth);
+  // By device width, so a laptop with a sidebar still gets the desktop grid.
+  const columns = columnsFor(viewport.width);
   const chrome = kiosk ? 64 : HEADER;
 
   return (
@@ -131,7 +132,7 @@ export default function Dashboard({ kiosk = false }: { kiosk?: boolean }) {
           <WidgetGrid
             items={items}
             columns={columns}
-            height={height - chrome - 24}
+            height={viewport.height - chrome - 24}
             editing={editing}
             definitions={definitions}
             sources={widgets}

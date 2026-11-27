@@ -79,14 +79,16 @@ const SleepWidget: View<"sleep"> = ({ data }) => {
 const EventsWidget: View<"events"> = ({ data, size }) => {
   if (!data.events.length) return <Empty>No events in the next three days.</Empty>;
   return (
-    <ul className="list">
-      {data.events.slice(0, size === "L" ? 8 : 3).map((event) => (
-        <li key={event.id}>
+    <ul className="list loose">
+      {data.events.slice(0, size === "L" ? 5 : 2).map((event) => (
+        <li key={event.id} className="stack">
           <span className="mono tone-sunny tinted">
             {weekday(event.start)} {hhmm(event.start)}
+            {event.location && <span className="faint"> · {event.location}</span>}
           </span>
-          <span className="grow truncate">{event.title}</span>
-          {size === "L" && event.location && <span className="faint mono">{event.location}</span>}
+          <span className="truncate" title={event.title}>
+            {event.title}
+          </span>
         </li>
       ))}
     </ul>
@@ -123,12 +125,14 @@ const AgentWidget: View<"agent"> = ({ data, size }) => {
   return (
     <div className="stack">
       {data.sessions.length ? (
-        <ul className="list">
-          {data.sessions.slice(0, size === "L" ? 6 : 2).map((session) => (
-            <li key={session.id}>
-              <Tag tone={session.status === "waiting" ? "action" : "sunny"}>{session.status}</Tag>
-              <span className="grow truncate">
-                {session.project ? `${session.project} · ` : ""}
+        <ul className="list loose">
+          {data.sessions.slice(0, size === "L" ? 4 : 1).map((session) => (
+            <li key={session.id} className="stack">
+              <div className="row">
+                <Tag tone={session.status === "waiting" ? "action" : "sunny"}>{session.status}</Tag>
+                <span className="mono faint truncate">{session.project}</span>
+              </div>
+              <span className="truncate" title={session.title}>
                 {session.title}
               </span>
               {session.tool && (
@@ -249,12 +253,12 @@ const MoneyWidget: View<"money"> = ({ data, size }) => (
 
 const WarrenWidget: View<"warren"> = ({ data, size }) => (
   <div className="stack">
-    <div className="row spread">
+    <div>
       <Tick
         value={signed(data.day_pnl)}
         className={`headline mono ${data.day_pnl < 0 ? "tone-alert tinted" : ""}`}
       />
-      <span className="mono faint">total {signed(data.total_pnl)}</span>
+      <div className="mono faint">today · total {signed(data.total_pnl)}</div>
     </div>
     <Sparkline label="Warren equity, last 30 days" values={data.curve} tone="alert" />
     {size === "L" && (
@@ -295,8 +299,8 @@ const SystemWidget: View<"system"> = ({ data, size }) => (
           <span className="truncate">{host.name}</span>
           {host.online ? (
             <span className="dim">
-              {Math.round(host.cpu ?? 0)}% · {Math.round(host.ram ?? 0)}%
-              {host.gpu != null && ` · ${Math.round(host.gpu)}%`}
+              cpu {Math.round(host.cpu ?? 0)} ram {Math.round(host.ram ?? 0)}
+              {host.gpu != null && ` gpu ${Math.round(host.gpu)}`}
             </span>
           ) : (
             <Tag tone="alert">offline</Tag>
@@ -310,12 +314,12 @@ const SystemWidget: View<"system"> = ({ data, size }) => (
 const ActivityWidget: View<"activity"> = ({ data, size }) => {
   if (!data.projects.length) return <Empty>No projects.</Empty>;
   return (
-    <ul className="list">
-      {data.projects.slice(0, size === "L" ? 8 : 3).map((p) => (
-        <li key={p.id}>
-          <span className="grow truncate">{p.name}</span>
-          <span className="mono dim">
-            {p.sessions_7d} sessions · {p.commits_7d} commits
+    <ul className="list loose">
+      {data.projects.slice(0, size === "L" ? 5 : 2).map((p) => (
+        <li key={p.id} className="stack">
+          <span className="truncate">{p.name}</span>
+          <span className="mono faint">
+            7d: {p.sessions_7d} sessions, {p.commits_7d} commits
           </span>
         </li>
       ))}

@@ -17,7 +17,7 @@ const go = (path: string) => () => navigate(path);
 
 export function baseCommands(): Command[] {
   const page = (title: string, path: string, scope?: string): Command => ({
-    id: `page:${path}`,
+    id: `page:${path}:${title.replace(/\W+/g, "-")}`,
     group: "Page",
     title,
     run: go(path),

@@ -26,6 +26,7 @@ function Charts({ series, tone = "sunny" }: { series: Series[]; tone?: ChartTone
           key={s.id}
           title={s.label}
           tone={tone}
+          {...(s.unit === "%" ? { ceiling: 100 } : {})}
           format={formats[s.unit] ?? ((v) => compact(v))}
           points={s.points.map((p) => ({
             label:

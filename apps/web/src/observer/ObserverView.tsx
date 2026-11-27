@@ -33,6 +33,7 @@ export default function ObserverView({ lite = false }: { lite?: boolean }) {
   const model = useRef(new ObserverModel(lite));
   const stage = useRef<HTMLDivElement>(null);
   const labels = useRef(new Map<string, HTMLSpanElement>());
+  const coreLabel = useRef<HTMLSpanElement>(null);
   const [view, setView] = useState({ nodes: [] as string[], version: 0 });
   const [failed, setFailed] = useState<string | null>(null);
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
@@ -97,6 +98,10 @@ export default function ObserverView({ lite = false }: { lite?: boolean }) {
         frames: (window.__observer?.frames ?? 0) + 1,
         renderer: renderer.kind,
       };
+      if (coreLabel.current) {
+        const y = scene.core.y + scene.core.r * 1.75;
+        coreLabel.current.style.transform = `translate(${scene.core.x}px, ${y}px) translateX(-50%)`;
+      }
       for (const node of scene.nodes) {
         const label = labels.current.get(node.id);
         if (!label) continue;
@@ -165,7 +170,9 @@ export default function ObserverView({ lite = false }: { lite?: boolean }) {
         <>
           <div className="observer-stage" ref={stage} aria-hidden="true" />
           <div className="observer-labels" aria-hidden="true">
-            <span className="observer-core mono">SUNNY</span>
+            <span className="observer-core mono" ref={coreLabel}>
+              SUNNY
+            </span>
             {view.nodes.map((id) => (
               <span
                 key={id}
