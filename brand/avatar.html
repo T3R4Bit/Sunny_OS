@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunny mark states</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center;
+    gap: 24px; padding: 16px; background: #07080a; color: #e8ebf0; font: 14px "Geist", sans-serif; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  button { font: inherit; color: inherit; background: #121419; border: 1px solid #ffffff1f;
+    border-radius: 4px; padding: 8px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: #f7d101; color: #fbe05a; }
+  p { margin: 0; color: #aab2bf; min-height: 1.4em; text-align: center; }
+
+  /* ── the mark: transform and opacity only, so it stays smooth on a Pi ── */
+  .sunny { width: min(320px, 80vw); aspect-ratio: 1; }
+  .sunny path, .sunny rect { transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms; }
+  .top { fill: #f7d101; }
+  .bottom { fill: #2596be; }
+  .seam { opacity: 0; fill: #f7d101; transform-box: fill-box; transform-origin: center; }
+
+  [data-state="listening"] .top { transform: translateY(-24px); }
+  [data-state="listening"] .bottom { transform: translateY(24px); }
+
+  /* The halves pass through alignment and part again. */
+  [data-state="working"] .top { animation: left 1.6s ease-in-out infinite; }
+  [data-state="working"] .bottom { animation: right 1.6s ease-in-out infinite; }
+  @keyframes left { 50% { transform: translateX(-128px); } }
+  @keyframes right { 50% { transform: translateX(128px); } }
+
+  /* Speaking follows --level (0 to 1). Feed it the speech amplitude. */
+  [data-state="speaking"] .top { transform: translateY(calc(var(--level, 0) * -56px)); transition-duration: 60ms; }
+  [data-state="speaking"] .bottom { transform: translateY(calc(var(--level, 0) * 56px)); transition-duration: 60ms; }
+
+  [data-state="approval"] .top, [data-state="error"] .top { transform: translateY(-40px); }
+  [data-state="approval"] .bottom, [data-state="error"] .bottom { transform: translateY(40px); }
+  [data-state="approval"] .seam { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+  [data-state="error"] .seam { opacity: 1; fill: #c80f67; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+
+  /* The day half is below the horizon; the night half breathes. */
+  [data-state="sleeping"] .top { opacity: 0; transform: translateY(64px); }
+  [data-state="sleeping"] .bottom { opacity: 0.45; animation: breathe 6s ease-in-out infinite; }
+  [data-state="cant-sleep"] .top { opacity: 0.35; transform: translateY(16px); }
+  [data-state="cant-sleep"] .bottom { opacity: 0.55; }
+  @keyframes breathe { 50% { opacity: 0.25; } }
+
+  [data-state="offline"] .top, [data-state="offline"] .bottom { fill: #848d9b; opacity: 0.55; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sunny path, .sunny rect { animation: none !important; transition: none; }
+  }
+</style>
+</head>
+<body>
+  <svg class="sunny" data-state="awake" viewBox="0 0 1024 1024" role="img" aria-label="Sunny: awake">
+    <path class="top" d="M288 496A288 288 0 0 1 864 496Z"/>
+    <rect class="seam" x="224" y="496" width="576" height="32"/>
+    <path class="bottom" d="M160 528A288 288 0 0 0 736 528Z"/>
+  </svg>
+  <p aria-live="polite"></p>
+  <nav></nav>
+<script>
+  const states = {
+    awake: "At rest.",
+    listening: "The horizon opens.",
+    working: "The halves cross and part.",
+    speaking: "The horizon follows the voice.",
+    approval: "Yellow seam: waiting for you.",
+    error: "Magenta seam: something failed.",
+    sleeping: "Night half only, breathing.",
+    "cant-sleep": "Both halves dimmed.",
+    offline: "Grey: not connected.",
+  };
+  const mark = document.querySelector(".sunny");
+  const note = document.querySelector("p");
+  const nav = document.querySelector("nav");
+  let timer;
+  function show(state) {
+    mark.dataset.state = state;
+    mark.setAttribute("aria-label", `Sunny: ${state}`);
+    note.textContent = states[state];
+    for (const b of nav.children) b.setAttribute("aria-pressed", String(b.textContent === state));
+    clearInterval(timer);
+    mark.style.removeProperty("--level");
+    // Stand-in for real speech amplitude.
+    if (state === "speaking") {
+      timer = setInterval(() => mark.style.setProperty("--level", Math.random().toFixed(2)), 110);
+    }
+  }
+  for (const name of Object.keys(states)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = name;
+    b.onclick = () => show(name);
+    nav.append(b);
+  }
+  show(location.hash.slice(1) in states ? location.hash.slice(1) : "awake");
+</script>
+</body>
+</html>
