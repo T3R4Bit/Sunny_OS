@@ -15,8 +15,8 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
 Install Git, Node 26, pnpm 12 and [uv](https://docs.astral.sh/uv/). uv fetches Python 3.12.
 
 ```sh
-git clone https://github.com/T3R4Bit/sunny-os.git
-cd sunny-os
+git clone https://github.com/T3R4Bit/Sunny_OS.git
+cd Sunny_OS
 pnpm install
 uv sync
 pnpm build
