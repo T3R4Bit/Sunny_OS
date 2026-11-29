@@ -10,8 +10,8 @@ from sunny_os_core.notify.base import Message, SendError
 from sunny_os_core.notify.channels import (
     DiscordChannel,
     FixtureChannel,
+    HomeAssistantChannel,
     NtfyChannel,
-    WakeChannel,
     build_channels,
 )
 from sunny_os_core.notify.service import parse_limits, parse_routes
@@ -108,8 +108,7 @@ def test_fixtures_never_build_a_real_channel(tmp_path):
         SUNNY_OS_DISCORD_WEBHOOK_URL=HOOK,
     )
     channels = build_channels(settings)
-    assert {type(channels[n]) for n in ("ntfy", "discord")} == {FixtureChannel}
-    assert channels["homeassistant"].mode == "unconfigured"
+    assert {type(c) for c in channels.values()} == {FixtureChannel}
 
 
 def test_real_mode_without_settings_is_unconfigured():
@@ -127,14 +126,78 @@ def test_real_mode_without_settings_is_unconfigured():
     assert configured["ntfy"].mode == configured["discord"].mode == "real"
 
 
-def test_the_wake_channel_is_only_an_interface():
-    with pytest.raises(TypeError):
-        WakeChannel()  # type: ignore[abstract]
+def home(**changes: str) -> Settings:
+    values = {
+        "SUNNY_OS_HOMEASSISTANT_URL": "http://ha.example:8123",
+        "SUNNY_OS_HOMEASSISTANT_TOKEN": "ha-long-lived-token",
+        "SUNNY_OS_HOMEASSISTANT_NOTIFY": "notify.mobile_app_phone",
+    } | changes
+    return Settings(_env_file=None, SUNNY_OS_FIXTURES=False, **values)
+
+
+def test_home_assistant_needs_all_three_settings_and_a_plain_action_name():
+    channel = build_channels(home())["homeassistant"]
+    assert isinstance(channel, HomeAssistantChannel)
+    assert channel.action == "mobile_app_phone"
+    for name in ("URL", "TOKEN", "NOTIFY"):
+        built = build_channels(home(**{f"SUNNY_OS_HOMEASSISTANT_{name}": ""}))
+        assert built["homeassistant"].mode == "unconfigured"
+    odd = build_channels(home(SUNNY_OS_HOMEASSISTANT_NOTIFY="../../config"))
+    assert odd["homeassistant"].mode == "unconfigured"
+
+
+@pytest.mark.parametrize(
+    ("priority", "data"),
+    [
+        (3, None),
+        (4, {"ttl": 0, "priority": "high"}),
+        (
+            5,
+            {
+                "ttl": 0,
+                "priority": "high",
+                "channel": "alarm_stream",
+                "push": {"sound": {"name": "default", "critical": 1, "volume": 1.0}},
+            },
+        ),
+    ],
+)
+async def test_home_assistant_calls_the_action_and_only_alarms_are_critical(priority, data):
+    seen, http = transport()
+    channel = HomeAssistantChannel("http://ha.example:8123/", "tok", "mobile_app_phone", http)
+    await channel.send(Message("Title", "Body", "important", priority))
+    (request,) = seen
+    assert str(request.url) == "http://ha.example:8123/api/services/notify/mobile_app_phone"
+    assert request.headers["authorization"] == "Bearer tok"
+    expected = {"title": "Title", "message": "Body"}
+    assert json.loads(request.content) == (expected | {"data": data} if data else expected)
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["command_dnd", "  Command_Launch_App", "clear_notification", "TTS ", "kiosk_reload"],
+)
+async def test_home_assistant_never_forwards_an_app_command(body):
+    seen, http = transport()
+    channel = HomeAssistantChannel("http://ha.example", "tok", "mobile_app_phone", http)
+    await channel.send(Message("Sunny OS", body, "info"))
+    assert json.loads(seen[0].content)["message"].startswith("Message: ")
+
+
+async def test_home_assistant_check_finds_the_action_without_sending():
+    listed = [{"domain": "notify", "services": {"mobile_app_phone": {}}}]
+    seen, http = transport(body=listed)
+    await HomeAssistantChannel("http://ha.example", "tok", "mobile_app_phone", http).check()
+    assert [(r.method, r.url.path) for r in seen] == [("GET", "/api/services")]
+    for body, text in ((listed, "no notify action"), ({}, "did not list")):
+        _, http = transport(body=body)
+        with pytest.raises(SendError, match=text):
+            await HomeAssistantChannel("http://ha.example", "tok", "mobile_app_x", http).check()
 
 
 def test_routes_and_limits_are_read_from_settings():
     routes = parse_routes("info=ntfy+discord+homeassistant, important=nothing, wake=ntfy")
-    assert routes == {"info": ["ntfy", "discord"], "important": [], "wake": []}
+    assert routes == {"info": ["ntfy", "discord", "homeassistant"], "important": [], "wake": []}
     assert parse_limits("ntfy=2/60, discord=0/60, x=a/b, y=1") == {"ntfy": (2, 60)}
 
 
@@ -157,9 +220,7 @@ async def test_tiers_go_to_their_channels(notifier):
     notifier.notify("wake", "W", "b", "t")
     await notifier.deliver_due()
     assert (sent(notifier, "discord"), sent(notifier, "ntfy")) == (["I"], ["P"])
-    wake = next(d for d in notifier.history() if d.tier == "wake")
-    assert (wake.status, wake.channel) == ("unavailable", "homeassistant")
-    assert "not built" in wake.detail
+    assert sent(notifier, "homeassistant") == ["W"]
 
 
 async def test_routing_can_change_but_wake_stays_reserved(notifier):
@@ -169,12 +230,8 @@ async def test_routing_can_change_but_wake_stays_reserved(notifier):
     await notifier.deliver_due()
     assert (sent(notifier, "discord"), sent(notifier, "ntfy")) == ([], ["I"])
     assert next(d for d in notifier.history() if d.title == "P").status == "off"
-    for bad in (
-        NotifyRoutes(info=["homeassistant"], important=[], wake=[]),
-        NotifyRoutes(info=[], important=[], wake=["ntfy"]),
-    ):
-        with pytest.raises(ValueError):
-            notifier.set_routes(bad)
+    with pytest.raises(ValueError):
+        notifier.set_routes(NotifyRoutes(info=[], important=[], wake=["ntfy"]))
 
 
 async def test_sleeping_queues_and_waking_sends(core, notifier, clock):
