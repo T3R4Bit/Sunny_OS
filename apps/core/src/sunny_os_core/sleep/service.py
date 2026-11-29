@@ -184,24 +184,35 @@ class SleepService:
             (iso(start), iso(end), night.isoformat()),
         )
 
-    def alert(self, text: str, level: str = "alert") -> None:
-        """Push now, or queue while sleeping. Nothing is pushed during SLEEPING."""
+    @property
+    def sleeping(self) -> bool:
+        return self.engine.state == SLEEPING
+
+    def alert(self, text: str, level: str = "alert", *, private: bool = False) -> None:
+        """Push now, or queue while sleeping. Only an alarm the owner set shows during SLEEPING.
+
+        ``private`` alerts carry the owner's own words and never reach a kiosk.
+        """
         now = iso(self.clock.now())
-        if self.engine.state == SLEEPING:
+        if self.sleeping and level != "alarm":
             if level == "alert":
+                stored = "private" if private else level
                 self.db.run(
-                    "INSERT INTO alerts (ts, level, text) VALUES (?,?,?)", (now, level, text)
+                    "INSERT INTO alerts (ts, level, text) VALUES (?,?,?)", (now, stored, text)
                 )
             return
         self.bus.publish(
             "alert",
             AlertData.model_validate({"level": level, "text": text, "ts": now}).model_dump(),
+            kiosk=not (private or level == "alarm"),
         )
 
     def _flush_alerts(self) -> None:
         for row in self.db.all("SELECT * FROM alerts WHERE delivered_at IS NULL ORDER BY id"):
             self.bus.publish(
-                "alert", AlertData(level="alert", text=row["text"], ts=row["ts"]).model_dump()
+                "alert",
+                AlertData(level="alert", text=row["text"], ts=row["ts"]).model_dump(),
+                kiosk=row["level"] != "private",
             )
             self.db.run(
                 "UPDATE alerts SET delivered_at = ? WHERE id = ?",

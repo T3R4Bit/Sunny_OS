@@ -20,6 +20,17 @@ the rest of the app keeps working.
 | 8 | Research | `SUNNY_OS_RESEARCH_ALLOWLIST`: the hosts night research may fetch. Empty means nothing is fetched. |
 | 9 | Vault | `SUNNY_OS_VAULT_PATH`: the Obsidian folder on the Docker host, writable by uid 10001. |
 
+## Notifications
+
+| What | Exactly what to provide |
+| --- | --- |
+| ntfy (important tier, alarms) | `SUNNY_OS_NTFY_URL` (`https://ntfy.sh` or your server), `SUNNY_OS_NTFY_TOPIC` (hard to guess), and `SUNNY_OS_NTFY_TOKEN` if the topic is protected. Subscribe to the topic in the phone app and allow priority 5 to break through Do Not Disturb. |
+| Discord (information tier) | `SUNNY_OS_DISCORD_WEBHOOK_URL`: a channel's webhook address. |
+| Key expiry dates (optional) | `SUNNY_OS_KEY_EXPIRY`, for example `weather=2027-01-31,hermes=2027-06-01`. |
+| Home Assistant wake alerts | Not built. Until then an alarm is an ntfy push and may not wake you. |
+
+Then restart core and use **Send test** in Settings.
+
 Warren JSON (one `GET`):
 
 ```json
@@ -66,6 +77,8 @@ read; sections 4 to 6 of the spec were used. Send those parts if the sleep rules
 Readiness formula should match the original.
 
 ## Only you can do
+
+- Confirm that alarms you set should go out while you are sleeping (see [DECISIONS.md](DECISIONS.md)).
 
 - iPhone: build the four automations in `docs/ios-shortcuts.md` and keep Tailscale connected.
 - Pi: run `deploy/pi-kiosk.sh` and sign in once with a kiosk token.

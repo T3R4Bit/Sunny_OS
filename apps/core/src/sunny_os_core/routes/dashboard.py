@@ -205,7 +205,6 @@ def _settings(core: Core) -> SettingsInfo:
         hermes_tag=HERMES_TAG,
         vault_dir=str(core.settings.vault_dir),
         wake_alarm=core.db.get("sleep.wake_alarm"),
-        adapters=core.adapter_statuses(),
         day_budget_usd=core.settings.day_spend_budget_usd,
         night_budget_usd=core.settings.night_spend_budget_usd,
     )

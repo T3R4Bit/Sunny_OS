@@ -28,6 +28,8 @@ export interface AppState {
   sleep: SleepState | null;
   events: AgentEvent[];
   alerts: (AlertData & { id: number })[];
+  /** Counts changes to alarms and reminders, so their page knows to read them again. */
+  reminderRevision: number;
   notice: string | null;
   confirmUrl: string | null;
 }
@@ -40,6 +42,7 @@ export const store = createStore<AppState>({
   sleep: null,
   events: [],
   alerts: [],
+  reminderRevision: 0,
   notice: null,
   confirmUrl: null,
 });
@@ -86,6 +89,11 @@ function persist() {
 
 let alertId = 0;
 const ALERT_MS = 12_000;
+/** The last three alerts, plus every alarm not yet dismissed. */
+function keepAlarms(alerts: AppState["alerts"]): AppState["alerts"] {
+  const recent = new Set(alerts.filter((a) => a.level !== "alarm").slice(-3));
+  return alerts.filter((a) => a.level === "alarm" || recent.has(a));
+}
 function receive(message: ServerMessage) {
   switch (message.type) {
     case "snapshot": {
@@ -97,7 +105,12 @@ function receive(message: ServerMessage) {
           next.data == null && known[key]?.data != null ? known[key]! : next,
         ]),
       );
-      store.set({ widgets, sleep: message.data.sleep });
+      // Changes made while disconnected are picked up as well.
+      store.set((s) => ({
+        widgets,
+        sleep: message.data.sleep,
+        reminderRevision: s.reminderRevision + 1,
+      }));
       persist();
       break;
     }
@@ -117,13 +130,19 @@ function receive(message: ServerMessage) {
         listener(message.data);
       }
       break;
+    case "reminders":
+      store.set((s) => ({ reminderRevision: s.reminderRevision + 1 }));
+      break;
     case "alert": {
       const id = ++alertId;
-      store.set((s) => ({ alerts: [...s.alerts.slice(-2), { ...message.data, id }] }));
-      setTimeout(
-        () => store.set((s) => ({ alerts: s.alerts.filter((a) => a.id !== id) })),
-        ALERT_MS,
-      );
+      store.set((s) => ({ alerts: keepAlarms([...s.alerts, { ...message.data, id }]) }));
+      // An alarm stays until it is dismissed.
+      if (message.data.level !== "alarm") {
+        setTimeout(
+          () => store.set((s) => ({ alerts: s.alerts.filter((a) => a.id !== id) })),
+          ALERT_MS,
+        );
+      }
       break;
     }
   }

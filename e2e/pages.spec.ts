@@ -15,16 +15,53 @@ const PAGES: [string, string, string][] = [
   ["settings", "/settings", "Settings"],
 ];
 
+test("alarms", async ({ page }) => {
+  await open(page, "/alarms");
+  // A few entries to show, made the way the page makes them and removed afterwards.
+  const entries = [
+    ["alarm", "Leave for the airport", "tomorrow at 6:15am"],
+    ["reminder", "Water the plants", "friday at 6pm"],
+    ["reminder", "Renew the domain", "dec 5 at noon"],
+  ] as const;
+  const ids: string[] = [];
+  for (const [kind, title, phrase] of entries) {
+    const read = await page.request.post("/api/reminders/parse", { data: { text: phrase } });
+    const { due_at } = await read.json();
+    const made = await page.request.post("/api/reminders", {
+      data: { kind, title, phrase, due_at },
+    });
+    ids.push((await made.json()).id);
+  }
+  await expect(page.locator(".reminder")).toHaveCount(3);
+  await page.getByRole("textbox", { name: "What" }).fill("Call the bank");
+  await page.getByRole("textbox", { name: "When" }).fill("tomorrow at 9");
+  await expect(page.getByRole("status", { name: "Time as read" })).toContainText("9:00 AM");
+  expect(await blurLayers(page)).toBeLessThanOrEqual(4);
+  const overflow = await page.evaluate(() => document.body.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: shot("alarms") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.body.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: shot("alarms-phone"), fullPage: true });
+  for (const id of ids) await page.request.delete(`/api/reminders/${id}`);
+});
+
 for (const [name, path, heading] of PAGES) {
   test(name, async ({ page }) => {
     await open(page, path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeAttached();
+    if (name === "settings") {
+      // Show a finished check and a sent test rather than an empty page.
+      await page.getByRole("button", { name: "Check now" }).click();
+      await page.getByRole("button", { name: "Send a test to the Important tier" }).click();
+      await expect(page.locator('[data-delivery="sent"]').first()).toBeVisible();
+    }
     // Let live widgets and the replayed events arrive.
     await page.waitForTimeout(name === "observer" ? 24_000 : 1500);
     expect(await blurLayers(page)).toBeLessThanOrEqual(4);
     const overflow = await page.evaluate(() => document.body.scrollWidth - innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: shot(name) });
+    await page.screenshot({ path: shot(name), fullPage: name === "settings" });
   });
 }
 

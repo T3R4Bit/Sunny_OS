@@ -5,6 +5,7 @@ test("command palette reaches every page", async ({ page }) => {
   for (const [title, path] of [
     ["Debrief", "/debrief"],
     ["Observer", "/observer"],
+    ["Alarms", "/alarms"],
     ["Projects", "/projects"],
     ["Money", "/money"],
     ["Health", "/health"],
@@ -145,4 +146,109 @@ test.describe("reduced motion", () => {
     await expect(page.locator("canvas")).toHaveCount(0);
     await page.screenshot({ path: "docs/screenshots/observer-reduced-motion.png" });
   });
+});
+
+test("settings shows every integration and checks them on request", async ({ page }) => {
+  await open(page, "/settings");
+  await page.getByRole("button", { name: "Check now" }).click();
+  const row = (id: string) => page.locator(`[data-capability="${id}"]`);
+  await expect(page.locator("[data-capability]")).toHaveCount(11);
+  await expect(row("homeassistant")).toContainText("not configured");
+  await expect(row("ntfy")).toContainText("connected");
+  await expect(row("hermes")).toContainText("connected");
+  await expect(row("hermes")).toContainText("fixture");
+  await expect(row("weather")).toContainText("2099-01-01");
+});
+
+test("notification tests send on fixtures and routing is saved", async ({ page }) => {
+  await open(page, "/settings");
+  const test = (tier: string) =>
+    page.getByRole("button", { name: `Send a test to the ${tier} tier` });
+  const history = (state: string) =>
+    page.locator(`[data-delivery="${state}"]`).filter({ hasText: "Sunny OS test" });
+  await test("Important").click();
+  await expect(history("sent").filter({ hasText: "ntfy" }).first()).toBeVisible();
+  await test("Wake up").click();
+  await expect(history("unavailable").first()).toContainText("not built yet");
+
+  const discord = page.locator('[data-tier="important"]').getByRole("checkbox", {
+    name: /Discord/,
+  });
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith("/api/notify/routes") && r.request().method() === "PUT",
+  );
+  await discord.check();
+  await saved;
+  await page.reload();
+  await expect(discord).toBeChecked();
+  const restored = page.waitForResponse((r) => r.url().endsWith("/api/notify/routes"));
+  await discord.uncheck();
+  await restored;
+});
+
+test("alarm: read the time, confirm, edit, snooze, finish and delete", async ({ page }) => {
+  await open(page, "/alarms");
+  const form = page.locator(".panel").filter({ hasText: "New" }).first();
+  const when = form.getByRole("textbox", { name: "When" });
+  const save = form.getByRole("button", { name: "Confirm and save" });
+  const read = form.getByRole("status", { name: "Time as read" });
+  await form.getByRole("textbox", { name: "What" }).fill("Flow check");
+  await when.fill("someday");
+  await expect(read).toContainText("Not understood: someday");
+  await expect(save).toBeDisabled();
+  await when.fill("tomorrow at 7");
+  await expect(read).toContainText("at 7:00 AM");
+  await expect(read).toContainText("add am or pm");
+  await form.getByRole("button", { name: "Alarm", exact: true }).click();
+  await save.click();
+
+  const row = page.locator(".reminder").filter({ hasText: /Flow check/ });
+  await expect(row).toContainText("at 7:00 AM");
+  await expect(row).toContainText("alarm");
+  // It is still there after a reload: core keeps it.
+  await page.reload();
+  await expect(row).toBeVisible();
+
+  await row.getByRole("button", { name: "Edit" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit" });
+  await dialog.getByRole("textbox", { name: "What" }).fill("Flow check edited");
+  await dialog.getByRole("textbox", { name: "When" }).fill("in 3 days at 5:30pm");
+  await expect(dialog.getByRole("status")).toContainText("at 5:30 PM");
+  await dialog.getByRole("button", { name: "Confirm and save" }).click();
+  await expect(row).toContainText("Flow check edited");
+  await expect(row).toContainText("at 5:30 PM");
+
+  await row.getByRole("button", { name: "Snooze 10 min" }).click();
+  await expect(row).toContainText("at 5:40 PM");
+  await row.getByRole("button", { name: "Done" }).click();
+  await expect(row).toHaveAttribute("data-reminder", "done");
+  await row.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test("alarm: a due one rings once, shows an alert and can be snoozed", async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, "/alarms");
+  // The browser cannot type less than a minute, so this one is made a few seconds out.
+  const due = new Date(Date.now() + 4000).toISOString();
+  const made = await page.request.post("/api/reminders", {
+    data: { kind: "alarm", title: "Ring check", due_at: due },
+  });
+  expect(made.ok()).toBe(true);
+  const alert = page.locator(".notice").filter({ hasText: "Ring check" });
+  await expect(alert).toBeVisible({ timeout: 15_000 });
+  const row = page.locator(".reminder").filter({ hasText: "Ring check" });
+  await expect(row).toHaveAttribute("data-reminder", "fired");
+  await page.screenshot({ path: "docs/screenshots/alarms-ringing.png" });
+  await page.waitForTimeout(2500);
+  await expect(alert).toHaveCount(1);
+  const history = await (await page.request.get("/api/notify")).json();
+  const sent = history.deliveries.filter((d: { title: string }) => d.title === "Alarm: Ring check");
+  expect(sent.map((d: { status: string }) => d.status)).toEqual(["sent"]);
+  await row.getByRole("button", { name: "Snooze 1 hour" }).click();
+  await expect(row).toHaveAttribute("data-reminder", "scheduled");
+  await row.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(row).toHaveCount(0);
 });

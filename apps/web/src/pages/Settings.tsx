@@ -20,6 +20,8 @@ import { useState } from "react";
 import { api, report, signedOut, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
+import Integrations from "./Integrations";
+import Notifications from "./Notifications";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
 type StateName = Schemas["Correction"]["state"];
@@ -47,26 +49,9 @@ export default function Settings() {
         </Button>
       </header>
       <div className="columns">
-        <Panel title="Sources">
-          {info.data ? (
-            <ul className="list">
-              {info.data.adapters.map((a) => (
-                <li key={a.name}>
-                  <span className="grow">{a.name}</span>
-                  <span className="mono faint">{a.detail}</span>
-                  <Tag
-                    tone={a.mode === "real" ? "sunny" : a.mode === "fixture" ? "action" : "neutral"}
-                  >
-                    {a.mode}
-                  </Tag>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Skeleton lines={6} />
-          )}
-        </Panel>
-        <Panel title="This installation">
+        <Integrations />
+        <Notifications />
+        <Panel title="This installation" className="span-all">
           {info.data ? (
             <dl className="facts mono">
               <dt>version</dt>

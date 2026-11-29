@@ -66,34 +66,6 @@
         "title": "ActivityIn",
         "type": "object"
       },
-      "AdapterStatus": {
-        "properties": {
-          "detail": {
-            "default": "",
-            "title": "Detail",
-            "type": "string"
-          },
-          "mode": {
-            "enum": [
-              "real",
-              "fixture",
-              "unconfigured"
-            ],
-            "title": "Mode",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "mode"
-        ],
-        "title": "AdapterStatus",
-        "type": "object"
-      },
       "AgentData": {
         "properties": {
           "gateway_latency_ms": {
@@ -250,7 +222,8 @@
           "level": {
             "enum": [
               "info",
-              "alert"
+              "alert",
+              "alarm"
             ],
             "title": "Level",
             "type": "string"
@@ -494,6 +467,113 @@
           "end"
         ],
         "title": "CalendarEvent",
+        "type": "object"
+      },
+      "Capability": {
+        "description": "One integration. Carries setting names, never their values.",
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "expires_in_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires In Days"
+          },
+          "fixture": {
+            "title": "Fixture",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key_expires": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Expires"
+          },
+          "last_checked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked"
+          },
+          "last_ok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ok"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "settings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Settings",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "not_configured",
+              "connected",
+              "failing",
+              "unchecked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "fixture"
+        ],
+        "title": "Capability",
+        "type": "object"
+      },
+      "CapabilityList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Capability"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CapabilityList",
         "type": "object"
       },
       "Card": {
@@ -1092,6 +1172,91 @@
           "lines"
         ],
         "title": "DebriefSection",
+        "type": "object"
+      },
+      "Delivery": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "pending",
+              "sending",
+              "sent",
+              "failed",
+              "rate_limited",
+              "unavailable",
+              "off",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "info",
+              "important",
+              "wake"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "tier",
+          "channel",
+          "title",
+          "body",
+          "source",
+          "status",
+          "attempts"
+        ],
+        "title": "Delivery",
         "type": "object"
       },
       "DeviceCreate": {
@@ -2161,6 +2326,170 @@
         "title": "NightRuns",
         "type": "object"
       },
+      "NotifyChannel": {
+        "properties": {
+          "id": {
+            "enum": [
+              "discord",
+              "ntfy",
+              "homeassistant"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "mode": {
+            "enum": [
+              "real",
+              "fixture",
+              "unconfigured"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "window_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Seconds"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mode"
+        ],
+        "title": "NotifyChannel",
+        "type": "object"
+      },
+      "NotifyOverview": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/NotifyChannel"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/Delivery"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          },
+          "routes": {
+            "$ref": "#/components/schemas/NotifyRoutes"
+          }
+        },
+        "required": [
+          "routes",
+          "channels",
+          "deliveries"
+        ],
+        "title": "NotifyOverview",
+        "type": "object"
+      },
+      "NotifyRoutes": {
+        "properties": {
+          "important": {
+            "items": {
+              "enum": [
+                "discord",
+                "ntfy",
+                "homeassistant"
+              ],
+              "type": "string"
+            },
+            "title": "Important",
+            "type": "array"
+          },
+          "info": {
+            "items": {
+              "enum": [
+                "discord",
+                "ntfy",
+                "homeassistant"
+              ],
+              "type": "string"
+            },
+            "title": "Info",
+            "type": "array"
+          },
+          "wake": {
+            "items": {
+              "enum": [
+                "discord",
+                "ntfy",
+                "homeassistant"
+              ],
+              "type": "string"
+            },
+            "title": "Wake",
+            "type": "array"
+          }
+        },
+        "required": [
+          "info",
+          "important",
+          "wake"
+        ],
+        "title": "NotifyRoutes",
+        "type": "object"
+      },
+      "NotifyTest": {
+        "properties": {
+          "tier": {
+            "enum": [
+              "info",
+              "important",
+              "wake"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier"
+        ],
+        "title": "NotifyTest",
+        "type": "object"
+      },
+      "NotifyTestResult": {
+        "properties": {
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/Delivery"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "deliveries"
+        ],
+        "title": "NotifyTestResult",
+        "type": "object"
+      },
       "ObserverNode": {
         "properties": {
           "id": {
@@ -2237,6 +2566,48 @@
           }
         },
         "title": "Ok",
+        "type": "object"
+      },
+      "ParsedWhen": {
+        "properties": {
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "ParsedWhen",
         "type": "object"
       },
       "PendingChange": {
@@ -2796,6 +3167,215 @@
         "title": "Recurring",
         "type": "object"
       },
+      "Reminder": {
+        "properties": {
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "due_at": {
+            "title": "Due At",
+            "type": "string"
+          },
+          "fired_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fired At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "alarm",
+              "reminder"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "phrase": {
+            "title": "Phrase",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "fired",
+              "done"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "phrase",
+          "due_at",
+          "status"
+        ],
+        "title": "Reminder",
+        "type": "object"
+      },
+      "ReminderChange": {
+        "description": "Pushed when the list changes; the client reads it again.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ReminderChange",
+        "type": "object"
+      },
+      "ReminderCreate": {
+        "properties": {
+          "due_at": {
+            "maxLength": 40,
+            "title": "Due At",
+            "type": "string"
+          },
+          "kind": {
+            "default": "reminder",
+            "enum": [
+              "alarm",
+              "reminder"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "phrase": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Phrase",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "due_at"
+        ],
+        "title": "ReminderCreate",
+        "type": "object"
+      },
+      "ReminderList": {
+        "properties": {
+          "done": {
+            "items": {
+              "$ref": "#/components/schemas/Reminder"
+            },
+            "title": "Done",
+            "type": "array"
+          },
+          "ringing": {
+            "items": {
+              "$ref": "#/components/schemas/Reminder"
+            },
+            "title": "Ringing",
+            "type": "array"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/Reminder"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ringing",
+          "upcoming",
+          "done"
+        ],
+        "title": "ReminderList",
+        "type": "object"
+      },
+      "ReminderPatch": {
+        "properties": {
+          "due_at": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "alarm",
+                  "reminder"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "phrase": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phrase"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ReminderPatch",
+        "type": "object"
+      },
       "ResearchRow": {
         "properties": {
           "id": {
@@ -2993,13 +3573,6 @@
       },
       "SettingsInfo": {
         "properties": {
-          "adapters": {
-            "items": {
-              "$ref": "#/components/schemas/AdapterStatus"
-            },
-            "title": "Adapters",
-            "type": "array"
-          },
           "day_budget_usd": {
             "title": "Day Budget Usd",
             "type": "number"
@@ -3047,7 +3620,6 @@
           "hermes_tag",
           "vault_dir",
           "wake_alarm",
-          "adapters",
           "day_budget_usd",
           "night_budget_usd"
         ],
@@ -3236,6 +3808,21 @@
           "state"
         ],
         "title": "SleepToggle",
+        "type": "object"
+      },
+      "Snooze": {
+        "properties": {
+          "minutes": {
+            "maximum": 10080.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "title": "Snooze",
         "type": "object"
       },
       "Stats": {
@@ -3685,6 +4272,20 @@
         "title": "WeatherData",
         "type": "object"
       },
+      "WhenText": {
+        "properties": {
+          "text": {
+            "maxLength": 120,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "WhenText",
+        "type": "object"
+      },
       "WidgetState": {
         "properties": {
           "data": {
@@ -3872,6 +4473,7 @@
               "chat",
               "debrief",
               "alert",
+              "reminders",
               "pong"
             ],
             "title": "Type",
@@ -4129,6 +4731,48 @@
         "summary": "Session",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/capabilities": {
+      "get": {
+        "operationId": "capabilities_api_capabilities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Capabilities",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/capabilities/check": {
+      "post": {
+        "operationId": "check_capabilities_api_capabilities_check_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check Capabilities",
+        "tags": [
+          "alerts"
         ]
       }
     },
@@ -5283,6 +5927,110 @@
         ]
       }
     },
+    "/api/notify": {
+      "get": {
+        "operationId": "notify_overview_api_notify_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Notify Overview",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/notify/routes": {
+      "put": {
+        "operationId": "notify_routes_api_notify_routes_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyRoutes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Notify Routes",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/notify/test": {
+      "post": {
+        "description": "The owner pressed the button, so it goes now, even while SLEEPING.",
+        "operationId": "notify_test_api_notify_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyTestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Notify Test",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
     "/api/observer": {
       "get": {
         "operationId": "observer_api_observer_get",
@@ -5373,6 +6121,293 @@
         "summary": "Project",
         "tags": [
           "workspace"
+        ]
+      }
+    },
+    "/api/reminders": {
+      "get": {
+        "operationId": "reminders_api_reminders_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reminders",
+        "tags": [
+          "alerts"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_reminders_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reminder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/reminders/parse": {
+      "post": {
+        "operationId": "parse_api_reminders_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhenText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParsedWhen"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parse",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/reminders/{reminder_id}": {
+      "delete": {
+        "operationId": "delete_api_reminders__reminder_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reminder_id",
+            "required": true,
+            "schema": {
+              "title": "Reminder Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete",
+        "tags": [
+          "alerts"
+        ]
+      },
+      "patch": {
+        "operationId": "update_api_reminders__reminder_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reminder_id",
+            "required": true,
+            "schema": {
+              "title": "Reminder Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reminder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/reminders/{reminder_id}/complete": {
+      "post": {
+        "operationId": "complete_api_reminders__reminder_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reminder_id",
+            "required": true,
+            "schema": {
+              "title": "Reminder Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reminder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/reminders/{reminder_id}/snooze": {
+      "post": {
+        "operationId": "snooze_api_reminders__reminder_id__snooze_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reminder_id",
+            "required": true,
+            "schema": {
+              "title": "Reminder Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Snooze"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reminder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Snooze",
+        "tags": [
+          "alerts"
         ]
       }
     },

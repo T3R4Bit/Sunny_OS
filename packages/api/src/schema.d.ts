@@ -126,6 +126,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Capabilities */
+        get: operations["capabilities_api_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/capabilities/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Capabilities */
+        post: operations["check_capabilities_api_capabilities_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats": {
         parameters: {
             query?: never;
@@ -544,6 +578,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notify Overview */
+        get: operations["notify_overview_api_notify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notify/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Notify Routes */
+        put: operations["notify_routes_api_notify_routes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notify/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notify Test
+         * @description The owner pressed the button, so it goes now, even while SLEEPING.
+         */
+        post: operations["notify_test_api_notify_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/observer": {
         parameters: {
             query?: never;
@@ -589,6 +677,93 @@ export interface paths {
         get: operations["project_api_projects__profile___project_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reminders */
+        get: operations["reminders_api_reminders_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_reminders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parse */
+        post: operations["parse_api_reminders_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders/{reminder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_reminders__reminder_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_api_reminders__reminder_id__patch"];
+        trace?: never;
+    };
+    "/api/reminders/{reminder_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete */
+        post: operations["complete_api_reminders__reminder_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders/{reminder_id}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Snooze */
+        post: operations["snooze_api_reminders__reminder_id__snooze_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -882,21 +1057,6 @@ export interface components {
              */
             kind: "app" | "chat" | "touch";
         };
-        /** AdapterStatus */
-        AdapterStatus: {
-            /**
-             * Detail
-             * @default
-             */
-            detail: string;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "real" | "fixture" | "unconfigured";
-            /** Name */
-            name: string;
-        };
         /** AgentData */
         AgentData: {
             /**
@@ -954,7 +1114,7 @@ export interface components {
              * Level
              * @enum {string}
              */
-            level: "info" | "alert";
+            level: "info" | "alert" | "alarm";
             /** Text */
             text: string;
             /** Ts */
@@ -1042,6 +1202,43 @@ export interface components {
             start: string;
             /** Title */
             title: string;
+        };
+        /**
+         * Capability
+         * @description One integration. Carries setting names, never their values.
+         */
+        Capability: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Expires In Days */
+            expires_in_days?: number | null;
+            /** Fixture */
+            fixture: boolean;
+            /** Id */
+            id: string;
+            /** Key Expires */
+            key_expires?: string | null;
+            /** Last Checked */
+            last_checked?: string | null;
+            /** Last Ok */
+            last_ok?: string | null;
+            /** Name */
+            name: string;
+            /** Settings */
+            settings?: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_configured" | "connected" | "failing" | "unchecked";
+        };
+        /** CapabilityList */
+        CapabilityList: {
+            /** Items */
+            items: components["schemas"]["Capability"][];
         };
         /** Card */
         Card: {
@@ -1280,6 +1477,40 @@ export interface components {
             label: string;
             /** Lines */
             lines: components["schemas"]["DebriefLine"][];
+        };
+        /** Delivery */
+        Delivery: {
+            /** Attempts */
+            attempts: number;
+            /** Body */
+            body: string;
+            /** Channel */
+            channel: string;
+            /** Created At */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Id */
+            id: number;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "pending" | "sending" | "sent" | "failed" | "rate_limited" | "unavailable" | "off" | "cancelled";
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "info" | "important" | "wake";
+            /** Title */
+            title: string;
         };
         /** DeviceCreate */
         DeviceCreate: {
@@ -1666,6 +1897,55 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["NightRun"][];
         };
+        /** NotifyChannel */
+        NotifyChannel: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "discord" | "ntfy" | "homeassistant";
+            /** Limit */
+            limit?: number | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "real" | "fixture" | "unconfigured";
+            /** Name */
+            name: string;
+            /** Window Seconds */
+            window_seconds?: number | null;
+        };
+        /** NotifyOverview */
+        NotifyOverview: {
+            /** Channels */
+            channels: components["schemas"]["NotifyChannel"][];
+            /** Deliveries */
+            deliveries: components["schemas"]["Delivery"][];
+            routes: components["schemas"]["NotifyRoutes"];
+        };
+        /** NotifyRoutes */
+        NotifyRoutes: {
+            /** Important */
+            important: ("discord" | "ntfy" | "homeassistant")[];
+            /** Info */
+            info: ("discord" | "ntfy" | "homeassistant")[];
+            /** Wake */
+            wake: ("discord" | "ntfy" | "homeassistant")[];
+        };
+        /** NotifyTest */
+        NotifyTest: {
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "info" | "important" | "wake";
+        };
+        /** NotifyTestResult */
+        NotifyTestResult: {
+            /** Deliveries */
+            deliveries: components["schemas"]["Delivery"][];
+        };
         /** ObserverNode */
         ObserverNode: {
             /** Id */
@@ -1695,6 +1975,17 @@ export interface components {
              * Ok
              * @default true
              */
+            ok: boolean;
+        };
+        /** ParsedWhen */
+        ParsedWhen: {
+            /** Due At */
+            due_at?: string | null;
+            /** Error */
+            error?: string | null;
+            /** Notes */
+            notes?: string[];
+            /** Ok */
             ok: boolean;
         };
         /** PendingChange */
@@ -1882,6 +2173,77 @@ export interface components {
             /** Next Due */
             next_due: string;
         };
+        /** Reminder */
+        Reminder: {
+            /** Done At */
+            done_at?: string | null;
+            /** Due At */
+            due_at: string;
+            /** Fired At */
+            fired_at?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alarm" | "reminder";
+            /** Phrase */
+            phrase: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "fired" | "done";
+            /** Title */
+            title: string;
+        };
+        /**
+         * ReminderChange
+         * @description Pushed when the list changes; the client reads it again.
+         */
+        ReminderChange: {
+            /** Id */
+            id: string;
+        };
+        /** ReminderCreate */
+        ReminderCreate: {
+            /** Due At */
+            due_at: string;
+            /**
+             * Kind
+             * @default reminder
+             * @enum {string}
+             */
+            kind: "alarm" | "reminder";
+            /**
+             * Phrase
+             * @default
+             */
+            phrase: string;
+            /** Title */
+            title: string;
+        };
+        /** ReminderList */
+        ReminderList: {
+            /** Done */
+            done: components["schemas"]["Reminder"][];
+            /** Ringing */
+            ringing: components["schemas"]["Reminder"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["Reminder"][];
+        };
+        /** ReminderPatch */
+        ReminderPatch: {
+            /** Due At */
+            due_at?: string | null;
+            /** Kind */
+            kind?: ("alarm" | "reminder") | null;
+            /** Phrase */
+            phrase?: string | null;
+            /** Title */
+            title?: string | null;
+        };
         /** ResearchRow */
         ResearchRow: {
             /** Id */
@@ -1952,8 +2314,6 @@ export interface components {
         };
         /** SettingsInfo */
         SettingsInfo: {
-            /** Adapters */
-            adapters: components["schemas"]["AdapterStatus"][];
             /** Day Budget Usd */
             day_budget_usd: number;
             /** Fixtures */
@@ -2044,6 +2404,11 @@ export interface components {
              * @enum {string}
              */
             state: "awake" | "sleeping" | "cant_sleep";
+        };
+        /** Snooze */
+        Snooze: {
+            /** Minutes */
+            minutes: number;
         };
         /** Stats */
         Stats: {
@@ -2214,6 +2579,11 @@ export interface components {
             /** Tomorrow */
             tomorrow: string;
         };
+        /** WhenText */
+        WhenText: {
+            /** Text */
+            text: string;
+        };
         /** WidgetState */
         WidgetState: {
             /** Data */
@@ -2289,7 +2659,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "pong";
+            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "reminders" | "pong";
         };
     };
     responses: never;
@@ -2490,6 +2860,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+        };
+    };
+    capabilities_api_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilityList"];
+                };
+            };
+        };
+    };
+    check_capabilities_api_capabilities_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilityList"];
                 };
             };
         };
@@ -3308,6 +3718,92 @@ export interface operations {
             };
         };
     };
+    notify_overview_api_notify_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyOverview"];
+                };
+            };
+        };
+    };
+    notify_routes_api_notify_routes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyRoutes"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notify_test_api_notify_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyTest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyTestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     observer_api_observer_get: {
         parameters: {
             query?: never;
@@ -3367,6 +3863,224 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reminders_api_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderList"];
+                };
+            };
+        };
+    };
+    create_api_reminders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_api_reminders_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhenText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParsedWhen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_reminders__reminder_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_reminders__reminder_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_api_reminders__reminder_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    snooze_api_reminders__reminder_id__snooze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Snooze"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
                 };
             };
             /** @description Validation Error */
