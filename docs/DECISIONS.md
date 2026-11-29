@@ -204,3 +204,22 @@ changing routes need `admin`.
 ## Deploy
 
 **One variable moves core between hosts:** `SUNNY_OS_HERMES_HOST`.
+
+## CI
+
+**The Rust build is cached** with `Swatinem/rust-cache@v2`, pinned by major tag like the other
+actions. It keeps dependencies, not Sunny OS's own crate. A new Rust release or a change to
+`Cargo.toml` or `Cargo.lock` changes the key, so the next run may build from cold.
+
+**A newer push cancels the older run of the same pull request.** Runs on `main` are never cancelled.
+
+**`desktop` is skipped when a pull request only touches files it never reads:** `apps/core`,
+`deploy`, `docs`, `e2e`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `playwright.config.ts`,
+`pyproject.toml` and `uv.lock`. The list names what is unused, so a new file runs the job until
+someone adds it. It runs on every push to `main`, and if the filter itself fails. Checked on
+2026-11-29: `pnpm install` and `pnpm build` pass with those paths removed, and the Rust sources and
+Tauri config point outside `src-tauri` only at `apps/web/dist`. If the desktop build starts reading
+one of them, take it off the list in `ci.yml`. Alternative: `paths` on the workflow trigger, which
+would skip every job.
+
+**Playwright stays at one worker,** because the tests share one seeded database.
