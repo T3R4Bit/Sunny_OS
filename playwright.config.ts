@@ -5,6 +5,8 @@ const port = 8788;
 // Point the suite at an already running core, for example the Docker container.
 const external = process.env.SUNNY_OS_E2E_URL;
 const data = "test-results-data";
+// Core reads typed times in its timezone and the browser shows them in its own, so both are pinned.
+const timezone = "America/New_York";
 // Each run starts from a freshly seeded fixture database.
 if (!process.env.TEST_WORKER_INDEX) rmSync(data, { recursive: true, force: true });
 
@@ -24,6 +26,7 @@ export default defineConfig({
   use: {
     baseURL: external ?? `http://localhost:${port}`,
     viewport: { width: 1600, height: 1000 },
+    timezoneId: timezone,
     // Locally an installed browser is used; CI downloads Playwright's Chromium.
     ...(process.env.CI ? {} : { channel }),
     trace: "retain-on-failure",
@@ -39,6 +42,7 @@ export default defineConfig({
           SUNNY_OS_HOST: "127.0.0.1",
           SUNNY_OS_PORT: String(port),
           SUNNY_OS_DATA_DIR: data,
+          SUNNY_OS_TIMEZONE: timezone,
           SUNNY_OS_VAULT_DIR: `${data}/vault`,
           SUNNY_OS_KEY_EXPIRY: "weather=2099-01-01",
         },
