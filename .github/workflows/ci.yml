@@ -38,10 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+      # No pnpm cache: nothing is installed here, so there is no store to save afterwards.
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: pnpm
       - uses: astral-sh/setup-uv@v5
       - run: pnpm audit --audit-level high
       - run: uv export --locked --no-hashes --no-emit-workspace -o requirements-audit.txt
