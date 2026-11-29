@@ -40,6 +40,8 @@ export type DeviceRow = S["DeviceRow"];
 export type Capability = S["Capability"];
 export type NotifyOverview = S["NotifyOverview"];
 export type Delivery = S["Delivery"];
+export type Reminder = S["Reminder"];
+export type ReminderList = S["ReminderList"];
 
 /** Data carried by each widget key. */
 export interface WidgetData {
@@ -69,6 +71,7 @@ export type ServerMessage =
   | { type: "agent"; seq: number; data: AgentEvent }
   | { type: "chat"; seq: number; data: ChatDelta }
   | { type: "alert"; seq: number; data: AlertData }
+  | { type: "reminders"; seq: number; data: S["ReminderChange"] }
   | { type: "hello" | "debrief" | "pong"; seq: number; data: unknown };
 
 /** Only `type` is required of a client. */

@@ -683,6 +683,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reminders */
+        get: operations["reminders_api_reminders_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_reminders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parse */
+        post: operations["parse_api_reminders_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders/{reminder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_reminders__reminder_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_api_reminders__reminder_id__patch"];
+        trace?: never;
+    };
+    "/api/reminders/{reminder_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete */
+        post: operations["complete_api_reminders__reminder_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reminders/{reminder_id}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Snooze */
+        post: operations["snooze_api_reminders__reminder_id__snooze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research": {
         parameters: {
             query?: never;
@@ -1027,7 +1114,7 @@ export interface components {
              * Level
              * @enum {string}
              */
-            level: "info" | "alert";
+            level: "info" | "alert" | "alarm";
             /** Text */
             text: string;
             /** Ts */
@@ -1890,6 +1977,17 @@ export interface components {
              */
             ok: boolean;
         };
+        /** ParsedWhen */
+        ParsedWhen: {
+            /** Due At */
+            due_at?: string | null;
+            /** Error */
+            error?: string | null;
+            /** Notes */
+            notes?: string[];
+            /** Ok */
+            ok: boolean;
+        };
         /** PendingChange */
         PendingChange: {
             /** Deadline */
@@ -2075,6 +2173,77 @@ export interface components {
             /** Next Due */
             next_due: string;
         };
+        /** Reminder */
+        Reminder: {
+            /** Done At */
+            done_at?: string | null;
+            /** Due At */
+            due_at: string;
+            /** Fired At */
+            fired_at?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alarm" | "reminder";
+            /** Phrase */
+            phrase: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "fired" | "done";
+            /** Title */
+            title: string;
+        };
+        /**
+         * ReminderChange
+         * @description Pushed when the list changes; the client reads it again.
+         */
+        ReminderChange: {
+            /** Id */
+            id: string;
+        };
+        /** ReminderCreate */
+        ReminderCreate: {
+            /** Due At */
+            due_at: string;
+            /**
+             * Kind
+             * @default reminder
+             * @enum {string}
+             */
+            kind: "alarm" | "reminder";
+            /**
+             * Phrase
+             * @default
+             */
+            phrase: string;
+            /** Title */
+            title: string;
+        };
+        /** ReminderList */
+        ReminderList: {
+            /** Done */
+            done: components["schemas"]["Reminder"][];
+            /** Ringing */
+            ringing: components["schemas"]["Reminder"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["Reminder"][];
+        };
+        /** ReminderPatch */
+        ReminderPatch: {
+            /** Due At */
+            due_at?: string | null;
+            /** Kind */
+            kind?: ("alarm" | "reminder") | null;
+            /** Phrase */
+            phrase?: string | null;
+            /** Title */
+            title?: string | null;
+        };
         /** ResearchRow */
         ResearchRow: {
             /** Id */
@@ -2235,6 +2404,11 @@ export interface components {
              * @enum {string}
              */
             state: "awake" | "sleeping" | "cant_sleep";
+        };
+        /** Snooze */
+        Snooze: {
+            /** Minutes */
+            minutes: number;
         };
         /** Stats */
         Stats: {
@@ -2405,6 +2579,11 @@ export interface components {
             /** Tomorrow */
             tomorrow: string;
         };
+        /** WhenText */
+        WhenText: {
+            /** Text */
+            text: string;
+        };
         /** WidgetState */
         WidgetState: {
             /** Data */
@@ -2480,7 +2659,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "pong";
+            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "reminders" | "pong";
         };
     };
     responses: never;
@@ -3684,6 +3863,224 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reminders_api_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderList"];
+                };
+            };
+        };
+    };
+    create_api_reminders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_api_reminders_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhenText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParsedWhen"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_reminders__reminder_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_reminders__reminder_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_api_reminders__reminder_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    snooze_api_reminders__reminder_id__snooze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Snooze"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"];
                 };
             };
             /** @description Validation Error */

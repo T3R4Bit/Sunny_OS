@@ -13,6 +13,7 @@ describe("command palette", () => {
       "Dashboard",
       "Debrief",
       "Observer",
+      "Alarms",
       "Projects",
       "Money",
       "Health",

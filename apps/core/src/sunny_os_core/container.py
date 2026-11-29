@@ -35,6 +35,7 @@ from .night.jobs import NightRunner
 from .night.research import Fetcher
 from .notify.channels import build_channels
 from .notify.service import Notifier
+from .reminders.service import ReminderService
 from .schemas import (
     AgentData,
     AgentEvent,
@@ -55,8 +56,8 @@ from .widgets import Source, WidgetHub
 
 log = logging.getLogger(__name__)
 TICK_SECONDS = 5
-#: How long a message can wait before it is sent.
-DELIVERY_TICK_SECONDS = 1
+#: How late an alarm can be while core is running.
+ALARM_TICK_SECONDS = 1
 METRIC_EVERY = timedelta(minutes=5)
 
 
@@ -134,6 +135,7 @@ class Core:
             settings.notify_routes,
             settings.notify_limits,
         )
+        self.reminders = ReminderService(self.db, self.clock, self.bus, self.sleep, self.notifier)
         self.tasks = TaskStore(self.db, self.clock)
         self.money = MoneyService(money, warren, self.clock)
         self.health = HealthService(
@@ -497,17 +499,18 @@ class Core:
                 log.exception("scheduler tick failed")
             await asyncio.sleep(TICK_SECONDS)
 
-    async def _deliveries(self) -> None:
-        """Its own quick loop, so a slow widget never delays a message."""
+    async def _alarms(self) -> None:
+        """Its own quick loop, so a slow widget never delays an alarm."""
         while True:
             try:
+                self.reminders.tick()
                 if not self.notifier.busy:
                     self.spawn(self.notifier.deliver_due())
             except asyncio.CancelledError:
                 raise
             except Exception:
-                log.exception("delivery tick failed")
-            await asyncio.sleep(DELIVERY_TICK_SECONDS)
+                log.exception("alarm tick failed")
+            await asyncio.sleep(ALARM_TICK_SECONDS)
 
     async def _slow_jobs(self) -> None:
         if getattr(self, "_slow_running", False):
@@ -528,10 +531,10 @@ class Core:
         await self.hermes.start()
         self.notifier.recover()
         self._scheduler_task = asyncio.create_task(self._scheduler())
-        self._delivery_task = asyncio.create_task(self._deliveries())
+        self._alarm_task = asyncio.create_task(self._alarms())
 
     async def stop(self) -> None:
-        tasks = [self._scheduler_task, self._delivery_task, *self._background]
+        tasks = [self._scheduler_task, self._alarm_task, *self._background]
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)

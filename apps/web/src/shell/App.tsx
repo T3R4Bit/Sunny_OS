@@ -12,6 +12,7 @@ const Projects = lazy(() => import("../pages/Projects"));
 const Money = lazy(() => import("../pages/Money"));
 const Health = lazy(() => import("../pages/Health"));
 const Chats = lazy(() => import("../pages/Chats"));
+const Alarms = lazy(() => import("../pages/Alarms"));
 const Settings = lazy(() => import("../pages/Settings"));
 const Kiosk = lazy(() => import("../pages/Kiosk"));
 const Palette = lazy(() => import("./Palette"));
@@ -29,6 +30,7 @@ const PRIMARY: Entry[] = [
   { path: "/observer", title: "Observer", page: Observer },
 ];
 const SECTIONS: Entry[] = [
+  { path: "/alarms", title: "Alarms", page: Alarms },
   { path: "/projects", title: "Projects", page: Projects },
   { path: "/money", title: "Money", page: Money, scope: "finance:read" },
   { path: "/health", title: "Health", page: Health },

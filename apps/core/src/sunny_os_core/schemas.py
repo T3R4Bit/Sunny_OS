@@ -853,6 +853,64 @@ class NotifyTestResult(Model):
     deliveries: list[Delivery]
 
 
+# ── reminders ─────────────────────────────────────────────────────────────────
+
+ReminderKind = Literal["alarm", "reminder"]
+
+
+class Reminder(Model):
+    id: str
+    kind: ReminderKind
+    title: str
+    phrase: str
+    due_at: str
+    status: Literal["scheduled", "fired", "done"]
+    fired_at: str | None = None
+    done_at: str | None = None
+
+
+class ReminderList(Model):
+    ringing: list[Reminder]
+    upcoming: list[Reminder]
+    done: list[Reminder]
+
+
+class WhenText(Model):
+    text: str = Field(max_length=120)
+
+
+class ParsedWhen(Model):
+    ok: bool
+    due_at: str | None = None
+    notes: list[str] = Field(default_factory=list)
+    error: str | None = None
+
+
+class ReminderCreate(Model):
+    kind: ReminderKind = "reminder"
+    title: str = Field(min_length=1, max_length=200)
+    #: The instant the owner confirmed, with its UTC offset.
+    due_at: str = Field(max_length=40)
+    phrase: str = Field("", max_length=120)
+
+
+class ReminderPatch(Model):
+    kind: ReminderKind | None = None
+    title: str | None = Field(None, min_length=1, max_length=200)
+    due_at: str | None = Field(None, max_length=40)
+    phrase: str | None = Field(None, max_length=120)
+
+
+class Snooze(Model):
+    minutes: int = Field(ge=1, le=7 * 24 * 60)
+
+
+class ReminderChange(Model):
+    """Pushed when the list changes; the client reads it again."""
+
+    id: str
+
+
 #: Types that travel only over the WebSocket; added to the OpenAPI components for the client.
 class ChatDelta(Model):
     session_id: str
@@ -863,7 +921,7 @@ class ChatDelta(Model):
 
 
 class AlertData(Model):
-    level: Literal["info", "alert"]
+    level: Literal["info", "alert", "alarm"]
     text: str
     ts: str
 
@@ -878,6 +936,7 @@ class WsServerMessage(Model):
         "chat",
         "debrief",
         "alert",
+        "reminders",
         "pong",
     ]
     seq: int
@@ -907,4 +966,5 @@ WS_MODELS: list[type[BaseModel]] = [
     SystemData,
     ActivityData,
     SleepState,
+    ReminderChange,
 ]

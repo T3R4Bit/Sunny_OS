@@ -51,7 +51,7 @@ export default function Settings() {
       <div className="columns">
         <Integrations />
         <Notifications />
-        <Panel title="This installation">
+        <Panel title="This installation" className="span-all">
           {info.data ? (
             <dl className="facts mono">
               <dt>version</dt>
