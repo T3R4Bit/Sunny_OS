@@ -14,7 +14,7 @@ DEFAULT_WEIGHTS = (
     "stress=0.10,resting_hr=0.10,training_load=0.10"
 )
 DEFAULT_ROUTES = "info=discord,important=ntfy,wake=homeassistant"
-DEFAULT_LIMITS = "discord=20/600,ntfy=10/600"
+DEFAULT_LIMITS = "discord=20/600,ntfy=10/600,homeassistant=10/600"
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
@@ -66,6 +66,11 @@ class Settings(BaseSettings):
     ntfy_topic: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_NTFY_TOPIC")
     ntfy_token: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_NTFY_TOKEN")
     discord_webhook: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_DISCORD_WEBHOOK_URL")
+    homeassistant_url: str = Field(default="", alias="SUNNY_OS_HOMEASSISTANT_URL")
+    homeassistant_token: SecretStr = Field(
+        default=SecretStr(""), alias="SUNNY_OS_HOMEASSISTANT_TOKEN"
+    )
+    homeassistant_notify: str = Field(default="", alias="SUNNY_OS_HOMEASSISTANT_NOTIFY")
     notify_routes: str = Field(default=DEFAULT_ROUTES, alias="SUNNY_OS_NOTIFY_ROUTES")
     notify_limits: str = Field(default=DEFAULT_LIMITS, alias="SUNNY_OS_NOTIFY_LIMITS")
     key_expiry: str = Field(default="", alias="SUNNY_OS_KEY_EXPIRY")
@@ -115,6 +120,7 @@ class Settings(BaseSettings):
         ]
         # Addresses can carry credentials, and a calendar list is several secrets in one.
         secret += [*self.calendar_urls, self.warren_url, self.hermes_url, self.ntfy_url]
+        secret += [self.homeassistant_url]
         secret += [self.garmin_email, *self.metric_endpoints.values()]
         return sorted({s for s in secret if len(s) >= 4}, key=len, reverse=True)
 

@@ -128,7 +128,7 @@ def test_routes_are_saved_and_wake_is_reserved(client, tokens):
 def test_capabilities_are_listed_and_checked(client, tokens):
     web = tokens("web")
     checked = client.post("/api/capabilities/check", headers=web).json()["items"]
-    assert {c["status"] for c in checked} == {"connected", "not_configured"}
+    assert {c["status"] for c in checked} == {"connected"}
     assert client.get("/api/capabilities", headers=web).status_code == 200
 
 

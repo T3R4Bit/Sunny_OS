@@ -151,7 +151,7 @@ async def test_fixtures_report_every_integration(core):
         "discord",
         "homeassistant",
     }
-    assert items["homeassistant"].status == "not_configured"
+    assert items["homeassistant"].status == "connected"
     assert items["calendar"].status == items["ntfy"].status == "connected"
     assert items["ntfy"].fixture
     # Checking sends nothing.
