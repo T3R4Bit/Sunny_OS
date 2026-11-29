@@ -52,7 +52,9 @@ because its runners render in software. Cold start is not checked in CI.
 
 ## Not verified
 
-- Anything against a real Hermes, calendar, weather, Garmin, metrics, Warren or money export. The
+- Hermes beyond `hermes-check`, which passed against 0.23.3 on 2026-11-28: no prompt, streaming,
+  approval or live event has been tried.
+- Anything against a real calendar, weather, Garmin, metrics, Warren or money export. The
   real adapters have parser tests on sample payloads, and the Hermes adapter a local stand-in
   gateway. See `docs/hermes-contract.md`, "To verify against the live server".
 - The Pi: kiosk script, memory budget and frame rate on real hardware.
