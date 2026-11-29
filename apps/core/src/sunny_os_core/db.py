@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS metrics (
 CREATE TABLE IF NOT EXISTS health_days (day TEXT PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS alerts (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, level TEXT NOT NULL,
-  text TEXT NOT NULL, delivered_at TEXT);
+  text TEXT NOT NULL, delivered_at TEXT, source TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS reminders (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, phrase TEXT NOT NULL DEFAULT '',
   due_at TEXT NOT NULL, status TEXT NOT NULL, fired_at TEXT, done_at TEXT,
@@ -100,6 +100,13 @@ class Database:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._conn.execute("PRAGMA busy_timeout=5000")
             self._conn.executescript(SCHEMA)
+            self._migrate()
+
+    def _migrate(self) -> None:
+        """Add columns that databases made by an earlier version lack."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(alerts)")}
+        if "source" not in columns:
+            self._conn.execute("ALTER TABLE alerts ADD COLUMN source TEXT NOT NULL DEFAULT ''")
 
     def close(self) -> None:
         with self._lock:
