@@ -78,7 +78,5 @@ Readiness formula should match the original.
 
 ## Only you can do
 
-- Confirm that alarms you set should go out while you are sleeping (see [DECISIONS.md](DECISIONS.md)).
-
 - iPhone: build the four automations in `docs/ios-shortcuts.md` and keep Tailscale connected.
 - Pi: run `deploy/pi-kiosk.sh` and sign in once with a kiosk token.

@@ -16,17 +16,17 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
 
 ## Foundation phase (2026-11-29)
 
-On branch `feat/foundation-notify-alarms`, based on `docs/post-v0-plan` (pull request 1 was open).
-Local commits only: not pushed, not merged.
+Built on `feat/foundation-notify-alarms` and merged into `docs/post-v0-plan` (pull request 2), so it
+reaches `main` with pull request 1.
 
 - Capability registry, shown in Settings (`capabilities.py`).
 - Notify channel with ntfy, Discord and fixtures, routing, history, limits and test buttons
   (`notify/`). Neither channel has been tried against a real server.
 - Alarms and reminders at `/alarms` (`reminders/`).
 
-All three were run on fixtures only. Next: confirm that your own alarms should fire during sleep,
-provide the ntfy and Discord settings in [BLOCKERS.md](BLOCKERS.md), and send one test from
-Settings.
+All three were run on fixtures only. The owner confirmed that their own alarms fire during sleep and
+reminders wait. Next: provide the ntfy and Discord settings in [BLOCKERS.md](BLOCKERS.md) and send
+one test from Settings.
 
 ## Set up a new device
 

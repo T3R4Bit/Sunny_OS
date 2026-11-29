@@ -149,8 +149,8 @@ hang in [PROGRESS.md](PROGRESS.md)).
 
 ## Notifications and sleep
 
-**An alarm you set yourself goes out while SLEEPING.** This is an assumption, not yet confirmed by
-the owner. The spec says alerts queue while sleeping; an alarm that waits until you wake is no
+**An alarm you set yourself goes out while SLEEPING.** Confirmed by the owner on 2026-11-29. The
+spec says alerts queue while sleeping; an alarm that waits until you wake is no
 alarm. Alarms also skip the rate limit. Reminders, approvals and errors are held until you wake.
 Alternative: queue alarms too.
 
