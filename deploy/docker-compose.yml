@@ -26,6 +26,7 @@ services:
     volumes:
       - data:/data
       - "${SUNNY_OS_VAULT_PATH:-vault}:/vault"
+      - "${SUNNY_OS_PROJECTS_PATH:-projects}:/projects"
     read_only: true
     tmpfs:
       - /tmp
@@ -37,3 +38,4 @@ services:
 volumes:
   data:
   vault:
+  projects:

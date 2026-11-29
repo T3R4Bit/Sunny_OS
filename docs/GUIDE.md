@@ -1,0 +1,79 @@
+# Sunny OS guide
+
+What Sunny OS does today and how to connect it. Sunny answers questions from this page and the
+other documents in the repository, so keep it true.
+
+## What Sunny OS is
+
+Sunny OS is a personal command center for Sunny, an assistant that runs on Hermes Agent. It is for
+one user on a homelab. Nothing is exposed publicly: only the tailnet and the same machine can reach
+core.
+
+## Pages
+
+| Page | What it does |
+| --- | --- |
+| Dashboard | Widgets for sleep, readiness, weather, events, tasks, agents, approvals, money and system load. Press E to edit the layout |
+| Debrief | Morning and night debriefs, check-ins and the brain dump |
+| Observer | A live picture of agent activity |
+| Ask | Questions about Sunny OS |
+| Alarms | One-time alarms and reminders with typed times |
+| Projects | Hermes projects and sessions |
+| Money | Balances and spending, read only |
+| Health | Readiness, sleep and check-in history |
+| Chats | Chats with agents, with approvals |
+| Settings | Integrations, notifications, devices and the sleep log |
+
+Ctrl K reaches every page and action.
+
+## Asking Sunny
+
+The Ask page answers questions about Sunny OS from its own documents. If a question names something
+that is not connected, the answer says so and names the settings it needs. A model writes the answer
+through Hermes only when the documents cover the question. Sunny cannot look up your own data, the
+web, mail or devices from this page.
+
+## Alarms and reminders
+
+Open the Alarms page, type what it is and when, for example "tomorrow at 7" or "in 20 minutes",
+check the time as read and confirm. An alarm goes out when due, even while sleeping. A reminder waits
+until you wake. Repeating alarms are not built.
+
+## Notifications
+
+Sunny OS can push through ntfy and Discord. Set the values listed in Setup needed, restart core and
+use Send test in Settings. Home Assistant wake alerts are not built, so an alarm may not wake a
+silenced phone.
+
+## Connecting things
+
+Put settings in `.env` for a local run or `deploy/.env` on the Docker host, set
+`SUNNY_OS_FIXTURES=0` and restart core. Settings, under Integrations, shows what is connected, when
+it was last checked and when a declared key expires.
+
+| To connect | Set |
+| --- | --- |
+| Hermes, which runs the agents and every model call | `HERMES_URL` and `HERMES_DASHBOARD_SESSION_TOKEN` |
+| Connect or add a calendar for events | `SUNNY_OS_ICS_URLS`, the secret iCal address of each calendar |
+| Connect weather and air pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT` and `SUNNY_OS_LON` |
+| Connect or set up the Garmin watch for sleep and readiness | `GARMIN_EMAIL` and `GARMIN_PASSWORD` |
+| Connect money | `SUNNY_OS_MONEY_CSV_DIR`, a folder of CSV exports |
+| Connect Warren, the trading bot | `SUNNY_OS_WARREN_URL` |
+| Connect system metrics from servers | `SUNNY_OS_METRICS_TARGETS` |
+| Connect ntfy phone notifications | `SUNNY_OS_NTFY_URL` and `SUNNY_OS_NTFY_TOPIC` |
+| Connect Discord notifications | `SUNNY_OS_DISCORD_WEBHOOK_URL` |
+| Connect speech to text for transcription | `SUNNY_OS_STT_URL`, a local faster-whisper server |
+| Connect text to speech, a voice | `SUNNY_OS_TTS_URL`, a local Kokoro server |
+| Connect the projects folder for the Project Wizard | `SUNNY_OS_PROJECTS_DIR`, an existing folder |
+| Connect the Obsidian vault | `SUNNY_OS_VAULT_DIR` |
+| Pair a phone, laptop or other device | `uv run core pair --name phone --preset phone` on the host |
+
+## Sample data
+
+With `SUNNY_OS_FIXTURES=1` the whole app runs on sample data with no credentials. The sidebar says
+"fixture data". Nothing real is read or sent.
+
+## Not connected
+
+Sunny OS has no mail or email, Spotify, Home Assistant, photo calorie tracking, or microphone capture. The
+weekly health check is not built.

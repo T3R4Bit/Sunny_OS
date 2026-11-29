@@ -739,6 +739,16 @@ class Correlation(Model):
     note: str
 
 
+class HealthCheck(Model):
+    """Whether last night's watch data arrived. Statements are facts."""
+
+    state: Literal["complete", "partial", "missing", "waiting", "failed", "unconfigured"]
+    #: The logging day the night began on.
+    night: str
+    missing: list[str] = Field(default_factory=list)
+    statement: str
+
+
 class Health(Model):
     status: Literal["ok", "unconfigured", "error"]
     error: str | None = None
@@ -748,6 +758,7 @@ class Health(Model):
     hints: list[str]
     correlations: list[Correlation]
     last_sync: str | None = None
+    check: HealthCheck
 
 
 # ── settings ──────────────────────────────────────────────────────────────────
@@ -766,6 +777,120 @@ class SettingsInfo(Model):
 
 class SettingsPatch(Model):
     wake_alarm: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$|^$")
+
+
+# ── ask ───────────────────────────────────────────────────────────────────────
+
+
+class AskIn(Model):
+    question: str = Field(min_length=1, max_length=500)
+
+
+class Connection(Model):
+    """One thing a question named, as the capability registry has it."""
+
+    id: str
+    name: str
+    state: Literal["connected", "failing", "not_configured", "unchecked", "not_built"]
+    fixture: bool = False
+    detail: str = ""
+    settings: list[str] = Field(default_factory=list)
+
+
+class AnswerSource(Model):
+    title: str
+    excerpt: str
+
+
+class AskAnswer(Model):
+    #: False when the docs do not answer the question.
+    covered: bool
+    #: "model" when a model wrote the answer from the passages; "docs" otherwise.
+    by: Literal["model", "docs"]
+    answer: str
+    note: str = ""
+    connections: list[Connection] = Field(default_factory=list)
+    sources: list[AnswerSource] = Field(default_factory=list)
+    fixture: bool = False
+
+
+# ── network map ───────────────────────────────────────────────────────────────
+
+NetworkScope = Literal["core", "tailnet", "lan", "internet"]
+
+
+class NetworkService(Model):
+    id: str
+    name: str
+    status: Literal["not_configured", "connected", "failing", "unchecked"]
+    port: int | None = None
+    fixture: bool = False
+
+
+class NetworkHost(Model):
+    name: str
+    #: Host name or address only. Empty for the machine core runs on.
+    address: str
+    scope: NetworkScope
+    #: From system metrics; None when this machine reports none.
+    online: bool | None = None
+    services: list[NetworkService]
+
+
+class NetworkMap(Model):
+    hosts: list[NetworkHost]
+    #: Integrations with nowhere to be drawn, usually because they are not configured.
+    unplaced: list[str]
+
+
+# ── voice ─────────────────────────────────────────────────────────────────────
+
+
+class Transcript(Model):
+    text: str
+
+
+class SpeakIn(Model):
+    text: str = Field(min_length=1, max_length=1000)
+
+
+# ── project wizard ────────────────────────────────────────────────────────────
+
+
+class WizardQuestion(Model):
+    id: Literal["name", "area", "goal"]
+    text: str
+
+
+class Wizard(Model):
+    available: bool
+    #: Why it cannot make a folder.
+    reason: str = ""
+    questions: list[WizardQuestion]
+    areas: list[str]
+    fixture: bool = False
+
+
+class ProjectAnswers(Model):
+    name: str = Field(min_length=1, max_length=80)
+    area: str = Field(min_length=1, max_length=80)
+    goal: str = Field(min_length=1, max_length=300)
+
+
+class PlannedFile(Model):
+    name: str
+    content: str
+
+
+class ProjectPlan(Model):
+    ok: bool
+    error: str = ""
+    #: Under the projects folder, as area/project.
+    folder: str = ""
+    #: Where it is on the machine core runs on.
+    path: str = ""
+    files: list[PlannedFile] = Field(default_factory=list)
+    created: bool = False
 
 
 # ── capabilities ──────────────────────────────────────────────────────────────

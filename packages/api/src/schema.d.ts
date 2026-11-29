@@ -55,6 +55,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description May call a model through Hermes, so it needs the chat scope and is limited.
+         */
+        post: operations["ask_api_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/fixture-login": {
         parameters: {
             query?: never;
@@ -541,6 +561,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Network */
+        get: operations["network_api_network_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/night": {
         parameters: {
             query?: never;
@@ -992,6 +1029,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/voice/speak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Speak */
+        post: operations["speak_api_voice_speak_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/voice/transcribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transcribe
+         * @description The recording is passed on and not kept.
+         */
+        post: operations["transcribe_api_voice_transcribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/widgets": {
         parameters: {
             query?: never;
@@ -1003,6 +1077,60 @@ export interface paths {
         get: operations["widgets_api_widgets_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wizard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wizard */
+        get: operations["wizard_api_wizard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wizard/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create */
+        post: operations["create_api_wizard_create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wizard/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description What would be made. Writes nothing.
+         */
+        post: operations["preview_api_wizard_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1125,6 +1253,13 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** AnswerSource */
+        AnswerSource: {
+            /** Excerpt */
+            excerpt: string;
+            /** Title */
+            title: string;
+        };
         /** ApprovalDecision */
         ApprovalDecision: {
             /**
@@ -1156,6 +1291,37 @@ export interface components {
         ApprovalsData: {
             /** Pending */
             pending: components["schemas"]["ApprovalItem"][];
+        };
+        /** AskAnswer */
+        AskAnswer: {
+            /** Answer */
+            answer: string;
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "model" | "docs";
+            /** Connections */
+            connections?: components["schemas"]["Connection"][];
+            /** Covered */
+            covered: boolean;
+            /**
+             * Fixture
+             * @default false
+             */
+            fixture: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Sources */
+            sources?: components["schemas"]["AnswerSource"][];
+        };
+        /** AskIn */
+        AskIn: {
+            /** Question */
+            question: string;
         };
         /** Bar */
         Bar: {
@@ -1389,6 +1555,33 @@ export interface components {
             day: string;
             /** Questions */
             questions: components["schemas"]["Question"][];
+        };
+        /**
+         * Connection
+         * @description One thing a question named, as the capability registry has it.
+         */
+        Connection: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Fixture
+             * @default false
+             */
+            fixture: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Settings */
+            settings?: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "connected" | "failing" | "not_configured" | "unchecked" | "not_built";
         };
         /** Correction */
         Correction: {
@@ -1678,6 +1871,7 @@ export interface components {
         };
         /** Health */
         Health: {
+            check: components["schemas"]["HealthCheck"];
             /** Correlations */
             correlations: components["schemas"]["Correlation"][];
             /** Days */
@@ -1698,6 +1892,23 @@ export interface components {
             weights: {
                 [key: string]: number;
             };
+        };
+        /**
+         * HealthCheck
+         * @description Whether last night's watch data arrived. Statements are facts.
+         */
+        HealthCheck: {
+            /** Missing */
+            missing?: string[];
+            /** Night */
+            night: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "complete" | "partial" | "missing" | "waiting" | "failed" | "unconfigured";
+            /** Statement */
+            statement: string;
         };
         /** HealthDay */
         HealthDay: {
@@ -1869,6 +2080,48 @@ export interface components {
             /** Spend Prev Month */
             spend_prev_month: number;
         };
+        /** NetworkHost */
+        NetworkHost: {
+            /** Address */
+            address: string;
+            /** Name */
+            name: string;
+            /** Online */
+            online?: boolean | null;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "core" | "tailnet" | "lan" | "internet";
+            /** Services */
+            services: components["schemas"]["NetworkService"][];
+        };
+        /** NetworkMap */
+        NetworkMap: {
+            /** Hosts */
+            hosts: components["schemas"]["NetworkHost"][];
+            /** Unplaced */
+            unplaced: string[];
+        };
+        /** NetworkService */
+        NetworkService: {
+            /**
+             * Fixture
+             * @default false
+             */
+            fixture: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Port */
+            port?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_configured" | "connected" | "failing" | "unchecked";
+        };
         /** NightRun */
         NightRun: {
             /** Detail */
@@ -2010,6 +2263,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** PlannedFile */
+        PlannedFile: {
+            /** Content */
+            content: string;
+            /** Name */
+            name: string;
+        };
         /** Point */
         Point: {
             /** Day */
@@ -2042,6 +2302,15 @@ export interface components {
             /** Sessions 7D */
             sessions_7d: number;
         };
+        /** ProjectAnswers */
+        ProjectAnswers: {
+            /** Area */
+            area: string;
+            /** Goal */
+            goal: string;
+            /** Name */
+            name: string;
+        };
         /** ProjectDetail */
         ProjectDetail: {
             /** Agents Md */
@@ -2061,6 +2330,33 @@ export interface components {
         ProjectList: {
             /** Groups */
             groups: components["schemas"]["ProfileGroup"][];
+        };
+        /** ProjectPlan */
+        ProjectPlan: {
+            /**
+             * Created
+             * @default false
+             */
+            created: boolean;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Files */
+            files?: components["schemas"]["PlannedFile"][];
+            /**
+             * Folder
+             * @default
+             */
+            folder: string;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
         };
         /** ProjectSummary */
         ProjectSummary: {
@@ -2412,6 +2708,11 @@ export interface components {
             /** Minutes */
             minutes: number;
         };
+        /** SpeakIn */
+        SpeakIn: {
+            /** Text */
+            text: string;
+        };
         /** Stats */
         Stats: {
             /** Sections */
@@ -2492,6 +2793,11 @@ export interface components {
              * @default
              */
             summary: string;
+        };
+        /** Transcript */
+        Transcript: {
+            /** Text */
+            text: string;
         };
         /** TransitionRow */
         TransitionRow: {
@@ -2601,6 +2907,35 @@ export interface components {
             status: "ok" | "stale" | "error" | "unconfigured";
             /** Updated At */
             updated_at?: string | null;
+        };
+        /** Wizard */
+        Wizard: {
+            /** Areas */
+            areas: string[];
+            /** Available */
+            available: boolean;
+            /**
+             * Fixture
+             * @default false
+             */
+            fixture: boolean;
+            /** Questions */
+            questions: components["schemas"]["WizardQuestion"][];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** WizardQuestion */
+        WizardQuestion: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "name" | "area" | "goal";
+            /** Text */
+            text: string;
         };
         /** Workspace */
         Workspace: {
@@ -2747,6 +3082,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3680,6 +4048,26 @@ export interface operations {
             };
         };
     };
+    network_api_network_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkMap"];
+                };
+            };
+        };
+    };
     night_runs_api_night_get: {
         parameters: {
             query?: never;
@@ -4480,6 +4868,63 @@ export interface operations {
             };
         };
     };
+    speak_api_voice_speak_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/wav": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcribe_api_voice_transcribe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "audio/*": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transcript"];
+                };
+            };
+        };
+    };
     widgets_api_widgets_get: {
         parameters: {
             query?: never;
@@ -4498,6 +4943,92 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["WidgetState"];
                     };
+                };
+            };
+        };
+    };
+    wizard_api_wizard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Wizard"];
+                };
+            };
+        };
+    };
+    create_api_wizard_create_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectAnswers"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_wizard_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectAnswers"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

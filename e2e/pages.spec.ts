@@ -13,6 +13,7 @@ const PAGES: [string, string, string][] = [
   ["health", "/health", "Health"],
   ["chats", "/chats/c-1?profile=default", "Chats"],
   ["settings", "/settings", "Settings"],
+  ["ask", "/ask", "Ask"],
 ];
 
 test("alarms", async ({ page }) => {

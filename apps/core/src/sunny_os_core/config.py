@@ -5,7 +5,7 @@ from functools import cached_property
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_CIDRS = "100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8,::1/128"
@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     port: int = Field(default=8787, alias="SUNNY_OS_PORT")
     data_dir: Path = Field(default=Path("./data"), alias="SUNNY_OS_DATA_DIR")
     vault_dir: Path = Field(default=Path("./vault"), alias="SUNNY_OS_VAULT_DIR")
+    docs_root: Path | None = Field(default=None, alias="SUNNY_OS_DOCS_ROOT")
+    projects_dir: Path | None = Field(default=None, alias="SUNNY_OS_PROJECTS_DIR")
     web_dist: Path | None = Field(default=None, alias="SUNNY_OS_WEB_DIST")
     timezone: str = Field(default="America/New_York", alias="SUNNY_OS_TIMEZONE")
     allowed_cidrs: str = Field(default=DEFAULT_CIDRS, alias="SUNNY_OS_ALLOWED_CIDRS")
@@ -68,6 +70,11 @@ class Settings(BaseSettings):
     discord_webhook: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_DISCORD_WEBHOOK_URL")
     notify_routes: str = Field(default=DEFAULT_ROUTES, alias="SUNNY_OS_NOTIFY_ROUTES")
     notify_limits: str = Field(default=DEFAULT_LIMITS, alias="SUNNY_OS_NOTIFY_LIMITS")
+    stt_url: str = Field(default="", alias="SUNNY_OS_STT_URL")
+    stt_model: str = Field(default="Systran/faster-whisper-small", alias="SUNNY_OS_STT_MODEL")
+    tts_url: str = Field(default="", alias="SUNNY_OS_TTS_URL")
+    tts_model: str = Field(default="kokoro", alias="SUNNY_OS_TTS_MODEL")
+    tts_voice: str = Field(default="af_heart", alias="SUNNY_OS_TTS_VOICE")
     key_expiry: str = Field(default="", alias="SUNNY_OS_KEY_EXPIRY")
 
     day_spend_budget_usd: float = Field(default=5.0, alias="SUNNY_OS_DAY_SPEND_BUDGET_USD")
@@ -76,6 +83,11 @@ class Settings(BaseSettings):
     research_allowlist: str = Field(default="", alias="SUNNY_OS_RESEARCH_ALLOWLIST")
     research_max_fetches: int = Field(default=6, alias="SUNNY_OS_RESEARCH_MAX_FETCHES")
     readiness_weights: str = Field(default=DEFAULT_WEIGHTS, alias="SUNNY_OS_READINESS_WEIGHTS")
+
+    @field_validator("projects_dir", "docs_root", mode="before")
+    @classmethod
+    def _empty_is_unset(cls, value: object) -> object:
+        return None if value == "" else value
 
     @cached_property
     def tz(self) -> ZoneInfo:
@@ -115,6 +127,7 @@ class Settings(BaseSettings):
         ]
         # Addresses can carry credentials, and a calendar list is several secrets in one.
         secret += [*self.calendar_urls, self.warren_url, self.hermes_url, self.ntfy_url]
+        secret += [self.stt_url, self.tts_url]
         secret += [self.garmin_email, *self.metric_endpoints.values()]
         return sorted({s for s in secret if len(s) >= 4}, key=len, reverse=True)
 

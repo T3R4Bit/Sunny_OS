@@ -10,7 +10,7 @@
 .pytest_cache
 data
 vault
-docs
+docs/screenshots
 e2e
 test-results
 test-results-data

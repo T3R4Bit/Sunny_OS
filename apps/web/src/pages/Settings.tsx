@@ -21,6 +21,7 @@ import { api, report, signedOut, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import Integrations from "./Integrations";
+import NetworkPanel from "./NetworkPanel";
 import Notifications from "./Notifications";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
@@ -50,6 +51,7 @@ export default function Settings() {
       </header>
       <div className="columns">
         <Integrations />
+        <NetworkPanel />
         <Notifications />
         <Panel title="This installation" className="span-all">
           {info.data ? (

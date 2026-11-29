@@ -5,16 +5,21 @@ import { api, confirmLink, report, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { Link, navigate, useLocation } from "../lib/router";
 import { Approval } from "./ChatView";
+import ProjectWizard from "./ProjectWizard";
 
 export default function Projects() {
-  const { path } = useLocation();
+  const { path, query } = useLocation();
+  const writable = useScope("chat");
+  const making = writable && query.has("new");
   const [, , profile, project] = path.split("/").map(decodeURIComponent);
   const list = useResource<ProjectList>(() => unwrap(api.GET("/api/projects")), "projects");
   return (
     <div className="page">
       <header className="page-head">
         <h1>Projects</h1>
+        {writable && <Button onClick={() => navigate(`${path}?new`)}>New project</Button>}
       </header>
+      {making && <ProjectWizard onClose={() => navigate(path, true)} />}
       <div className="master" data-selected={project ? "" : undefined}>
         <nav className="panel master-list scroll" aria-label="Projects by profile">
           {list.error && <Empty>{list.error}</Empty>}
