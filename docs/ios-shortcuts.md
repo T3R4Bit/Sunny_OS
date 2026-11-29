@@ -1,6 +1,6 @@
 # iPhone automations
 
-Four personal automations tell Parhelion about Sleep Focus and the wake-up alarm.
+Four personal automations tell Sunny OS about Sleep Focus and the wake-up alarm.
 
 ## Before you start
 
@@ -14,7 +14,7 @@ Four personal automations tell Parhelion about Sleep Focus and the wake-up alarm
 
 ## One shortcut to reuse
 
-1. Shortcuts → **+** → name it `Parhelion signal`.
+1. Shortcuts → **+** → name it `Sunny OS signal`.
 2. In the shortcut's details, turn on receiving input, type **Text**.
 3. Add **Split Text**: split *Shortcut Input* by custom separator `:`.
 4. Add **Get Item from List**: first item. Add **Set Variable** `kind`.
@@ -32,7 +32,7 @@ Four personal automations tell Parhelion about Sleep Focus and the wake-up alarm
 
 For each: Shortcuts → **Automation** → **+**, choose the trigger, choose **Run Immediately**, turn
 off **Notify When Run**, then **New Blank Automation** and add the actions **Text** (the value in
-the table) followed by **Run Shortcut** → `Parhelion signal` with that text as input.
+the table) followed by **Run Shortcut** → `Sunny OS signal` with that text as input.
 
 | Automation | Trigger | Text |
 | --- | --- | --- |
@@ -46,9 +46,9 @@ If the Sleep focus is not listed, add it in Settings → Focus first.
 Optional: a fifth automation each evening can send `alarm_set:07:00` so the morning debrief is
 prepared ten minutes before. With the splitter above that text would break at both colons, so give
 it its own **Get Contents of URL** action with `kind` = `alarm_set`, `value` = `07:00`. The same
-time can be set in Parhelion under Settings → Sleep.
+time can be set in Sunny OS under Settings → Sleep.
 
-## What Parhelion does with them
+## What Sunny OS does with them
 
 | Signal | Effect |
 | --- | --- |

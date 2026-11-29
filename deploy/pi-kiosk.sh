@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turn the Raspberry Pi desk unit (sunny-companion) into a full-screen Parhelion display.
+# Turn the Raspberry Pi desk unit (sunny-companion) into a full-screen Sunny OS display.
 # Adapted from Sunny V2's deploy/pi-kiosk.sh.
 #
 # Run on the Pi as the user that should own the display (needs sudo):
@@ -8,7 +8,7 @@
 # Uses cage (a single-app Wayland compositor) and Chromium on tty1, so it works on Raspberry Pi OS
 # Lite and Desktop. The Pi must be on the tailnet. Sign in once with a USB keyboard using a token
 # from `core pair --name pi --preset kiosk`; the cookie keeps it signed in.
-# Undo: sudo systemctl disable --now parhelion-kiosk && sudo rm /etc/systemd/system/parhelion-kiosk.service
+# Undo: sudo systemctl disable --now sunny-os-kiosk && sudo rm /etc/systemd/system/sunny-os-kiosk.service
 set -euo pipefail
 
 URL="${1:-}"
@@ -52,9 +52,9 @@ fi
 
 echo "== kiosk service on tty1"
 sudo systemctl disable --now getty@tty1.service 2>/dev/null || true
-sudo tee /etc/systemd/system/parhelion-kiosk.service >/dev/null <<EOF
+sudo tee /etc/systemd/system/sunny-os-kiosk.service >/dev/null <<EOF
 [Unit]
-Description=Parhelion kiosk (cage + Chromium)
+Description=Sunny OS kiosk (cage + Chromium)
 After=systemd-user-sessions.service network-online.target tailscaled.service
 Wants=network-online.target
 Conflicts=getty@tty1.service
@@ -76,5 +76,5 @@ MemoryMax=700M
 WantedBy=graphical.target multi-user.target
 EOF
 sudo systemctl daemon-reload
-sudo systemctl enable --now parhelion-kiosk.service
-echo "== done: Parhelion should appear on the display. Plug in a keyboard once to sign in."
+sudo systemctl enable --now sunny-os-kiosk.service
+echo "== done: Sunny OS should appear on the display. Plug in a keyboard once to sign in."

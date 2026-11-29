@@ -5,13 +5,13 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
-from parhelion_core.app import create_app
-from parhelion_core.auth import PRESETS
-from parhelion_core.clock import FakeClock
-from parhelion_core.config import Settings
-from parhelion_core.container import Core
-from parhelion_core.db import Database
-from parhelion_core.hermes.fixture import FixtureHermes
+from sunny_os_core.app import create_app
+from sunny_os_core.auth import PRESETS
+from sunny_os_core.clock import FakeClock
+from sunny_os_core.config import Settings
+from sunny_os_core.container import Core
+from sunny_os_core.db import Database
+from sunny_os_core.hermes.fixture import FixtureHermes
 
 TZ = ZoneInfo("America/Chicago")
 
@@ -30,10 +30,10 @@ def clock() -> FakeClock:
 def settings(tmp_path) -> Settings:
     return Settings(
         _env_file=None,
-        PARHELION_FIXTURES=True,
-        PARHELION_DATA_DIR=tmp_path / "data",
-        PARHELION_VAULT_DIR=tmp_path / "vault",
-        PARHELION_TIMEZONE="America/Chicago",
+        SUNNY_OS_FIXTURES=True,
+        SUNNY_OS_DATA_DIR=tmp_path / "data",
+        SUNNY_OS_VAULT_DIR=tmp_path / "vault",
+        SUNNY_OS_TIMEZONE="America/Chicago",
     )
 
 

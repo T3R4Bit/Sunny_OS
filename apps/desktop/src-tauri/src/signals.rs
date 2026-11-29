@@ -87,7 +87,7 @@ mod windows {
 
     /// A hidden top-level window: message-only windows do not receive power broadcasts.
     fn watch_session_and_power() {
-        let class: Vec<u16> = "ParhelionSignals\0".encode_utf16().collect();
+        let class: Vec<u16> = "SunnyOSSignals\0".encode_utf16().collect();
         // SAFETY: plain Win32 window creation and message loop on this thread; the class name
         // outlives the window, which lives as long as the process.
         unsafe {

@@ -9,9 +9,9 @@ import {
   type FileList,
   type ToolCall,
   unwrap,
-} from "@parhelion/api";
-import { Button, Empty, Skeleton, Tag, VirtualList } from "@parhelion/ui";
-import { Markdown } from "@parhelion/ui/markdown";
+} from "@sunny-os/api";
+import { Button, Empty, Skeleton, Tag, VirtualList } from "@sunny-os/ui";
+import { Markdown } from "@sunny-os/ui/markdown";
 import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import { api, confirmLink, decideApproval, report, useApp, useScope, watchChat } from "../lib/core";
 import { useResource } from "../lib/hooks";

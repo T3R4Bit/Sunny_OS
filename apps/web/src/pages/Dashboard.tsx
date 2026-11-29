@@ -1,5 +1,5 @@
-import { type Layout, unwrap } from "@parhelion/api";
-import { Button, columnsFor, type GridItem, reconcile, WidgetGrid } from "@parhelion/ui";
+import { type Layout, unwrap } from "@sunny-os/api";
+import { Button, columnsFor, type GridItem, reconcile, WidgetGrid } from "@sunny-os/ui";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cache } from "../lib/cache";
 import { api, report, useApp } from "../lib/core";

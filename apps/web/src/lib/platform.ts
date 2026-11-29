@@ -2,7 +2,7 @@
  * The web and Pi builds talk to core directly with a cookie. Inside the desktop shell the Rust side
  * holds the token and the connection, and the webview only passes messages through it.
  */
-import type { SocketLike } from "@parhelion/api";
+import type { SocketLike } from "@sunny-os/api";
 
 export const isDesktop = "__TAURI_INTERNALS__" in window;
 

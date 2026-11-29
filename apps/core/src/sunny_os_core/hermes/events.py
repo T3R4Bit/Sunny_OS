@@ -1,4 +1,4 @@
-"""Hermes gateway events -> Parhelion AgentEvents and chat deltas."""
+"""Hermes gateway events -> Sunny OS AgentEvents and chat deltas."""
 
 from __future__ import annotations
 

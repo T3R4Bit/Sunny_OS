@@ -4,8 +4,8 @@ requires-python = "==3.12.*"
 
 [manifest]
 members = [
-    "parhelion",
-    "parhelion-core",
+    "sunny-os",
+    "sunny-os-core",
 ]
 
 [[package]]
@@ -407,64 +407,6 @@ wheels = [
 ]
 
 [[package]]
-name = "parhelion"
-version = "0.1.0"
-source = { virtual = "." }
-dependencies = [
-    { name = "parhelion-core" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "mypy" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "parhelion-core", editable = "apps/core" }]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "mypy", specifier = ">=1.14" },
-    { name = "pytest", specifier = ">=8" },
-    { name = "pytest-asyncio", specifier = ">=0.25" },
-    { name = "ruff", specifier = ">=0.9" },
-]
-
-[[package]]
-name = "parhelion-core"
-version = "0.1.0"
-source = { editable = "apps/core" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "garminconnect" },
-    { name = "httpx" },
-    { name = "icalendar" },
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-    { name = "recurring-ical-events" },
-    { name = "tzdata" },
-    { name = "uvicorn", extra = ["standard"] },
-    { name = "websockets" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.115" },
-    { name = "garminconnect", specifier = ">=0.2.26" },
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "icalendar", specifier = ">=6" },
-    { name = "pydantic", specifier = ">=2.10" },
-    { name = "pydantic-settings", specifier = ">=2.7" },
-    { name = "recurring-ical-events", specifier = ">=3" },
-    { name = "tzdata", specifier = ">=2025.1" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
-    { name = "websockets", specifier = ">=14" },
-]
-
-[[package]]
 name = "pathspec"
 version = "1.1.1"
 source = { registry = "https://pypi.org/simple" }
@@ -703,6 +645,64 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d9035c9eb039a777047139a16bfdbedfc7a58241c3d914/starlette-1.10.0.tar.gz", hash = "sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b", size = 2734356, upload-time = "2026-10-24T15:04:12.342Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl", hash = "sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4", size = 80571, upload-time = "2026-10-24T15:04:10.371Z" },
+]
+
+[[package]]
+name = "sunny-os"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "sunny-os-core" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sunny-os-core", editable = "apps/core" }]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.14" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-asyncio", specifier = ">=0.25" },
+    { name = "ruff", specifier = ">=0.9" },
+]
+
+[[package]]
+name = "sunny-os-core"
+version = "0.1.0"
+source = { editable = "apps/core" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "garminconnect" },
+    { name = "httpx" },
+    { name = "icalendar" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "recurring-ical-events" },
+    { name = "tzdata" },
+    { name = "uvicorn", extra = ["standard"] },
+    { name = "websockets" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "garminconnect", specifier = ">=0.2.26" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "icalendar", specifier = ">=6" },
+    { name = "pydantic", specifier = ">=2.10" },
+    { name = "pydantic-settings", specifier = ">=2.7" },
+    { name = "recurring-ical-events", specifier = ">=3" },
+    { name = "tzdata", specifier = ">=2025.1" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
+    { name = "websockets", specifier = ">=14" },
 ]
 
 [[package]]

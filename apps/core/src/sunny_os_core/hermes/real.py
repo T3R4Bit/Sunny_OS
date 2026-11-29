@@ -222,7 +222,7 @@ class RealHermes(HermesAdapter):
                 {
                     "jsonrpc": "2.0",
                     "id": request_id,
-                    "error": {"code": _METHOD_NOT_FOUND, "message": "not handled by Parhelion"},
+                    "error": {"code": _METHOD_NOT_FOUND, "message": "not handled by Sunny OS"},
                 }
             )
             return
@@ -548,7 +548,7 @@ class RealHermes(HermesAdapter):
                 "cwd": cwd,
                 "cwd_explicit": True if cwd else None,
                 "title": title,
-                "source": "parhelion",
+                "source": "sunny-os",
                 "idempotency_key": request_id,
             },
         )

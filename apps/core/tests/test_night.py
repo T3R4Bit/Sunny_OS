@@ -1,7 +1,7 @@
 import httpx
 import pytest
-from parhelion_core.night.research import Fetcher, FetchRefused
-from parhelion_core.spend import BudgetExceeded
+from sunny_os_core.night.research import Fetcher, FetchRefused
+from sunny_os_core.spend import BudgetExceeded
 
 from .conftest import at
 
@@ -67,7 +67,7 @@ async def test_research_allowlist_redirects_and_cap():
 
 
 async def test_failing_widget_keeps_its_last_value(core, monkeypatch):
-    from parhelion_core.adapters import SourceError
+    from sunny_os_core.adapters import SourceError
 
     good = await core.widgets.refresh("weather")
     assert good.status == "ok"

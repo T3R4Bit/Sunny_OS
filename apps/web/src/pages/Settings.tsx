@@ -4,8 +4,8 @@ import {
   type SettingsInfo,
   type SleepLog,
   unwrap,
-} from "@parhelion/api";
-import { ago, Button, Dialog, Empty, hhmm, Panel, Skeleton, shortDate, Tag } from "@parhelion/ui";
+} from "@sunny-os/api";
+import { ago, Button, Dialog, Empty, hhmm, Panel, Skeleton, shortDate, Tag } from "@sunny-os/ui";
 import { useState } from "react";
 import { api, report, signedOut, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";

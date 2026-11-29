@@ -14,26 +14,26 @@ tailscale serve status
 Open `https://<host>.wahoo-sidewinder.ts.net/`. In `deploy/.env` keep:
 
 ```sh
-PARHELION_BIND=127.0.0.1
+SUNNY_OS_BIND=127.0.0.1
 # Loopback is for the container's own health check.
-PARHELION_ALLOWED_CIDRS=100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8,::1/128
-PARHELION_TRUSTED_PROXIES=172.16.0.0/12
+SUNNY_OS_ALLOWED_CIDRS=100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8,::1/128
+SUNNY_OS_TRUSTED_PROXIES=172.16.0.0/12
 ```
 
 Serve adds `X-Forwarded-For` with the tailnet address of the caller. Core believes that header only
-from `PARHELION_TRUSTED_PROXIES`, then checks the address against the allowlist.
+from `SUNNY_OS_TRUSTED_PROXIES`, then checks the address against the allowlist.
 
 Do not use `tailscale funnel`: that publishes to the internet.
 
 On TrueNAS, Tailscale usually runs as an app in its own container. Serve must then target the
-host's address, so set `PARHELION_BIND` to the host's tailnet IP and use option B's settings.
+host's address, so set `SUNNY_OS_BIND` to the host's tailnet IP and use option B's settings.
 
 ## Option B: Nginx Proxy Manager
 
 1. Get a certificate for the host name: `tailscale cert <host>.wahoo-sidewinder.ts.net`, then add
    it as a custom certificate.
 2. Add a proxy host that forwards to core's address and port 8787, with **Websockets Support** on.
-3. Set `PARHELION_TRUSTED_PROXIES` to the address Nginx Proxy Manager connects from, and nothing
+3. Set `SUNNY_OS_TRUSTED_PROXIES` to the address Nginx Proxy Manager connects from, and nothing
    wider.
 4. Make sure Nginx Proxy Manager itself listens only on the tailnet interface.
 
@@ -42,7 +42,7 @@ host's address, so set `PARHELION_BIND` to the host's tailnet IP and use option 
 From a tailnet device `curl https://<host>.wahoo-sidewinder.ts.net/api/health` returns
 `{"ok":true}`. From a device off the tailnet it must not connect. If a tailnet device gets
 `403 source address not allowed`, core is seeing the proxy's address: fix
-`PARHELION_TRUSTED_PROXIES`.
+`SUNNY_OS_TRUSTED_PROXIES`.
 
 ## First sign-in
 

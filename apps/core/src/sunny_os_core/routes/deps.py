@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 else:
     from typing import Any as Core
 
-COOKIE = "parhelion_session"
+COOKIE = "sunny_os_session"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 

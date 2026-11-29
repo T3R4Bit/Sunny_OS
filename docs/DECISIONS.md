@@ -4,6 +4,11 @@ One entry per non-obvious choice. Newest sections follow the build order.
 
 ## Repo and tooling
 
+**Renamed from Parhelion to Sunny OS** on 2026-11-28, at the owner's request. This covers package
+and module names, the `SUNNY_OS_` variable prefix, the `sos_` token prefix, the desktop identifier
+and database file names. There is no migration, because nothing real had been deployed. The spec's
+text was renamed too; the text as received is in the first commit.
+
 **Paths in the spec.** The pasted spec lost its slashes (`docsSPEC.md`, `appsweb`, `apiws`). Read as
 `docs/SPEC.md`, `apps/web`, `/api/ws`. `docs/SPEC.md` keeps the text exactly as received.
 Alternative: ask first; not worth blocking, the intent was unambiguous.
@@ -56,7 +61,7 @@ Side effect to confirm live: an attached viewer keeps a session from being reape
 **All model calls use `llm.oneshot`.** It has no tools, so night jobs structurally cannot create
 tools, send messages or push. Alternative: agent sessions with a restricted toolset.
 
-**Spend is estimated** from text length (`PARHELION_USD_PER_MTOKEN`) because `llm.oneshot` returns
+**Spend is estimated** from text length (`SUNNY_OS_USD_PER_MTOKEN`) because `llm.oneshot` returns
 no usage. The night bucket is separate from the day bucket.
 
 ## Sleep
@@ -85,7 +90,7 @@ least five; before that 23:00 to 07:30. The window opens an hour before bedtime.
 calendar date's events, because that is the day in front.
 
 **Suggestions** are one work block for the nearest dated task in the first free gap of two hours or
-more. Approving it creates a block inside Parhelion only; no outside calendar is written.
+more. Approving it creates a block inside Sunny OS only; no outside calendar is written.
 
 **Ideas have no producer in v0.** The card type, approval and revert work, but none of the night jobs
 in section 5 is defined as generating ideas. Only fixtures create them.
@@ -97,17 +102,17 @@ keeps it; the vault stays on the homelab.
 
 **Calendar by secret iCal URL.** Read-only and no OAuth. Alternative: CalDAV or provider APIs.
 
-**Tasks live in Parhelion's database.** Alternative: an external task service (see BLOCKERS).
+**Tasks live in Sunny OS's database.** Alternative: an external task service (see BLOCKERS).
 
 **System metrics from Prometheus exporters** (`node_exporter`, `nvidia_gpu_exporter`): stable,
 documented formats on any host. Alternative: the TrueNAS API, whose shape differs by release.
 
-**Warren** is read from one JSON document in Parhelion's own shape, because Warren's API is unknown.
+**Warren** is read from one JSON document in Sunny OS's own shape, because Warren's API is unknown.
 
 **Sunny Readiness formula** is new: the original lives in the private rebuild guide. Weights are
 sleep duration .30, quality .25, body battery .15, stress .10, resting HR .10, training load .10.
 
-**Garmin day keys.** Garmin files the night ending on day D under D; Parhelion files it under D-1,
+**Garmin day keys.** Garmin files the night ending on day D under D; Sunny OS files it under D-1,
 the logging day it began.
 
 **Project activity counts come from events core has seen,** so commits made outside agent sessions
@@ -127,4 +132,4 @@ only the sidebar, banner, dialog and kiosk bar blur.
 
 ## Deploy
 
-**One variable moves core between hosts:** `PARHELION_HERMES_HOST`.
+**One variable moves core between hosts:** `SUNNY_OS_HERMES_HOST`.

@@ -1,6 +1,6 @@
-import { type ApprovalItem, type ProjectDetail, type ProjectList, unwrap } from "@parhelion/api";
-import { ago, Button, Empty, money, Panel, Skeleton, Tag } from "@parhelion/ui";
-import { Markdown } from "@parhelion/ui/markdown";
+import { type ApprovalItem, type ProjectDetail, type ProjectList, unwrap } from "@sunny-os/api";
+import { ago, Button, Empty, money, Panel, Skeleton, Tag } from "@sunny-os/ui";
+import { Markdown } from "@sunny-os/ui/markdown";
 import { api, confirmLink, report, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { Link, navigate, useLocation } from "../lib/router";

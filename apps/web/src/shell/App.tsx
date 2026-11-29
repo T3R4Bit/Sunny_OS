@@ -1,4 +1,4 @@
-import { Boundary, Button, Skeleton } from "@parhelion/ui";
+import { Boundary, Button, Skeleton } from "@sunny-os/ui";
 import { type ComponentType, lazy, Suspense, useEffect, useState } from "react";
 import { socket, useApp } from "../lib/core";
 import { Link, useLocation } from "../lib/router";
@@ -107,7 +107,7 @@ function Shell({ path }: { path: string }) {
   }, []);
 
   useEffect(() => {
-    document.title = current ? `${current.title} · Parhelion` : "Parhelion";
+    document.title = current ? `${current.title} · Sunny OS` : "Sunny OS";
   }, [current]);
 
   const item = (entry: Entry) =>
@@ -127,7 +127,7 @@ function Shell({ path }: { path: string }) {
       <nav className="sidebar glass" aria-label="Pages">
         <div className="brand">
           <img src="/mark.svg" alt="" width="20" height="20" />
-          <span className="label">Parhelion</span>
+          <span className="label">Sunny OS</span>
         </div>
         {PRIMARY.map(item)}
         <div className="label nav-label">Sections</div>

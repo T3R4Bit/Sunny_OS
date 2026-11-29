@@ -1,5 +1,5 @@
-import { type ChatList, type ChatRow, unwrap } from "@parhelion/api";
-import { ago, Button, Dialog, Empty, Skeleton, VirtualList } from "@parhelion/ui";
+import { type ChatList, type ChatRow, unwrap } from "@sunny-os/api";
+import { ago, Button, Dialog, Empty, Skeleton, VirtualList } from "@sunny-os/ui";
 import { useEffect, useState } from "react";
 import { api, report, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";

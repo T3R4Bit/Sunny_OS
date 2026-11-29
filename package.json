@@ -1,13 +1,13 @@
 {
-  "name": "parhelion",
+  "name": "sunny-os",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "dev": "pnpm --filter @parhelion/web dev",
+    "dev": "pnpm --filter @sunny-os/web dev",
     "dev:core": "uv run core",
-    "build": "pnpm --filter @parhelion/web build",
-    "gen": "uv run core openapi packages/api/openapi.json && pnpm --filter @parhelion/api gen && pnpm --filter @parhelion/ui gen",
+    "build": "pnpm --filter @sunny-os/web build",
+    "gen": "uv run core openapi packages/api/openapi.json && pnpm --filter @sunny-os/api gen && pnpm --filter @sunny-os/ui gen",
     "lint": "biome check . && uv run ruff check . && uv run ruff format --check .",
     "format": "biome check --write . && uv run ruff check --fix . && uv run ruff format .",
     "typecheck": "pnpm -r typecheck && uv run mypy",

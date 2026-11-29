@@ -6,7 +6,7 @@ import logging
 import re
 
 _PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"phl_[A-Za-z0-9_\-]+"), "phl_[redacted]"),
+    (re.compile(r"sos_[A-Za-z0-9_\-]+"), "sos_[redacted]"),
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-]+"), r"\1[redacted]"),
     (
         re.compile(r"(?i)([?&](?:token|appid|key|secret|password)=)[^&\s\"']+"),

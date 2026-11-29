@@ -76,7 +76,7 @@ class DebriefService:
     # ── shared data ───────────────────────────────────────────────────────────
 
     async def events_between(self, start: datetime, end: datetime) -> list[CalendarEvent]:
-        """Calendar events plus the blocks approved inside Parhelion. Raises with no calendar."""
+        """Calendar events plus the blocks approved inside Sunny OS. Raises with no calendar."""
         local = [
             CalendarEvent(
                 id=r["id"], title=r["title"], start=r["start_ts"], end=r["end_ts"], source="local"
@@ -175,7 +175,7 @@ class DebriefService:
             payload = json.loads(row["payload"])
             self.db.run("DELETE FROM local_events WHERE id = ?", (card_id,))
             if status == "approved" and payload.get("start"):
-                # A block inside Parhelion only: nothing is written to any outside calendar.
+                # A block inside Sunny OS only: nothing is written to any outside calendar.
                 self.db.run(
                     "INSERT INTO local_events (id, title, start_ts, end_ts, source) "
                     "VALUES (?,?,?,?, 'suggestion')",

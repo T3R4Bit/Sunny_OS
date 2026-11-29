@@ -1,5 +1,5 @@
 /**
- * Every design value in Parhelion. Edit here, then run `pnpm gen` to rebuild the CSS variables.
+ * Every design value in Sunny OS. Edit here, then run `pnpm gen` to rebuild the CSS variables.
  * Dark glass: near-black graphite, layered translucency, hard edges, one iridescent seam.
  */
 

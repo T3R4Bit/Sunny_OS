@@ -27,7 +27,7 @@ class UnconfiguredWarren(WarrenAdapter):
     mode = "unconfigured"
 
     async def snapshot(self) -> WarrenData:
-        raise Unconfigured("Set PARHELION_WARREN_URL")
+        raise Unconfigured("Set SUNNY_OS_WARREN_URL")
 
 
 class HttpWarren(WarrenAdapter):

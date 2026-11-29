@@ -1,5 +1,5 @@
 /** The v0 widget registry. */
-import type { WidgetData, WidgetKey } from "@parhelion/api";
+import type { WidgetData, WidgetKey } from "@sunny-os/api";
 import {
   Button,
   clockTime,
@@ -16,8 +16,8 @@ import {
   type WidgetDefinition,
   type WidgetViewProps,
   weekday,
-} from "@parhelion/ui";
-import { Sparkline } from "@parhelion/ui/charts";
+} from "@sunny-os/ui";
+import { Sparkline } from "@sunny-os/ui/charts";
 import type { ComponentType } from "react";
 import { decideApproval, setSleep, toggleTask, useApp, useScope } from "../lib/core";
 import { useNow } from "../lib/hooks";

@@ -34,7 +34,7 @@ class UnconfiguredSystem(SystemAdapter):
     mode = "unconfigured"
 
     async def hosts(self) -> list[HostStat]:
-        raise Unconfigured("Set PARHELION_METRICS_TARGETS")
+        raise Unconfigured("Set SUNNY_OS_METRICS_TARGETS")
 
 
 class PrometheusSystem(SystemAdapter):

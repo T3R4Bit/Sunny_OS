@@ -146,4 +146,4 @@ class HermesAdapter(abc.ABC):
 
     @abc.abstractmethod
     async def oneshot(self, instructions: str, text: str, max_tokens: int = 800) -> str:
-        """A single completion with no tools. Every LLM call in Parhelion goes through here."""
+        """A single completion with no tools. Every LLM call in Sunny OS goes through here."""

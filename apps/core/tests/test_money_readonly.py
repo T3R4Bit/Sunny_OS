@@ -4,12 +4,12 @@ import ast
 import inspect
 from pathlib import Path
 
-import parhelion_core.money
-from parhelion_core.money.adapter import MoneyAdapter
-from parhelion_core.money.router import router
-from parhelion_core.money.warren import WarrenAdapter
+import sunny_os_core.money
+from sunny_os_core.money.adapter import MoneyAdapter
+from sunny_os_core.money.router import router
+from sunny_os_core.money.warren import WarrenAdapter
 
-PACKAGE = Path(parhelion_core.money.__file__).parent
+PACKAGE = Path(sunny_os_core.money.__file__).parent
 
 HTTP_WRITES = {"post", "put", "patch", "delete", "request", "send", "stream", "build_request"}
 FILE_WRITES = {
@@ -126,7 +126,7 @@ def test_routes_are_get_only():
 
 
 def test_app_exposes_no_money_writes(core):
-    from parhelion_core.app import create_app
+    from sunny_os_core.app import create_app
 
     paths = create_app(core=core).openapi()["paths"]
     money = {p: set(ops) for p, ops in paths.items() if "money" in p or "warren" in p}

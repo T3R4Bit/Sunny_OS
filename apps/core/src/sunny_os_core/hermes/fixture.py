@@ -38,7 +38,7 @@ from .fake_llm import respond
 ROOT = "/mnt/tank/projects/area/project"
 
 PROJECTS = {
-    "parhelion": ("default", 41, 12.84),
+    "sunny-os": ("default", 41, 12.84),
     "homelab": ("default", 23, 4.10),
     "fsae-cad": ("school", 18, 6.55),
     "acct-2100": ("school", 9, 1.20),
@@ -46,7 +46,7 @@ PROJECTS = {
 }
 
 PROJECT_SESSIONS = {
-    "parhelion": [("s-par-1", "Build observer renderer"), ("s-par-2", "Sleep scenario tests")],
+    "sunny-os": [("s-par-1", "Build observer renderer"), ("s-par-2", "Sleep scenario tests")],
     "homelab": [("s-home-1", "Add GPU metrics exporter"), ("s-home-2", "ZFS scrub report")],
     "fsae-cad": [("s-fsae-1", "Front upright load cases")],
     "acct-2100": [("s-acct-1", "Chapter 9 review sheet")],
@@ -86,7 +86,7 @@ class FixtureHermes(HermesAdapter):
         self._chats: dict[str, ChatRow] = {}
         self._approvals: dict[str, ApprovalItem] = {}
         self.log: list[dict] = json.loads(
-            resources.files("parhelion_core.fixtures").joinpath("events.fixture.json").read_text()
+            resources.files("sunny_os_core.fixtures").joinpath("events.fixture.json").read_text()
         )
         self._seed()
 
@@ -103,7 +103,7 @@ class FixtureHermes(HermesAdapter):
                 last_active=self._ago(hours=3 + index * 7),
                 message_count=3,
                 pinned=pinned,
-                source="parhelion",
+                source="sunny-os",
             )
         index = 0
         for project, sessions in PROJECT_SESSIONS.items():
@@ -254,7 +254,7 @@ class FixtureHermes(HermesAdapter):
             LiveSession(
                 id="s-par-2",
                 title="Sleep scenario tests",
-                project="parhelion",
+                project="sunny-os",
                 profile="default",
                 status="idle",
             )
@@ -372,7 +372,7 @@ class FixtureHermes(HermesAdapter):
                 profile=profile,
                 title=title or "New session",
                 last_active=iso(self.clock.now()),
-                source="parhelion",
+                source="sunny-os",
             )
             self._threads[chat_id] = []
             if cwd:

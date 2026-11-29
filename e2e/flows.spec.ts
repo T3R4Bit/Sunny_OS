@@ -67,7 +67,7 @@ test("chat streams a reply with a tool card", async ({ page }) => {
 test("@ attaches a server file", async ({ page }) => {
   await open(page, "/chats/c-3?profile=school");
   await page.getByRole("button", { name: "@", exact: true }).click();
-  await page.getByRole("button", { name: "parhelion/" }).click();
+  await page.getByRole("button", { name: "sunny-os/" }).click();
   await page.getByRole("button", { name: "README.md" }).click();
   await expect(page.getByTitle("Remove attachment")).toContainText("README.md");
 });

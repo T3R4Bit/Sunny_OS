@@ -1,6 +1,6 @@
-import { type Health as HealthData, type Schemas, unwrap } from "@parhelion/api";
-import { ago, duration, Empty, Meter, Panel, Skeleton, Stat, shortDate } from "@parhelion/ui";
-import { Bars, LineChart } from "@parhelion/ui/charts";
+import { type Health as HealthData, type Schemas, unwrap } from "@sunny-os/api";
+import { ago, duration, Empty, Meter, Panel, Skeleton, Stat, shortDate } from "@sunny-os/ui";
+import { Bars, LineChart } from "@sunny-os/ui/charts";
 import { api } from "../lib/core";
 import { useResource } from "../lib/hooks";
 
@@ -59,7 +59,7 @@ export default function Health() {
                 </div>
               ))}
               <span className="mono faint">
-                Weights come from PARHELION_READINESS_WEIGHTS and are normalised.
+                Weights come from SUNNY_OS_READINESS_WEIGHTS and are normalised.
               </span>
             </div>
           </Panel>

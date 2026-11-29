@@ -1,5 +1,5 @@
-import { unwrap } from "@parhelion/api";
-import { Button } from "@parhelion/ui";
+import { unwrap } from "@sunny-os/api";
+import { Button } from "@sunny-os/ui";
 import { useState } from "react";
 import { api, boot } from "../lib/core";
 import { isDesktop, saveDesktopCredentials } from "../lib/platform";
@@ -25,7 +25,7 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
           }
         }}
       >
-        <h1>Parhelion</h1>
+        <h1>Sunny OS</h1>
         {isDesktop && (
           <label className="stack">
             Core address

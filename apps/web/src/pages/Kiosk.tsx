@@ -1,5 +1,5 @@
 /** The Pi desk display: Dashboard and Observer only, touch first, plus the sleep toggle. */
-import { Button, clockTime } from "@parhelion/ui";
+import { Button, clockTime } from "@sunny-os/ui";
 import { lazy, Suspense, useEffect } from "react";
 import { setSleep, useApp } from "../lib/core";
 import { useNow } from "../lib/hooks";

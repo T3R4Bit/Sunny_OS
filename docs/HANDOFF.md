@@ -1,0 +1,92 @@
+# Handoff
+
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-11-28.
+
+## Where things stand
+
+- v0 is built and runs on fixtures. Nothing has been connected to a real service.
+- The project was called Parhelion until 2026-11-28 and is now Sunny OS. Sunny is still the
+  assistant; Sunny OS is the app.
+- Next job: connect the real Hermes (steps below). It was postponed on 2026-11-27 because Hermes
+  was out of usage.
+
+## Set up a new device
+
+Install Git, Node 26, pnpm 12 and [uv](https://docs.astral.sh/uv/). uv fetches Python 3.12.
+
+```sh
+git clone https://github.com/T3R4Bit/sunny-os.git
+cd sunny-os
+pnpm install
+uv sync
+pnpm build
+```
+
+Run it on sample data, then open <http://localhost:8787>:
+
+```powershell
+$env:SUNNY_OS_FIXTURES='1'; uv run core
+```
+
+```sh
+SUNNY_OS_FIXTURES=1 uv run core
+```
+
+Extra tools, only if you need them:
+
+| For | Install |
+| --- | --- |
+| Desktop app (Windows) | Rust (rustup) and the Visual Studio 2022 C++ Build Tools |
+| Containers | Docker |
+| `pnpm e2e` | Edge on Windows; elsewhere `pnpm exec playwright install chromium` and set `CI=1` |
+
+## What does not travel through Git
+
+| Item | On a new device |
+| --- | --- |
+| `.env` and `deploy/.env` | Create from the `.env.example` files. Keep values in a password manager |
+| `data/` (database, device tokens, layout, history) | Starts empty. Pair again with `uv run core pair` |
+| The desktop app's stored token | Sign in again |
+| `node_modules`, `.venv`, build output and the installer | Rebuild |
+| `.claude/` and agent chat history | Not copied. This file and the other docs carry the context |
+
+## Connect Hermes (next)
+
+1. In TrueNAS, check that the Hermes app is running, and note its web port and version. The adapter
+   was written for `v0.23.4`.
+2. Check that this answers with JSON:
+   `http://caliop-truenas.wahoo-sidewinder.ts.net:30433/api/status`
+3. Make a token of 32 characters or more:
+   `uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`
+4. Add it to the Hermes app as `HERMES_DASHBOARD_SESSION_TOKEN` and restart the app.
+5. Copy `.env.example` to `.env`. Set `SUNNY_OS_FIXTURES=0`, `HERMES_URL` and the same token.
+6. Run `uv run core hermes-check`. It calls only read endpoints and no model. Its output can include
+   chat titles and project names.
+
+Last result, 2026-11-27: the TrueNAS hostname resolved from the PC, but port 30433 did not accept a
+connection. The cause is unknown. The tailnet name is `caliop-truenas`; the spec calls the machine
+`CaliOP-HOMELAB`, and an earlier version of the deploy files used that as a hostname by mistake.
+
+## After Hermes
+
+Everything else needed for real data is in [BLOCKERS.md](BLOCKERS.md). Set up weather early,
+because missed days of air pressure cannot be backfilled.
+
+## Log
+
+| Date | What happened |
+| --- | --- |
+| 2026-11-27 | Initialized the repo from [SPEC.md](SPEC.md) and built v0 (milestones M0 to M10, in grouped commits) |
+| 2026-11-27 | Verified on fixtures: tests, lint, typecheck, browser tests, Docker, desktop smoke, budgets. See [PROGRESS.md](PROGRESS.md) |
+| 2026-11-27 | Hermes connection attempted and postponed |
+| 2026-11-28 | Renamed to Sunny OS, re-verified, published to GitHub |
+
+Why things are built as they are: [DECISIONS.md](DECISIONS.md). Hermes API details:
+[hermes-contract.md](hermes-contract.md). Rules for working in the repo: [AGENTS.md](../AGENTS.md).
+
+## Notes for coding agents
+
+- Read [AGENTS.md](../AGENTS.md) first and keep this file current when you finish a piece of work.
+- The first build was done on Windows 11 with the repo in `Documents\Parhelion`.
+- Not yet tried anywhere: a Raspberry Pi, the iPhone automations, a real lock or suspend cycle, tray
+  clicks and running the installer.

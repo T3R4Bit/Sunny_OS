@@ -1,6 +1,6 @@
-# Parhelion initialize this repo and build v0
+# Sunny OS initialize this repo and build v0
 
-You are initializing and building the first working version of Parhelion. It is my personal command center for Sunny, my assistant, which runs on Hermes Agent (Nous Research) on my homelab. This repo is empty except for this prompt.
+You are initializing and building the first working version of Sunny OS. It is my personal command center for Sunny, my assistant, which runs on Hermes Agent (Nous Research) on my homelab. This repo is empty except for this prompt.
 
 Do not stop at scaffolding or a plan. Build v0 end to end, run it, test it, fix what fails, and commit it. When you need something only I can give (credentials, a choice between options), write it in `docsBLOCKERS.md` and keep building everything else.
 
@@ -16,7 +16,7 @@ Do not stop at scaffolding or a plan. Build v0 end to end, run it, test it, fix 
   - `docsBLOCKERS.md` what you need from me, each with the exact value or decision required.
 - Commit after each milestone with a clear message. Never commit secrets; ship `.env.example` files.
 - Do not invent Hermes API shapes. Read the Hermes source at a pinned tag (github.comNousResearchhermes-agent, v0.23.4 or the newest stable). Record every endpoint, WebSocket message and RPC you depend on in `docshermes-contract.md`, with file paths and line numbers.
-- Every external source sits behind an adapter interface with a fixture implementation. With `PARHELION_FIXTURES=1` the whole app must run and demo with zero real credentials.
+- Every external source sits behind an adapter interface with a fixture implementation. With `SUNNY_OS_FIXTURES=1` the whole app must run and demo with zero real credentials.
 
 ## 1. Context
 
@@ -190,7 +190,7 @@ States AWAKE, SLEEPING, CANT_SLEEP, plus a transitional WAKING that lasts until 
   - Night jobs run (section 5) and a sleep report is compiled for the morning debrief.
 - CANT_SLEEP awake behavior with a forced dim UI; it pre-runs the cheap night jobs.
 
-The old system changed state only by toggle or voice. Parhelion adds automatic detection by signal fusion. Manual input always wins.
+The old system changed state only by toggle or voice. Sunny OS adds automatic detection by signal fusion. Manual input always wins.
 
  Signal  Source  Role 
 ---------

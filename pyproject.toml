@@ -1,8 +1,8 @@
 [project]
-name = "parhelion"
+name = "sunny-os"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["parhelion-core"]
+dependencies = ["sunny-os-core"]
 
 [tool.uv]
 package = false
@@ -11,7 +11,7 @@ package = false
 members = ["apps/core"]
 
 [tool.uv.sources]
-parhelion-core = { workspace = true }
+sunny-os-core = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.25", "ruff>=0.9", "mypy>=1.14"]

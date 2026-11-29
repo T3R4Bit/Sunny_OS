@@ -1,9 +1,11 @@
-# Parhelion
+# Sunny OS
 
 A personal command center for Sunny, an assistant that runs on Hermes Agent. One user, a homelab,
 nothing exposed publicly.
 
 ![Dashboard on fixture data](docs/screenshots/dashboard.png)
+
+Setting up another device or picking the work back up: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Try it with no credentials
 
@@ -19,11 +21,11 @@ Or from source (Node 26, pnpm 12, uv; uv fetches Python 3.12):
 pnpm install
 uv sync
 pnpm build
-PARHELION_FIXTURES=1 uv run core
+SUNNY_OS_FIXTURES=1 uv run core
 ```
 
 ```powershell
-$env:PARHELION_FIXTURES='1'; uv run core
+$env:SUNNY_OS_FIXTURES='1'; uv run core
 ```
 
 Open <http://localhost:8787>. Fixture mode signs you in by itself and says "fixture data" in the
@@ -49,7 +51,7 @@ Health, Chats and Settings. `Ctrl K` reaches every page and action.
 6. iPhone: [docs/ios-shortcuts.md](docs/ios-shortcuts.md).
 7. Pi: `bash deploy/pi-kiosk.sh https://<core-host>/kiosk`
 
-To run on `sunshine-m700` instead of TrueNAS, change `PARHELION_HERMES_HOST`.
+To run on `sunshine-m700` instead of TrueNAS, change `SUNNY_OS_HERMES_HOST`.
 
 ## Desktop app (Windows)
 

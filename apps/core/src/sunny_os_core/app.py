@@ -40,7 +40,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
             await app.state.core.stop()
 
     app = FastAPI(
-        title="Parhelion core",
+        title="Sunny OS core",
         version=__version__,
         lifespan=lifespan,
         docs_url=None,

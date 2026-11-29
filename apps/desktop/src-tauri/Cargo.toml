@@ -1,11 +1,11 @@
 [package]
-name = "parhelion-desktop"
+name = "sunny-os-desktop"
 version = "0.1.0"
 edition = "2021"
 publish = false
 
 [lib]
-name = "parhelion_desktop_lib"
+name = "sunny_os_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

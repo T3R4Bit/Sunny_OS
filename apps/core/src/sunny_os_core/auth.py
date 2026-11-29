@@ -20,7 +20,7 @@ PRESETS: dict[str, tuple[str, ...]] = {
     "kiosk": ("read", "kiosk"),
 }
 
-TOKEN_PREFIX = "phl_"  # noqa: S105 - a prefix, not a secret
+TOKEN_PREFIX = "sos_"  # noqa: S105 - a prefix, not a secret
 
 
 @dataclass(frozen=True)

@@ -65,7 +65,7 @@ class Core:
         self.settings = settings
         self.clock = clock or Clock(settings.tz)
         fixtures = settings.fixtures
-        name = "fixtures.sqlite3" if fixtures else "parhelion.sqlite3"
+        name = "fixtures.sqlite3" if fixtures else "sunny-os.sqlite3"
         self.db = db or Database(settings.data_dir / name)
         self.bus = EventBus()
         self.auth = AuthStore(self.db, self.clock)
@@ -380,12 +380,12 @@ class Core:
     def adapter_statuses(self) -> list[AdapterStatus]:
         pairs = [
             ("Hermes", self.hermes.mode, "HERMES_URL"),
-            ("Calendar", self.calendar.mode, "PARHELION_ICS_URLS"),
+            ("Calendar", self.calendar.mode, "SUNNY_OS_ICS_URLS"),
             ("Weather", self.weather.mode, "OPENWEATHER_API_KEY"),
             ("Garmin", self.health.adapter.mode, "GARMIN_EMAIL"),
-            ("Money", self.money.adapter.mode, "PARHELION_MONEY_CSV_DIR"),
-            ("Warren", self.money.warren.mode, "PARHELION_WARREN_URL"),
-            ("System metrics", self.system.mode, "PARHELION_METRICS_TARGETS"),
+            ("Money", self.money.adapter.mode, "SUNNY_OS_MONEY_CSV_DIR"),
+            ("Warren", self.money.warren.mode, "SUNNY_OS_WARREN_URL"),
+            ("System metrics", self.system.mode, "SUNNY_OS_METRICS_TARGETS"),
         ]
         return [
             AdapterStatus(

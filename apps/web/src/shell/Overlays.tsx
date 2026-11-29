@@ -1,5 +1,5 @@
 /** Things that sit above every page: the sleep banner, notices, link confirmation, dim veil. */
-import { Button, Dialog } from "@parhelion/ui";
+import { Button, Dialog } from "@sunny-os/ui";
 import { useEffect } from "react";
 import { resolvePending, store, useApp } from "../lib/core";
 import { useNow } from "../lib/hooks";
@@ -72,7 +72,7 @@ function LinkConfirm() {
   const close = () => store.set({ confirmUrl: null });
   return (
     <Dialog title="Open external link" onClose={close}>
-      <p>This address came from content Parhelion does not control.</p>
+      <p>This address came from content Sunny OS does not control.</p>
       <code className="mono token">{url}</code>
       <div className="row">
         <Button

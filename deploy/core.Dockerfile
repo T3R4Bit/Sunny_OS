@@ -7,7 +7,7 @@ COPY apps/web/package.json apps/web/
 COPY apps/desktop/package.json apps/desktop/
 COPY packages/api/package.json packages/api/
 COPY packages/ui/package.json packages/ui/
-RUN pnpm install --frozen-lockfile --filter "@parhelion/web..."
+RUN pnpm install --frozen-lockfile --filter "@sunny-os/web..."
 COPY apps/web apps/web
 COPY packages packages
 RUN pnpm build
@@ -20,19 +20,19 @@ COPY apps/core apps/core
 RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.12-slim-bookworm
-RUN useradd --system --uid 10001 parhelion \
-  && install -d -o parhelion -g parhelion /data /vault
+RUN useradd --system --uid 10001 sunny-os \
+  && install -d -o sunny-os -g sunny-os /data /vault
 WORKDIR /app
 COPY --from=python /app/.venv /app/.venv
 COPY --from=web /src/apps/web/dist /app/web
 ENV PATH="/app/.venv/bin:$PATH" \
-  PARHELION_HOST=0.0.0.0 \
-  PARHELION_PORT=8787 \
-  PARHELION_WEB_DIST=/app/web \
-  PARHELION_DATA_DIR=/data \
-  PARHELION_VAULT_DIR=/vault \
+  SUNNY_OS_HOST=0.0.0.0 \
+  SUNNY_OS_PORT=8787 \
+  SUNNY_OS_WEB_DIST=/app/web \
+  SUNNY_OS_DATA_DIR=/data \
+  SUNNY_OS_VAULT_DIR=/vault \
   PYTHONUNBUFFERED=1
-USER parhelion
+USER sunny-os
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8787/api/health', timeout=4)"]

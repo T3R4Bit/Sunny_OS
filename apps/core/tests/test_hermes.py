@@ -5,13 +5,13 @@ import json
 
 import httpx
 import websockets
-from parhelion_core.clock import Clock
-from parhelion_core.hermes.events import SessionMeta, normalize
-from parhelion_core.hermes.real import RealHermes
+from sunny_os_core.clock import Clock
+from sunny_os_core.hermes.events import SessionMeta, normalize
+from sunny_os_core.hermes.real import RealHermes
 
 
 def test_normalize_tool_events():
-    meta = SessionMeta("live", "stored", project_id="p1", project="parhelion")
+    meta = SessionMeta("live", "stored", project_id="p1", project="sunny-os")
     started, delta = normalize(
         meta, "tool.start", {"tool_id": "t", "name": "terminal", "context": "git commit"}, "now"
     )
@@ -112,14 +112,14 @@ async def test_gateway_handshake_rpc_and_approval():
 
 
 async def test_unconfigured_hermes_degrades_without_crashing(tmp_path):
-    from parhelion_core.config import Settings
-    from parhelion_core.container import Core
+    from sunny_os_core.config import Settings
+    from sunny_os_core.container import Core
 
     settings = Settings(
         _env_file=None,
-        PARHELION_FIXTURES=False,
-        PARHELION_DATA_DIR=tmp_path,
-        PARHELION_VAULT_DIR=tmp_path / "v",
+        SUNNY_OS_FIXTURES=False,
+        SUNNY_OS_DATA_DIR=tmp_path,
+        SUNNY_OS_VAULT_DIR=tmp_path / "v",
     )
     core = Core(settings)
     state = await core.widgets.refresh("agent")

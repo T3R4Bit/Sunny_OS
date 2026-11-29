@@ -3,7 +3,7 @@
 Pinned: [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) tag `v0.23.4`,
 commit `8fc0374447313e276f6b9a2764bfc750190c966a` (2026-11-23). Paths and line numbers below are at
 that commit. The tag is also recorded in code as `HERMES_TAG` in
-`apps/core/src/parhelion_core/hermes/base.py`.
+`apps/core/src/sunny_os_core/hermes/base.py`.
 
 Everything here was read from source. **None of it has been exercised against a running Hermes**;
 see the last section.
@@ -68,7 +68,7 @@ Session statuses: `idle`, `starting`, `waiting`, `working`, `streaming`, `resumi
 | `approval` | `session_id, request_id, command, description, choices[], tool_name, kind?, path?, host?, risk?` | `{"choice": "once"\|"session"\|"always"\|"deny"}` | params `contracts/server_requests.py:184`, result `:226`, registration `:234`, choices `:166` |
 
 Other kinds (`clarify`, `sudo`, `secret`, vault prompts, desktop bridges) are answered with a
-JSON-RPC `-32601` error: Parhelion v0 has no card for them.
+JSON-RPC `-32601` error: Sunny OS v0 has no card for them.
 
 ## Events used
 

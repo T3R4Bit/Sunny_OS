@@ -15,7 +15,7 @@ from .db import Database
 
 
 def _auth(settings: Settings) -> AuthStore:
-    name = "fixtures.sqlite3" if settings.fixtures else "parhelion.sqlite3"
+    name = "fixtures.sqlite3" if settings.fixtures else "sunny-os.sqlite3"
     return AuthStore(Database(settings.data_dir / name), Clock(settings.tz))
 
 

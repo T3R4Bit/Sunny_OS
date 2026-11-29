@@ -38,10 +38,10 @@ class UnconfiguredMoney(MoneyAdapter):
     source = "none"
 
     async def accounts(self) -> list[Account]:
-        raise Unconfigured("Set PARHELION_MONEY_CSV_DIR")
+        raise Unconfigured("Set SUNNY_OS_MONEY_CSV_DIR")
 
     async def transactions(self, since: date) -> list[Transaction]:
-        raise Unconfigured("Set PARHELION_MONEY_CSV_DIR")
+        raise Unconfigured("Set SUNNY_OS_MONEY_CSV_DIR")
 
     async def holdings(self) -> list[Holding]:
-        raise Unconfigured("Set PARHELION_MONEY_CSV_DIR")
+        raise Unconfigured("Set SUNNY_OS_MONEY_CSV_DIR")

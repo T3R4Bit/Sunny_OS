@@ -12,7 +12,7 @@ import { chromium, expect } from "@playwright/test";
 const [url, token] = process.argv.slice(2);
 if (!url || !token) throw new Error("usage: desktop-smoke.mjs <core url> <token>");
 const exe = fileURLToPath(
-  new URL("../apps/desktop/src-tauri/target/release/parhelion-desktop.exe", import.meta.url),
+  new URL("../apps/desktop/src-tauri/target/release/sunny-os-desktop.exe", import.meta.url),
 );
 const port = 9333;
 const app = spawn(exe, [], {

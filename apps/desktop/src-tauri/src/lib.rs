@@ -13,10 +13,10 @@ use tauri::{AppHandle, Manager, WindowEvent};
 
 struct Started(Instant);
 
-/// Cold-start measurement: with `PARHELION_MEASURE=<file>`, write the time to first paint and quit.
+/// Cold-start measurement: with `SUNNY_OS_MEASURE=<file>`, write the time to first paint and quit.
 #[tauri::command]
 fn app_ready(app: AppHandle, started: tauri::State<'_, Started>) {
-    if let Ok(path) = std::env::var("PARHELION_MEASURE") {
+    if let Ok(path) = std::env::var("SUNNY_OS_MEASURE") {
         let _ = std::fs::write(path, started.0.elapsed().as_millis().to_string());
         app.exit(0);
     }
@@ -31,14 +31,14 @@ fn show_main(app: &AppHandle) {
 }
 
 fn tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open Parhelion", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Sunny OS", true, None::<&str>)?;
     let bed = MenuItem::with_id(app, "sleeping", "Going to bed", true, None::<&str>)?;
     let awake = MenuItem::with_id(app, "awake", "I'm awake", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let line = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&open, &bed, &awake, &line, &quit])?;
     let mut builder = TrayIconBuilder::new()
-        .tooltip("Parhelion")
+        .tooltip("Sunny OS")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -104,5 +104,5 @@ pub fn run() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("Parhelion failed to start");
+        .expect("Sunny OS failed to start");
 }

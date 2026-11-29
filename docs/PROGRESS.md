@@ -4,7 +4,7 @@ v0 is built and runs on fixtures. Nothing has been connected to a real service y
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| M0 | Repo, tooling, CI, pre-commit, docs | Done. CI has never run (no remote) |
+| M0 | Repo, tooling, CI, pre-commit, docs | Done |
 | M1 | Core, auth and scopes, event bus, API client, fixtures | Done |
 | M2 | Tokens, glass kit, sidebar, routes, command palette | Done |
 | M3 | Widget registry, grid and edit mode, 12 widgets, Deep Stats | Done |
@@ -30,6 +30,10 @@ v0 is built and runs on fixtures. Nothing has been connected to a real service y
 | Real mode with no credentials | Starts; each missing source reads "Not configured" or unavailable; fixture sign-in is refused |
 | `pnpm audit`, `pip-audit` | No known vulnerabilities |
 
+After the rename on 2026-11-28, lint, typecheck, all Python, TypeScript and Rust tests, Clippy, the
+32 Playwright tests, the installer build and the desktop smoke test passed again. The Docker image
+was not rebuilt (Docker Desktop would not start), and cold start was not measured again.
+
 ## Budgets
 
 | Budget | Target | Measured | How |
@@ -41,7 +45,7 @@ v0 is built and runs on fixtures. Nothing has been connected to a real service y
 | Observer, desktop (WebGL) | 60 fps | 60 fps | e2e, headless Edge |
 | Observer, Pi (Canvas2D) | 30 fps | 30 fps with the CPU throttled 4x; JS heap 5 MB | e2e on this PC, **not a Pi** |
 | Blur layers on screen | at most 4 | holds on every page | e2e |
-| Desktop cold start | under 1 s | 870 ms median, 820 to 960 | `PARHELION_MEASURE`, app start to first frame, 9 launches, warm OS cache. An earlier set read 915 ms median with a 1070 ms worst |
+| Desktop cold start | under 1 s | 870 ms median, 820 to 960 | `SUNNY_OS_MEASURE`, app start to first frame, 9 launches, warm OS cache. An earlier set read 915 ms median with a 1070 ms worst |
 
 Latest browser figures are in `docs/budgets.json`. CI uses looser frame-rate and paint limits
 because its runners render in software. Cold start is not checked in CI.

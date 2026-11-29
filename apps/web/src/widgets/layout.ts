@@ -1,4 +1,4 @@
-import type { GridItem } from "@parhelion/ui";
+import type { GridItem } from "@sunny-os/ui";
 
 const item = (id: string, size: "S" | "M" | "L"): GridItem => ({ id, size, hidden: false });
 

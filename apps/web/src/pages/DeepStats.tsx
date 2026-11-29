@@ -1,6 +1,6 @@
-import { type Series, type Stats, type StatsSection, unwrap } from "@parhelion/api";
-import { compact, Empty, money, Panel, Skeleton, shortDate, weekday } from "@parhelion/ui";
-import { Bars, type ChartTone, LineChart } from "@parhelion/ui/charts";
+import { type Series, type Stats, type StatsSection, unwrap } from "@sunny-os/api";
+import { compact, Empty, money, Panel, Skeleton, shortDate, weekday } from "@sunny-os/ui";
+import { Bars, type ChartTone, LineChart } from "@sunny-os/ui/charts";
 import { api } from "../lib/core";
 import { useResource } from "../lib/hooks";
 

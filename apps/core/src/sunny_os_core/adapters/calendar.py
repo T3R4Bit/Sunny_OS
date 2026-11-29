@@ -25,7 +25,7 @@ class UnconfiguredCalendar(CalendarAdapter):
     mode = "unconfigured"
 
     async def events(self, start: datetime, end: datetime) -> list[CalendarEvent]:
-        raise Unconfigured("Set PARHELION_ICS_URLS")
+        raise Unconfigured("Set SUNNY_OS_ICS_URLS")
 
 
 class IcsCalendar(CalendarAdapter):

@@ -1,6 +1,6 @@
-import type { AgentEvent } from "@parhelion/api";
+import type { AgentEvent } from "@sunny-os/api";
 import { describe, expect, it } from "vitest";
-import log from "../../../core/src/parhelion_core/fixtures/events.fixture.json";
+import log from "../../../core/src/sunny_os_core/fixtures/events.fixture.json";
 import { LIMITS, ObserverModel, pulseWeight } from "./model";
 
 let n = 0;

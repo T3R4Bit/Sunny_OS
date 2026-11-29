@@ -4,13 +4,13 @@ from datetime import date
 
 import httpx
 import pytest
-from parhelion_core.adapters import SourceError
-from parhelion_core.adapters.calendar import IcsCalendar
-from parhelion_core.adapters.system import PrometheusSystem
-from parhelion_core.adapters.weather import OpenWeather
-from parhelion_core.health.adapter import parse_garmin
-from parhelion_core.money.csv_import import CsvMoney
-from parhelion_core.money.warren import HttpWarren
+from sunny_os_core.adapters import SourceError
+from sunny_os_core.adapters.calendar import IcsCalendar
+from sunny_os_core.adapters.system import PrometheusSystem
+from sunny_os_core.adapters.weather import OpenWeather
+from sunny_os_core.health.adapter import parse_garmin
+from sunny_os_core.money.csv_import import CsvMoney
+from sunny_os_core.money.warren import HttpWarren
 
 from .conftest import at
 

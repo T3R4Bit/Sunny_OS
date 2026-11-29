@@ -35,7 +35,7 @@ class UnconfiguredWeather(WeatherAdapter):
     mode = "unconfigured"
 
     async def current(self) -> Weather:
-        raise Unconfigured("Set OPENWEATHER_API_KEY, PARHELION_LAT and PARHELION_LON")
+        raise Unconfigured("Set OPENWEATHER_API_KEY, SUNNY_OS_LAT and SUNNY_OS_LON")
 
 
 class OpenWeather(WeatherAdapter):

@@ -2,8 +2,8 @@
  * Observer state and geometry. Pure: events go in, a list of shapes comes out, and a renderer only
  * draws them, so both renderers show the same picture.
  */
-import type { AgentEvent, ObserverNode } from "@parhelion/api";
-import { color } from "@parhelion/ui/tokens";
+import type { AgentEvent, ObserverNode } from "@sunny-os/api";
+import { color } from "@sunny-os/ui/tokens";
 
 export type Shape =
   | {

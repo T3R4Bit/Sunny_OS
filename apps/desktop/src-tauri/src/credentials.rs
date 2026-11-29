@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
 
-const SERVICE: &str = "dev.parhelion.desktop";
+const SERVICE: &str = "dev.sunnyos.desktop";
 const ACCOUNT: &str = "core";
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -67,8 +67,8 @@ pub fn credentials_status() -> Status {
 #[tauri::command]
 pub fn save_credentials(url: String, token: String) -> Result<(), String> {
     let token = token.trim().to_string();
-    if !token.starts_with("phl_") {
-        return Err("that is not a Parhelion device token".into());
+    if !token.starts_with("sos_") {
+        return Err("that is not a Sunny OS device token".into());
     }
     let value = serde_json::to_string(&Credentials {
         url: normalise(&url)?,

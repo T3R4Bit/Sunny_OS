@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 
 const port = 8788;
 // Point the suite at an already running core, for example the Docker container.
-const external = process.env.PARHELION_E2E_URL;
+const external = process.env.SUNNY_OS_E2E_URL;
 const data = "test-results-data";
 // Each run starts from a freshly seeded fixture database.
 if (!process.env.TEST_WORKER_INDEX) rmSync(data, { recursive: true, force: true });
@@ -28,11 +28,11 @@ export default defineConfig({
         url: `http://localhost:${port}/api/health`,
         reuseExistingServer: false,
         env: {
-          PARHELION_FIXTURES: "1",
-          PARHELION_HOST: "127.0.0.1",
-          PARHELION_PORT: String(port),
-          PARHELION_DATA_DIR: data,
-          PARHELION_VAULT_DIR: `${data}/vault`,
+          SUNNY_OS_FIXTURES: "1",
+          SUNNY_OS_HOST: "127.0.0.1",
+          SUNNY_OS_PORT: String(port),
+          SUNNY_OS_DATA_DIR: data,
+          SUNNY_OS_VAULT_DIR: `${data}/vault`,
         },
       },
 });

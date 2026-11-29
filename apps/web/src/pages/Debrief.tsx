@@ -5,7 +5,7 @@ import {
   type DebriefLine,
   type Dump,
   unwrap,
-} from "@parhelion/api";
+} from "@sunny-os/api";
 import {
   Button,
   Empty,
@@ -16,8 +16,8 @@ import {
   shortDate,
   Tag,
   weekday,
-} from "@parhelion/ui";
-import { Markdown } from "@parhelion/ui/markdown";
+} from "@sunny-os/ui";
+import { Markdown } from "@sunny-os/ui/markdown";
 import { useState } from "react";
 import { api, confirmLink, report, toggleTask, useApp } from "../lib/core";
 import { useResource } from "../lib/hooks";

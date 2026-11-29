@@ -3,22 +3,22 @@
 What is needed from you to move each part from fixtures to real data. Put values in `.env` (local)
 or `deploy/.env` (Docker host). Nothing here is committed.
 
-Set `PARHELION_FIXTURES=0` to use real sources. Any source left empty shows "Not configured" and
+Set `SUNNY_OS_FIXTURES=0` to use real sources. Any source left empty shows "Not configured" and
 the rest of the app keeps working.
 
 ## Needed for real data
 
 | # | Adapter | Exactly what to provide |
 | --- | --- | --- |
-| 1 | Hermes | `HERMES_DASHBOARD_SESSION_TOKEN`: one random value of 32 characters or more (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), set **both** on the Hermes TrueNAS app and in Parhelion's env. `PARHELION_HERMES_HOST` (or `HERMES_URL`) for port 30433. Hermes on `v0.23.4`. Then run `uv run core hermes-check` and send me its output. |
-| 2 | Calendar | `PARHELION_ICS_URLS`: the secret iCal address of each calendar, comma separated. |
-| 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `PARHELION_LAT`, `PARHELION_LON`. Do this early: a missed day of pressure cannot be backfilled. |
-| 4 | Garmin | `GARMIN_EMAIL`, `GARMIN_PASSWORD`, `PARHELION_GARMIN_TOKENSTORE` (a writable folder). If the account uses two-factor sign-in, the first login has to be done by hand once to fill the token store. The 365-day backfill runs once on the first sync. |
-| 5 | Money | **Choose a source** (below). Until then: `PARHELION_MONEY_CSV_DIR` with `accounts.csv` (name, kind, balance, as_of), `transactions*.csv` (date, account, merchant, category, amount; negative is money out) and optionally `holdings.csv` (symbol, name, quantity, value, cost_basis). |
-| 6 | Warren | How Warren exposes its figures. Either give its API so I can write the adapter, or serve the JSON below and set `PARHELION_WARREN_URL` (and `PARHELION_WARREN_TOKEN` if it needs a bearer token). |
-| 7 | System metrics | `PARHELION_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server. |
-| 8 | Research | `PARHELION_RESEARCH_ALLOWLIST`: the hosts night research may fetch. Empty means nothing is fetched. |
-| 9 | Vault | `PARHELION_VAULT_PATH`: the Obsidian folder on the Docker host, writable by uid 10001. |
+| 1 | Hermes | `HERMES_DASHBOARD_SESSION_TOKEN`: one random value of 32 characters or more (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), set **both** on the Hermes TrueNAS app and in Sunny OS's env. `SUNNY_OS_HERMES_HOST` (or `HERMES_URL`) for port 30433. Hermes on `v0.23.4`. Then run `uv run core hermes-check` and send me its output. |
+| 2 | Calendar | `SUNNY_OS_ICS_URLS`: the secret iCal address of each calendar, comma separated. |
+| 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT`, `SUNNY_OS_LON`. Do this early: a missed day of pressure cannot be backfilled. |
+| 4 | Garmin | `GARMIN_EMAIL`, `GARMIN_PASSWORD`, `SUNNY_OS_GARMIN_TOKENSTORE` (a writable folder). If the account uses two-factor sign-in, the first login has to be done by hand once to fill the token store. The 365-day backfill runs once on the first sync. |
+| 5 | Money | **Choose a source** (below). Until then: `SUNNY_OS_MONEY_CSV_DIR` with `accounts.csv` (name, kind, balance, as_of), `transactions*.csv` (date, account, merchant, category, amount; negative is money out) and optionally `holdings.csv` (symbol, name, quantity, value, cost_basis). |
+| 6 | Warren | How Warren exposes its figures. Either give its API so I can write the adapter, or serve the JSON below and set `SUNNY_OS_WARREN_URL` (and `SUNNY_OS_WARREN_TOKEN` if it needs a bearer token). |
+| 7 | System metrics | `SUNNY_OS_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server. |
+| 8 | Research | `SUNNY_OS_RESEARCH_ALLOWLIST`: the hosts night research may fetch. Empty means nothing is fetched. |
+| 9 | Vault | `SUNNY_OS_VAULT_PATH`: the Obsidian folder on the Docker host, writable by uid 10001. |
 
 Warren JSON (one `GET`):
 
@@ -37,7 +37,7 @@ Warren JSON (one `GET`):
 
 ## Decisions for you
 
-**Money source.** All are read-only for Parhelion.
+**Money source.** All are read-only for Sunny OS.
 
 | Option | What it is | Trade-off |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Warren JSON (one `GET`):
 | SimpleFIN Bridge | Paid aggregator with a plain read-only HTTP feed | No server to run and read-only by design. A third party holds the bank connection, and there are no categories. |
 | Stay on CSV | Manual exports | Nothing leaves your machines. Manual work. |
 
-**Timezone.** Default is `America/New_York`, taken from this PC. Confirm `PARHELION_TIMEZONE`.
+**Timezone.** Default is `America/New_York`, taken from this PC. Confirm `SUNNY_OS_TIMEZONE`.
 
 **Pi model.** Which Raspberry Pi is `sunny-companion` (`cat /proc/device-tree/model`)? The kiosk is
 built for a Pi 3B (about 905 MB usable) and the script switches to low-memory flags under 1.5 GB.
@@ -69,4 +69,3 @@ Readiness formula should match the original.
 
 - iPhone: build the four automations in `docs/ios-shortcuts.md` and keep Tailscale connected.
 - Pi: run `deploy/pi-kiosk.sh` and sign in once with a kiosk token.
-- GitHub: there is no remote yet, so CI has never run. Create a repository and push.

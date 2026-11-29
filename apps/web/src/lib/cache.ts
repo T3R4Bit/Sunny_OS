@@ -1,6 +1,6 @@
 /** Last known values in IndexedDB, so the dashboard paints before the network answers. */
 
-const DB = "parhelion";
+const DB = "sunny-os";
 const STORE = "cache";
 
 let opened: Promise<IDBDatabase> | null = null;

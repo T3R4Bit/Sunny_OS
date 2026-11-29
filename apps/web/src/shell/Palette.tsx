@@ -1,6 +1,6 @@
 /** Ctrl K: every page and every action. */
-import { unwrap } from "@parhelion/api";
-import { Dialog } from "@parhelion/ui";
+import { unwrap } from "@sunny-os/api";
+import { Dialog } from "@sunny-os/ui";
 import { useEffect, useMemo, useState } from "react";
 import { api, report, resolvePending, setSleep, store, useApp } from "../lib/core";
 import { navigate } from "../lib/router";

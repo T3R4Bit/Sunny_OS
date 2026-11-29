@@ -8,7 +8,7 @@ const PAGES: [string, string, string][] = [
   ["debrief-morning", "/debrief?mode=morning", "Debrief"],
   ["debrief-night", "/debrief?mode=night", "Debrief"],
   ["observer", "/observer", "Observer"],
-  ["projects", "/projects/default/parhelion", "Projects"],
+  ["projects", "/projects/default/sunny-os", "Projects"],
   ["money", "/money", "Money"],
   ["health", "/health", "Health"],
   ["chats", "/chats/c-1?profile=default", "Chats"],

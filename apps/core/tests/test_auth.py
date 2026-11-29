@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
-from parhelion_core.app import create_app
-from parhelion_core.logging_setup import redact
-from parhelion_core.security import RateLimiter, client_ip
+from sunny_os_core.app import create_app
+from sunny_os_core.logging_setup import redact
+from sunny_os_core.security import RateLimiter, client_ip
 
 
 def test_non_tailnet_sources_are_refused(core):
@@ -30,7 +30,7 @@ def test_security_headers(client):
 
 def test_requires_sign_in(client):
     assert client.get("/api/widgets").status_code == 401
-    bad = {"Authorization": "Bearer phl_nope"}
+    bad = {"Authorization": "Bearer sos_nope"}
     assert client.get("/api/widgets", headers=bad).status_code == 401
 
 
@@ -135,7 +135,7 @@ def test_rate_limiter_refills():
 
 def test_logs_redact_secrets_and_amounts():
     line = redact(
-        "Bearer abc.def phl_s3cretvalue /api/ws?token=zzz appid=1&key=qq "
+        "Bearer abc.def sos_s3cretvalue /api/ws?token=zzz appid=1&key=qq "
         "balance=1234.50 paid $1,942.00"
     )
     for secret in ("abc.def", "s3cretvalue", "zzz", "qq", "1234.50", "1,942"):

@@ -1,5 +1,5 @@
-import { type ObserverSnapshot, unwrap } from "@parhelion/api";
-import { clockTime, Empty } from "@parhelion/ui";
+import { type ObserverSnapshot, unwrap } from "@sunny-os/api";
+import { clockTime, Empty } from "@sunny-os/ui";
 import { useEffect, useRef, useState } from "react";
 import { api, useApp } from "../lib/core";
 import { useMedia, useResource } from "../lib/hooks";

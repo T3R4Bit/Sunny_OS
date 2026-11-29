@@ -1,5 +1,5 @@
 {
-  "name": "@parhelion/web",
+  "name": "@sunny-os/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.0",
     "@fontsource-variable/geist-mono": "^5.2.0",
-    "@parhelion/api": "workspace:*",
-    "@parhelion/ui": "workspace:*",
+    "@sunny-os/api": "workspace:*",
+    "@sunny-os/ui": "workspace:*",
     "@tauri-apps/api": "^2.12.5",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "pixi.js": "^8.23.0",

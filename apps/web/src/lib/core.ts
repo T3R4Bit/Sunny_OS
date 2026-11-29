@@ -12,7 +12,7 @@ import {
   type SleepStateName,
   unwrap,
   type WidgetState,
-} from "@parhelion/api";
+} from "@sunny-os/api";
 import { cache } from "./cache";
 import { desktopCredentials, isDesktop, transport } from "./platform";
 import { createStore, useStore } from "./store";

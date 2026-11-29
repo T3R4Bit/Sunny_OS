@@ -6,11 +6,11 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-import parhelion_core.health.hints as hints_module
-from parhelion_core.health.hints import hints
-from parhelion_core.health.readiness import readiness
-from parhelion_core.money import analysis  # noqa: F401 - import smoke
-from parhelion_core.schemas import HealthDay
+import sunny_os_core.health.hints as hints_module
+from sunny_os_core.health.hints import hints
+from sunny_os_core.health.readiness import readiness
+from sunny_os_core.money import analysis  # noqa: F401 - import smoke
+from sunny_os_core.schemas import HealthDay
 
 EMOJI = re.compile(
     "[\U0001f000-\U0001faff\U00002600-\U000027bf\U00002b00-\U00002bff\U0001f1e6-\U0001f1ff←-⇿️‼⁉]"

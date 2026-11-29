@@ -8,10 +8,10 @@ cancel, accept, and every (a repeating signal: kind, value, until, minutes).
 from datetime import timedelta
 
 import pytest
-from parhelion_core.clock import FakeClock, default_debrief_mode, logging_day
-from parhelion_core.sleep.engine import SleepEngine
-from parhelion_core.sleep.prior import TimePrior
-from parhelion_core.sleep.service import chat_phrase, parse_phrase
+from sunny_os_core.clock import FakeClock, default_debrief_mode, logging_day
+from sunny_os_core.sleep.engine import SleepEngine
+from sunny_os_core.sleep.prior import TimePrior
+from sunny_os_core.sleep.service import chat_phrase, parse_phrase
 
 from .conftest import at
 

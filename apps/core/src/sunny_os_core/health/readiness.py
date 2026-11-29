@@ -1,6 +1,6 @@
-"""Sunny Readiness: a weighted composite. Weights come from PARHELION_READINESS_WEIGHTS.
+"""Sunny Readiness: a weighted composite. Weights come from SUNNY_OS_READINESS_WEIGHTS.
 
-The component formulas are Parhelion's own; the original is in the private rebuild guide (see
+The component formulas are Sunny OS's own; the original is in the private rebuild guide (see
 docs/BLOCKERS.md).
 """
 

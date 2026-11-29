@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from parhelion_core.fixtures.seed import seed
+from sunny_os_core.fixtures.seed import seed
 
 from .conftest import at
 
