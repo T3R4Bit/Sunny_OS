@@ -45,6 +45,17 @@ Built on `feat/assistant-and-foundation`. Run on fixtures and tests only.
 Next: answer the mail design's decisions, and provide the speech and projects settings in
 [BLOCKERS.md](BLOCKERS.md).
 
+## Compute queue (2026-11-29)
+
+Built on `feat/compute-queue`, on top of the branch above. Run on fixtures and tests only.
+
+- Every model call (`spend.py`) and speech call goes through `compute.py`: now, soon, later. A new
+  caller states its class. Shown in Settings without any prompt text.
+- Night time limits stand still while a job waits, and waking stops an unforced job at once.
+- It cannot order chat prompts (`hermes.submit`) or Hermes's own cron and subagent work.
+
+See "Compute queue" in [DECISIONS.md](DECISIONS.md).
+
 ## Set up a new device
 
 Install Git, Node 26, pnpm 12 and [uv](https://docs.astral.sh/uv/). uv fetches Python 3.12.

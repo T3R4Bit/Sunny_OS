@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ..auth import Device
 from ..clock import logging_day
+from ..compute import QueueFull
 from ..debrief.dump import DumpError
 from ..hermes import HermesUnavailable
 from ..schemas import (
@@ -129,7 +130,7 @@ async def _dump(work) -> Dump:
         raise HTTPException(404, "no such dump") from error
     except DumpError as error:
         raise HTTPException(409, str(error)) from error
-    except BudgetExceeded as error:
+    except (BudgetExceeded, QueueFull) as error:
         raise HTTPException(429, str(error)) from error
     except HermesUnavailable as error:
         raise HTTPException(502, f"Hermes unavailable: {error}") from error

@@ -23,6 +23,7 @@ import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import Integrations from "./Integrations";
 import NetworkPanel from "./NetworkPanel";
 import Notifications from "./Notifications";
+import QueuePanel from "./QueuePanel";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
 type StateName = Schemas["Correction"]["state"];
@@ -52,6 +53,7 @@ export default function Settings() {
       <div className="columns">
         <Integrations />
         <NetworkPanel />
+        <QueuePanel />
         <Notifications />
         <Panel title="This installation" className="span-all">
           {info.data ? (

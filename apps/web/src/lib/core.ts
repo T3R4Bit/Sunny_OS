@@ -30,6 +30,8 @@ export interface AppState {
   alerts: (AlertData & { id: number })[];
   /** Counts changes to alarms and reminders, so their page knows to read them again. */
   reminderRevision: number;
+  /** The same for the compute queue. */
+  queueRevision: number;
   /** A question typed into the command palette, waiting for the Ask page. */
   question: string | null;
   notice: string | null;
@@ -45,6 +47,7 @@ export const store = createStore<AppState>({
   events: [],
   alerts: [],
   reminderRevision: 0,
+  queueRevision: 0,
   question: null,
   notice: null,
   confirmUrl: null,
@@ -113,6 +116,7 @@ function receive(message: ServerMessage) {
         widgets,
         sleep: message.data.sleep,
         reminderRevision: s.reminderRevision + 1,
+        queueRevision: s.queueRevision + 1,
       }));
       persist();
       break;
@@ -135,6 +139,9 @@ function receive(message: ServerMessage) {
       break;
     case "reminders":
       store.set((s) => ({ reminderRevision: s.reminderRevision + 1 }));
+      break;
+    case "queue":
+      store.set((s) => ({ queueRevision: s.queueRevision + 1 }));
       break;
     case "alert": {
       const id = ++alertId;

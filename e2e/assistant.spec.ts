@@ -34,6 +34,16 @@ test("network map: hosts and their services, from settings", async ({ page }) =>
   await page.screenshot({ path: "docs/screenshots/network-map.png" });
 });
 
+test("compute queue: each server's lane, idle between calls", async ({ page }) => {
+  await open(page, "/settings");
+  const model = page.getByRole("region", { name: "model" });
+  await expect(model).toContainText("1 at a time");
+  await expect(model).toContainText("Idle.");
+  await expect(page.getByRole("region", { name: "speech to text" })).toBeVisible();
+  await model.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "docs/screenshots/compute-queue.png" });
+});
+
 test("project wizard: three questions make one folder", async ({ page }) => {
   await open(page, "/projects?new");
   const dialog = page.getByRole("dialog");

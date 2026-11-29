@@ -11,6 +11,7 @@ import logging
 import re
 
 from ..capabilities import CapabilityRegistry
+from ..compute import QueueFull
 from ..hermes.base import HermesAdapter, HermesUnavailable
 from ..schemas import AnswerSource, AskAnswer, Connection
 from ..spend import BudgetExceeded, Llm
@@ -149,9 +150,11 @@ class Asker:
                     INSTRUCTIONS,
                     self._input(question, passages, found),
                     max_tokens=MAX_TOKENS,
+                    priority="now",
+                    kind="ask",
                 )
             ).strip()
-        except BudgetExceeded as error:
+        except (BudgetExceeded, QueueFull) as error:
             return reply(quoted, covered=True, note=f"No model was asked: {error}.")
         except (HermesUnavailable, TimeoutError) as error:
             log.warning("ask: %s", type(error).__name__)

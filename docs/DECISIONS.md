@@ -267,3 +267,39 @@ The routes need `chat` and are closed to the kiosk.
 **Read from stored data, never a new Garmin call,** so it adds no sign-ins. It says whether last
 night arrived and what is missing. **It sends no notification:** the spec keeps health data inside
 the homelab, and ntfy.sh or Discord would carry it out.
+
+## Compute queue
+
+**One queue in core for every call it makes to a model or a speech server** (`compute.py`).
+`Llm.ask` is the only caller of `llm.oneshot`, so every model call passes through it, and each
+caller must state its class and a fixed label.
+
+**Classes:** now (Ask, brain dump, speech routes, and a night run the owner starts, because they
+are waiting for it), soon, and later (night jobs). Nothing is "soon" yet: the debrief that must be
+ready before waking calls no model. Alternative: treat all night work as soon.
+
+**Order:** highest class, then arrival. Running calls are never stopped, so a "now" call can wait
+as long as one call already running. Work passed over four times takes the next free slot, then the
+count starts again. Alternative: age waiting work into a higher class by time.
+
+**One model call at a time** (`SUNNY_OS_MODEL_CONCURRENCY`, 1 to 8). Speech has one slot per
+server, apart from the models. Two speech addresses with the same host and port are one server;
+different names for one machine are not recognised.
+
+**A started call runs to its end,** even if whoever asked has gone or its night job stopped. It is
+paid for and its answer dropped. It is given up after 180 seconds, or when core shuts down, and then
+its input is counted as spent. Alternative: cancel it, which Hermes may not honour.
+
+**Budgets are checked as a call starts,** counting the highest possible cost of calls already
+running, so queued calls cannot overspend together.
+
+**Night time limits do not run while a job waits.** When sleep ends, an unforced job is stopped at
+once, whether waiting or working, recorded as `stopped` and run again next time. A forced run is
+never stopped by waking.
+
+**A lane holds 50 waiting calls;** more are refused (429, or the docs without a model on Ask). The
+queue is in memory and is empty after a restart. `GET /api/queue` needs `read`, is closed to the
+kiosk and carries labels, classes and times only.
+
+**Not ordered:** chat prompts sent with `hermes.submit`, and Hermes's own cron and subagent work,
+which never pass through core. Ordering those needs support in Hermes.

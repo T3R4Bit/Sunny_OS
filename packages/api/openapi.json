@@ -1020,6 +1020,22 @@
         "title": "CheckinData",
         "type": "object"
       },
+      "ComputeQueueData": {
+        "properties": {
+          "lanes": {
+            "items": {
+              "$ref": "#/components/schemas/QueueLane"
+            },
+            "title": "Lanes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lanes"
+        ],
+        "title": "ComputeQueueData",
+        "type": "object"
+      },
       "Connection": {
         "description": "One thing a question named, as the capability registry has it.",
         "properties": {
@@ -3418,6 +3434,69 @@
         "title": "Question",
         "type": "object"
       },
+      "QueueItem": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "now",
+              "soon",
+              "later"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "priority",
+          "since"
+        ],
+        "title": "QueueItem",
+        "type": "object"
+      },
+      "QueueLane": {
+        "description": "One server's queue. ``waiting`` is in class order, then arrival.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "running": {
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            },
+            "title": "Running",
+            "type": "array"
+          },
+          "slots": {
+            "title": "Slots",
+            "type": "integer"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            },
+            "title": "Waiting",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "slots",
+          "running",
+          "waiting"
+        ],
+        "title": "QueueLane",
+        "type": "object"
+      },
       "ReadinessComponent": {
         "properties": {
           "name": {
@@ -4948,6 +5027,7 @@
               "debrief",
               "alert",
               "reminders",
+              "queue",
               "pong"
             ],
             "title": "Type",
@@ -6658,6 +6738,28 @@
         "summary": "Project",
         "tags": [
           "workspace"
+        ]
+      }
+    },
+    "/api/queue": {
+      "get": {
+        "description": "What is running and waiting, by class. Never any of its text.",
+        "operationId": "compute_queue_api_queue_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComputeQueueData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Compute Queue",
+        "tags": [
+          "foundation"
         ]
       }
     },

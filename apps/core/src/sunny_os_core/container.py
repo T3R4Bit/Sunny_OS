@@ -9,6 +9,7 @@ import time
 from collections.abc import Coroutine
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .activity import ActivityLog
 from .adapters import SourceError, calendar, system, voice, weather
@@ -19,6 +20,7 @@ from .auth import AuthStore
 from .bus import EventBus
 from .capabilities import CapabilityRegistry, Integration, Pending
 from .clock import Clock, iso, logging_day, parse_iso
+from .compute import ComputeQueue, Priority
 from .config import Settings
 from .db import Database
 from .debrief.checkin import Checkins
@@ -47,6 +49,7 @@ from .schemas import (
     AgentEvent,
     ApprovalsData,
     ChatDelta,
+    ComputeQueueData,
     EventsData,
     NetworkMap,
     SystemData,
@@ -56,7 +59,7 @@ from .schemas import (
 from .security import RateLimiter
 from .sleep.engine import CANT_SLEEP, SLEEPING, Transition
 from .sleep.service import SleepService
-from .spend import Llm
+from .spend import MODEL_LANE, Llm
 from .stats import StatsService
 from .tasks import TaskStore
 from .widgets import Source, WidgetHub
@@ -66,6 +69,11 @@ TICK_SECONDS = 5
 #: How late an alarm can be while core is running.
 ALARM_TICK_SECONDS = 1
 METRIC_EVERY = timedelta(minutes=5)
+
+
+def _same_server(first: str, second: str) -> bool:
+    one, two = urlsplit(first).netloc.lower(), urlsplit(second).netloc.lower()
+    return bool(one) and one == two
 
 
 class Core:
@@ -146,6 +154,17 @@ class Core:
             else voice.build_tts(settings.tts_url, settings.tts_model, settings.tts_voice)
         )
 
+        self.queue = ComputeQueue(self.clock, self._queue_changed)
+        self.queue.add_lane(MODEL_LANE, settings.model_concurrency)
+        # Speech has its own lanes, so it never waits behind a model. Two services on one server
+        # share a lane.
+        shared = not fixtures and _same_server(settings.stt_url, settings.tts_url)
+        self.stt_lane = "speech" if shared else "speech to text"
+        self.tts_lane = "speech" if shared else "text to speech"
+        self.queue.add_lane(self.stt_lane)
+        self.queue.add_lane(self.tts_lane)
+        self._queue_publishing = False
+
         self.sleep = SleepService(self.db, self.clock, self.bus)
         self.notifier = Notifier(
             self.db,
@@ -167,6 +186,7 @@ class Core:
             self.hermes,
             {"day": settings.day_spend_budget_usd, "night": settings.night_spend_budget_usd},
             settings.usd_per_mtoken,
+            self.queue,
         )
         self.checkins = Checkins(self.db, self.clock)
         self.dumps = Dumps(self.db, self.clock, self.llm, self.tasks)
@@ -492,6 +512,36 @@ class Core:
             self.capabilities.scrub,
         )
 
+    # ── compute ───────────────────────────────────────────────────────────────
+
+    async def transcribe(self, audio: bytes, content_type: str, priority: Priority) -> str:
+        return await self.queue.run(
+            self.stt_lane,
+            priority,
+            "speech to text",
+            lambda: self.stt.transcribe(audio, content_type),
+        )
+
+    async def speak(self, text: str, priority: Priority) -> voice.Speech:
+        return await self.queue.run(
+            self.tts_lane, priority, "text to speech", lambda: self.tts.synthesize(text)
+        )
+
+    def queue_data(self) -> ComputeQueueData:
+        return ComputeQueueData.model_validate({"lanes": self.queue.snapshot()})
+
+    def _queue_changed(self) -> None:
+        """Tells open clients to read the queue again, once for a burst of changes."""
+        if self._queue_publishing:
+            return
+        self._queue_publishing = True
+
+        def publish() -> None:
+            self._queue_publishing = False
+            self.bus.publish("queue", {}, kiosk=False)
+
+        asyncio.get_running_loop().call_later(0.1, publish)
+
     # ── wiring ────────────────────────────────────────────────────────────────
 
     def spawn(self, work: Coroutine) -> None:
@@ -540,6 +590,7 @@ class Core:
         self.notifier.notify(tier, "Sunny OS", text, "agent", collapse=True)
 
     def _on_transition(self, change: Transition) -> None:
+        self.night.state_changed()
         try:
             asyncio.get_running_loop()
         except RuntimeError:
@@ -612,5 +663,7 @@ class Core:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        # Running model calls record their spend, so this comes before the database closes.
+        await self.queue.close()
         await self.hermes.stop()
         self.db.close()

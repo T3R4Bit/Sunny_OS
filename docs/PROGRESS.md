@@ -77,6 +77,12 @@ each under a timeout. Leftover `playwright_chromiumdev_profile-*` folders in `%T
 | Playwright, installed Chrome | `assistant` 4 and `flows` 16 pass after merging `main`; `pages` 19 and `budgets` 5 passed before it, and the 3 pages that changed passed again after it |
 | Rust, Docker, desktop, `pnpm audit` | Not run |
 
+## Compute queue (2026-11-29, fixtures only)
+
+Model and speech calls wait in one queue by class, with starvation protection, budgets checked as
+each call starts, and a view in Settings. Python tests cover ordering, starvation, cancellation,
+the budget race, night time limits and waking. Not tried against a real Hermes or speech server.
+
 ## Budgets
 
 | Budget | Target | Measured | How |
@@ -112,4 +118,5 @@ because its runners render in software. Cold start is not checked in CI.
 - Nothing produces IDEAS cards outside fixtures (see BLOCKERS).
 - Project commit counts include only commits made in agent sessions core observed.
 - Night spend is estimated, because `llm.oneshot` reports no usage.
+- The compute queue does not order chat prompts or Hermes's own cron and subagent work.
 - No microphone capture, light mode or mobile packaging. Plugin sandboxing is not started.

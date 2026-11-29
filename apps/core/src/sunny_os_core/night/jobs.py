@@ -13,6 +13,7 @@ from pathlib import Path
 import httpx
 
 from ..clock import Clock, iso, logging_day
+from ..compute import QueueFull, WorkTimer
 from ..db import Database
 from ..health.hints import hints
 from ..health.service import HealthService
@@ -74,6 +75,11 @@ class NightRunner:
         self.vault = vault
         self.new_fetcher = fetcher
         self._lock = asyncio.Lock()
+        #: The job running now, with how it was started.
+        self._current: tuple[asyncio.Task[Outcome], bool, bool] | None = None
+        self._stopped = False
+        self._forced = False
+        self._timer: WorkTimer | None = None
 
     # ── queue ─────────────────────────────────────────────────────────────────
 
@@ -122,36 +128,69 @@ class NightRunner:
             for job in JOBS:
                 if cheap_only and not job.cheap:
                     continue
-                state = self.sleep.engine.state
-                if not forced and state != SLEEPING and not (cheap_only and state == CANT_SLEEP):
+                if not forced and not self._allowed(cheap_only):
                     break
                 # The report is recompiled each time so it covers what just ran.
                 if job.name != "sleep_report" and self._done(night, job.name):
                     continue
-                await self._one(night, job, forced)
+                await self._one(night, job, forced, cheap_only)
                 ran += 1
             return ran
 
-    async def _one(self, night: str, job: Job, forced: bool) -> None:
+    def _allowed(self, cheap_only: bool) -> bool:
+        """Whether sleep still lets an unforced run work."""
+        state = self.sleep.engine.state
+        return state == SLEEPING or (cheap_only and state == CANT_SLEEP)
+
+    def state_changed(self) -> None:
+        """Stops an unforced job when sleep ends, whether it is working or waiting its turn.
+
+        A model call that has already started is left to finish; its result is dropped.
+        """
+        if self._current is None:
+            return
+        task, forced, cheap_only = self._current
+        if not forced and not self._allowed(cheap_only):
+            self._stopped = True
+            # Sleep can change on a worker thread.
+            task.get_loop().call_soon_threadsafe(task.cancel)
+
+    async def _timed(self, night: str, job: Job, forced: bool) -> Outcome:
+        """The job inside its time limit, which does not run while it waits for a model."""
+        handler: Callable[[Job, str, bool], Awaitable[Outcome]] = getattr(self, f"_{job.name}")
+        async with WorkTimer(job.seconds) as timer:
+            self._timer, self._forced = timer, forced
+            return await handler(job, night, forced)
+
+    async def _one(self, night: str, job: Job, forced: bool, cheap_only: bool) -> None:
         run_id = self.db.run(
             "INSERT INTO night_runs (night, job, status, started_at) VALUES (?,?, 'running', ?)",
             (night, job.name, iso(self.clock.now())),
         )
-        handler: Callable[[Job, str, bool], Awaitable[Outcome]] = getattr(self, f"_{job.name}")
         outcome = Outcome({})
         before = self.llm.spent("night")
+        self._stopped = False
+        task = asyncio.create_task(self._timed(night, job, forced))
+        self._current = (task, forced, cheap_only)
         try:
-            outcome = await asyncio.wait_for(handler(job, night, forced), job.seconds)
+            outcome = await task
             status = "ok"
+        except asyncio.CancelledError:
+            running = asyncio.current_task()
+            if not self._stopped or (running and running.cancelling()):
+                raise  # the whole run is being cancelled, not just this job
+            status, outcome = "stopped", Outcome({"reason": "sleep ended"})
         except TimeoutError:
             status, outcome = "timeout", Outcome({"reason": "time budget reached"})
         except BudgetExceeded as error:
             status, outcome = "budget", Outcome({"reason": str(error)})
-        except HermesUnavailable as error:
+        except (HermesUnavailable, QueueFull) as error:
             status, outcome = "error", Outcome({"reason": str(error)})
         except Exception as error:  # one job failing never stops the rest
             log.exception("night job %s failed", job.name)
             status, outcome = "error", Outcome({"reason": type(error).__name__})
+        finally:
+            self._current = None
         self.db.run(
             "UPDATE night_runs SET status = ?, finished_at = ?, spend_usd = ?, detail = ? "
             "WHERE id = ?",
@@ -171,6 +210,10 @@ class NightRunner:
             bucket="night",
             max_tokens=400,
             limit_usd=job.spend_usd - sum(used),
+            # A forced run is one the owner asked for and is waiting on.
+            priority="now" if self._forced else "later",
+            kind=f"night job: {job.name.replace('_', ' ')}",
+            timer=self._timer,
         )
         used.append(self.llm.estimate(instructions, text, reply))
         return reply

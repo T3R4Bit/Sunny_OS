@@ -1053,6 +1053,27 @@ class AlertData(Model):
     ts: str
 
 
+class QueueItem(Model):
+    #: A fixed label for the work. Never any of its text.
+    kind: str
+    priority: Literal["now", "soon", "later"]
+    #: When it started, or for waiting work, when it joined the queue.
+    since: str
+
+
+class QueueLane(Model):
+    """One server's queue. ``waiting`` is in class order, then arrival."""
+
+    name: str
+    slots: int
+    running: list[QueueItem]
+    waiting: list[QueueItem]
+
+
+class ComputeQueueData(Model):
+    lanes: list[QueueLane]
+
+
 class WsServerMessage(Model):
     type: Literal[
         "hello",
@@ -1064,6 +1085,7 @@ class WsServerMessage(Model):
         "debrief",
         "alert",
         "reminders",
+        "queue",
         "pong",
     ]
     seq: int

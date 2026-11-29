@@ -85,6 +85,11 @@ class Dumps:
                 parts += [f"Q: {question}", f"A: {answer}"]
         return "\n".join(parts)
 
+    async def _ask(self, instructions: str, text: str) -> dict:
+        # The owner is waiting on the brain dump.
+        reply = await self.llm.ask(instructions, text, priority="now", kind="brain dump")
+        return parse_json(reply)
+
     def _load(self, dump_id: str) -> tuple[Dump, str]:
         row = self.db.one("SELECT body FROM dumps WHERE id = ?", (dump_id,))
         if not row:
@@ -107,7 +112,7 @@ class Dumps:
         return dump
 
     async def start(self, text: str) -> Dump:
-        reply = parse_json(await self.llm.ask(ANALYSE, self._context(text, [])))
+        reply = await self._ask(ANALYSE, self._context(text, []))
         questions = [str(q) for q in reply.get("questions") or [] if str(q).strip()]
         dump = Dump(
             id="d-" + secrets.token_hex(6),
@@ -127,7 +132,7 @@ class Dumps:
         return await self._propose(dump, text, answered)
 
     async def _propose(self, dump: Dump, text: str, answered: list[tuple[str, str]]) -> Dump:
-        reply = parse_json(await self.llm.ask(FILE, self._context(text, answered)))
+        reply = await self._ask(FILE, self._context(text, answered))
         dump.facts = [
             ProposedFact(
                 id=f"f{index}",

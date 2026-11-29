@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     tts_voice: str = Field(default="af_heart", alias="SUNNY_OS_TTS_VOICE")
     key_expiry: str = Field(default="", alias="SUNNY_OS_KEY_EXPIRY")
 
+    model_concurrency: int = Field(default=1, ge=1, le=8, alias="SUNNY_OS_MODEL_CONCURRENCY")
     day_spend_budget_usd: float = Field(default=5.0, alias="SUNNY_OS_DAY_SPEND_BUDGET_USD")
     night_spend_budget_usd: float = Field(default=0.75, alias="SUNNY_OS_NIGHT_SPEND_BUDGET_USD")
     usd_per_mtoken: float = Field(default=5.0, alias="SUNNY_OS_USD_PER_MTOKEN")

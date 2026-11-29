@@ -22,7 +22,7 @@ core.
 | Money | Balances and spending, read only |
 | Health | Readiness, sleep and check-in history |
 | Chats | Chats with agents, with approvals |
-| Settings | Integrations, notifications, devices and the sleep log |
+| Settings | Integrations, the compute queue, notifications, devices and the sleep log |
 
 Ctrl K reaches every page and action.
 
@@ -32,6 +32,22 @@ The Ask page answers questions about Sunny OS from its own documents. If a quest
 that is not connected, the answer says so and names the settings it needs. A model writes the answer
 through Hermes only when the documents cover the question. Sunny cannot look up your own data, the
 web, mail or devices from this page.
+
+## Compute queue and priority
+
+Calls that Sunny OS makes to a model wait in a compute queue, so work you need now runs before work
+that can wait. There are three classes: now, for Ask, the brain dump, speech and a night run you
+start yourself; soon, for work needed by a known time, which nothing uses yet; and later, for the
+jobs that run while you sleep. One model call runs at a time unless `SUNNY_OS_MODEL_CONCURRENCY`
+says otherwise. A running call is never interrupted: a new urgent one goes next. Work that has been
+passed over four times gets the next turn, so it is not starved.
+
+Speech to text and text to speech have their own queue, so speech does not wait for a model call.
+If both are on one server they share a queue. Settings, under Compute queue, shows what is running
+and waiting, without any of its text.
+
+The queue cannot order chat prompts sent from the Chats page, or Hermes's own scheduled jobs and
+subagents. Those go to Hermes directly.
 
 ## Alarms and reminders
 
