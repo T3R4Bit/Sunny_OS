@@ -38,7 +38,8 @@ what core depends on in [hermes-contract.md](hermes-contract.md).
 
 ## Build order
 
-1. **Foundation:** capability registry (what is connected, key expiry), notify channel, local
+1. **Foundation** (registry, notify channel and the alarms tab from step 2 built on 2026-11-29, on
+   fixtures only): capability registry (what is connected, key expiry), notify channel, local
    STT and TTS, network map.
 2. **Core assistant:** open-ended Q&A fallback (an honest "not connected", grounded in Sunny's own
    docs); alarms and reminders tab with natural-language times; Project Wizard (3 questions produce
@@ -57,8 +58,9 @@ what core depends on in [hermes-contract.md](hermes-contract.md).
 - Tiers: Discord for information, ntfy for important, Home Assistant critical to wake the owner.
 - A real iOS call screen is deferred. It needs a CallKit VoIP push (Apple developer account, $99 a
   year) or a paid number (Twilio or Telnyx).
-- The spec's rule still applies to core: no notifications while SLEEPING, and alerts queue. How a
-  wake-up tier fits with that rule is not decided.
+- The spec's rule still applies to core: no notifications while SLEEPING, and alerts queue. The owner's
+  own alarms are the one exception for now (see DECISIONS); the Home Assistant wake tier is not
+  built.
 
 ## Home Assistant integrations
 

@@ -10,6 +10,20 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
   assistant; Sunny OS is the app.
 - Next job: run Sunny OS against Hermes and try a prompt, streaming, an approval and live events.
 
+## Foundation phase (2026-11-29)
+
+On branch `feat/foundation-notify-alarms`, based on `docs/post-v0-plan` (pull request 1 was open).
+Local commits only: not pushed, not merged.
+
+- Capability registry, shown in Settings (`capabilities.py`).
+- Notify channel with ntfy, Discord and fixtures, routing, history, limits and test buttons
+  (`notify/`). Neither channel has been tried against a real server.
+- Alarms and reminders at `/alarms` (`reminders/`).
+
+All three were run on fixtures only. Next: confirm that your own alarms should fire during sleep,
+provide the ntfy and Discord settings in [BLOCKERS.md](BLOCKERS.md), and send one test from
+Settings.
+
 ## Set up a new device
 
 Install Git, Node 26, pnpm 12 and [uv](https://docs.astral.sh/uv/). uv fetches Python 3.12.
@@ -38,7 +52,7 @@ Extra tools, only if you need them:
 | --- | --- |
 | Desktop app (Windows) | Rust (rustup) and the Visual Studio 2022 C++ Build Tools |
 | Containers | Docker |
-| `pnpm e2e` | Edge on Windows; elsewhere `pnpm exec playwright install chromium` and set `CI=1` |
+| `pnpm e2e` | Chrome or Edge on Windows; elsewhere `pnpm exec playwright install chromium` and set `CI=1` |
 
 ## What does not travel through Git
 

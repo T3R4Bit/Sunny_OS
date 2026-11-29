@@ -20,8 +20,8 @@ Source of truth: [docs/SPEC.md](docs/SPEC.md). Do not edit it. Current state and
 | Pair a device                        | `uv run core pair --name laptop --preset desktop`             |
 
 Install the Git hooks once with `uvx pre-commit install`. On Windows, `pnpm e2e` drives the installed
-Edge; CI downloads Playwright's Chromium. The built desktop app can be driven against a fixture core
-with `node scripts/desktop-smoke.mjs <url> <desktop token>`.
+Chrome, or Edge without it; CI downloads Playwright's Chromium. The built desktop app can be driven
+against a fixture core with `node scripts/desktop-smoke.mjs <url> <desktop token>`.
 
 ## Layout
 
@@ -50,6 +50,8 @@ with `node scripts/desktop-smoke.mjs <url> <desktop token>`.
 
 - Clients talk only to core. Hermes credentials never reach a client. All LLM calls go through Hermes.
 - One WebSocket per client carries live data. No per-widget polling in clients.
+- Notifications go through `Notifier`, which holds them while sleeping; only the owner's alarms and
+  test sends bypass that.
 - Time-dependent code takes a `Clock`; file lived-day records under `logging_day()` (05:00 boundary).
 - `sunny_os_core/money` is read-only: GET routes and GET requests only (enforced by test).
 - Health hints state facts: no "should", no "!", no emoji (enforced by test).
