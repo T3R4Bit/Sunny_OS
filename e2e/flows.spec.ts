@@ -151,8 +151,36 @@ test("settings shows every integration and checks them on request", async ({ pag
   await open(page, "/settings");
   await page.getByRole("button", { name: "Check now" }).click();
   const row = (id: string) => page.locator(`[data-capability="${id}"]`);
-  await expect(page.locator("[data-capability]")).toHaveCount(8);
+  await expect(page.locator("[data-capability]")).toHaveCount(11);
+  await expect(row("homeassistant")).toContainText("not configured");
+  await expect(row("ntfy")).toContainText("connected");
   await expect(row("hermes")).toContainText("connected");
   await expect(row("hermes")).toContainText("fixture");
   await expect(row("weather")).toContainText("2099-01-01");
+});
+
+test("notification tests send on fixtures and routing is saved", async ({ page }) => {
+  await open(page, "/settings");
+  const test = (tier: string) =>
+    page.getByRole("button", { name: `Send a test to the ${tier} tier` });
+  const history = (state: string) =>
+    page.locator(`[data-delivery="${state}"]`).filter({ hasText: "Sunny OS test" });
+  await test("Important").click();
+  await expect(history("sent").filter({ hasText: "ntfy" }).first()).toBeVisible();
+  await test("Wake up").click();
+  await expect(history("unavailable").first()).toContainText("not built yet");
+
+  const discord = page.locator('[data-tier="important"]').getByRole("checkbox", {
+    name: /Discord/,
+  });
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith("/api/notify/routes") && r.request().method() === "PUT",
+  );
+  await discord.check();
+  await saved;
+  await page.reload();
+  await expect(discord).toBeChecked();
+  const restored = page.waitForResponse((r) => r.url().endsWith("/api/notify/routes"));
+  await discord.uncheck();
+  await restored;
 });

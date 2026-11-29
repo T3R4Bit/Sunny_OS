@@ -21,6 +21,7 @@ import { api, report, signedOut, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import Integrations from "./Integrations";
+import Notifications from "./Notifications";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
 type StateName = Schemas["Correction"]["state"];
@@ -49,6 +50,7 @@ export default function Settings() {
       </header>
       <div className="columns">
         <Integrations />
+        <Notifications />
         <Panel title="This installation">
           {info.data ? (
             <dl className="facts mono">

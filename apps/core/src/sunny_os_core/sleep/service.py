@@ -184,10 +184,14 @@ class SleepService:
             (iso(start), iso(end), night.isoformat()),
         )
 
+    @property
+    def sleeping(self) -> bool:
+        return self.engine.state == SLEEPING
+
     def alert(self, text: str, level: str = "alert") -> None:
         """Push now, or queue while sleeping. Nothing is pushed during SLEEPING."""
         now = iso(self.clock.now())
-        if self.engine.state == SLEEPING:
+        if self.sleeping:
             if level == "alert":
                 self.db.run(
                     "INSERT INTO alerts (ts, level, text) VALUES (?,?,?)", (now, level, text)

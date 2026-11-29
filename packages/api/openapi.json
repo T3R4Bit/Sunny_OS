@@ -1173,6 +1173,91 @@
         "title": "DebriefSection",
         "type": "object"
       },
+      "Delivery": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "pending",
+              "sending",
+              "sent",
+              "failed",
+              "rate_limited",
+              "unavailable",
+              "off",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "info",
+              "important",
+              "wake"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "tier",
+          "channel",
+          "title",
+          "body",
+          "source",
+          "status",
+          "attempts"
+        ],
+        "title": "Delivery",
+        "type": "object"
+      },
       "DeviceCreate": {
         "properties": {
           "name": {
@@ -2238,6 +2323,170 @@
           "research"
         ],
         "title": "NightRuns",
+        "type": "object"
+      },
+      "NotifyChannel": {
+        "properties": {
+          "id": {
+            "enum": [
+              "discord",
+              "ntfy",
+              "homeassistant"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "mode": {
+            "enum": [
+              "real",
+              "fixture",
+              "unconfigured"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "window_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Seconds"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mode"
+        ],
+        "title": "NotifyChannel",
+        "type": "object"
+      },
+      "NotifyOverview": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/NotifyChannel"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/Delivery"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          },
+          "routes": {
+            "$ref": "#/components/schemas/NotifyRoutes"
+          }
+        },
+        "required": [
+          "routes",
+          "channels",
+          "deliveries"
+        ],
+        "title": "NotifyOverview",
+        "type": "object"
+      },
+      "NotifyRoutes": {
+        "properties": {
+          "important": {
+            "items": {
+              "enum": [
+                "discord",
+                "ntfy",
+                "homeassistant"
+              ],
+              "type": "string"
+            },
+            "title": "Important",
+            "type": "array"
+          },
+          "info": {
+            "items": {
+              "enum": [
+                "discord",
+                "ntfy",
+                "homeassistant"
+              ],
+              "type": "string"
+            },
+            "title": "Info",
+            "type": "array"
+          },
+          "wake": {
+            "items": {
+              "enum": [
+                "discord",
+                "ntfy",
+                "homeassistant"
+              ],
+              "type": "string"
+            },
+            "title": "Wake",
+            "type": "array"
+          }
+        },
+        "required": [
+          "info",
+          "important",
+          "wake"
+        ],
+        "title": "NotifyRoutes",
+        "type": "object"
+      },
+      "NotifyTest": {
+        "properties": {
+          "tier": {
+            "enum": [
+              "info",
+              "important",
+              "wake"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier"
+        ],
+        "title": "NotifyTest",
+        "type": "object"
+      },
+      "NotifyTestResult": {
+        "properties": {
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/Delivery"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "deliveries"
+        ],
+        "title": "NotifyTestResult",
         "type": "object"
       },
       "ObserverNode": {
@@ -5393,6 +5642,110 @@
         "summary": "Run Night",
         "tags": [
           "debrief"
+        ]
+      }
+    },
+    "/api/notify": {
+      "get": {
+        "operationId": "notify_overview_api_notify_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Notify Overview",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/notify/routes": {
+      "put": {
+        "operationId": "notify_routes_api_notify_routes_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyRoutes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Notify Routes",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/notify/test": {
+      "post": {
+        "description": "The owner pressed the button, so it goes now, even while SLEEPING.",
+        "operationId": "notify_test_api_notify_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyTestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Notify Test",
+        "tags": [
+          "alerts"
         ]
       }
     },

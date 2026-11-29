@@ -38,6 +38,8 @@ export type SettingsInfo = S["SettingsInfo"];
 export type SleepLog = S["SleepLog"];
 export type DeviceRow = S["DeviceRow"];
 export type Capability = S["Capability"];
+export type NotifyOverview = S["NotifyOverview"];
+export type Delivery = S["Delivery"];
 
 /** Data carried by each widget key. */
 export interface WidgetData {

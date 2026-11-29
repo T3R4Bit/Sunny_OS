@@ -20,6 +20,10 @@ SECRETS = {
     "SUNNY_OS_WARREN_URL": "http://warren.example/api",
     "SUNNY_OS_WARREN_TOKEN": "warren-token-value",
     "SUNNY_OS_METRICS_TARGETS": "NAS=http://nas.example:9100/metrics",
+    "SUNNY_OS_NTFY_URL": "https://ntfy-private.example",
+    "SUNNY_OS_NTFY_TOPIC": "ntfy-topic-value",
+    "SUNNY_OS_NTFY_TOKEN": "ntfy-token-value",
+    "SUNNY_OS_DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/9/discord-hook-value",
 }
 
 
@@ -143,8 +147,15 @@ async def test_fixtures_report_every_integration(core):
         "warren",
         "metrics",
         "vault",
+        "ntfy",
+        "discord",
+        "homeassistant",
     }
-    assert items["calendar"].status == "connected"
+    assert items["homeassistant"].status == "not_configured"
+    assert items["calendar"].status == items["ntfy"].status == "connected"
+    assert items["ntfy"].fixture
+    # Checking sends nothing.
+    assert core.notifier.channels["ntfy"].sent == []
 
 
 @pytest.fixture
@@ -162,7 +173,7 @@ def real(tmp_path, clock):
 
 def test_the_list_carries_setting_names_and_no_values(real):
     payload = "".join(c.model_dump_json() for c in real.capabilities.list())
-    assert "SUNNY_OS_ICS_URLS" in payload
+    assert "SUNNY_OS_NTFY_TOPIC" in payload
     for value in private_values():
         assert value not in payload
     for value in private_values():

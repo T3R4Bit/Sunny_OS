@@ -65,5 +65,10 @@ def clock12(at: datetime | time) -> str:
     return f"{at.hour % 12 or 12}:{at.minute:02d} {'AM' if at.hour < 12 else 'PM'}"
 
 
+def utc_iso(moment: datetime) -> str:
+    """For stored times that are compared as text: one offset, so text order is time order."""
+    return moment.astimezone(UTC).isoformat(timespec="seconds")
+
+
 def parse_iso(value: str) -> datetime:
     return datetime.fromisoformat(value)

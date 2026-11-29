@@ -578,6 +578,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notify Overview */
+        get: operations["notify_overview_api_notify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notify/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Notify Routes */
+        put: operations["notify_routes_api_notify_routes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notify/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notify Test
+         * @description The owner pressed the button, so it goes now, even while SLEEPING.
+         */
+        post: operations["notify_test_api_notify_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/observer": {
         parameters: {
             query?: never;
@@ -1337,6 +1391,40 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["DebriefLine"][];
         };
+        /** Delivery */
+        Delivery: {
+            /** Attempts */
+            attempts: number;
+            /** Body */
+            body: string;
+            /** Channel */
+            channel: string;
+            /** Created At */
+            created_at: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Id */
+            id: number;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "pending" | "sending" | "sent" | "failed" | "rate_limited" | "unavailable" | "off" | "cancelled";
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "info" | "important" | "wake";
+            /** Title */
+            title: string;
+        };
         /** DeviceCreate */
         DeviceCreate: {
             /** Name */
@@ -1721,6 +1809,55 @@ export interface components {
             research: components["schemas"]["ResearchRow"][];
             /** Runs */
             runs: components["schemas"]["NightRun"][];
+        };
+        /** NotifyChannel */
+        NotifyChannel: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "discord" | "ntfy" | "homeassistant";
+            /** Limit */
+            limit?: number | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "real" | "fixture" | "unconfigured";
+            /** Name */
+            name: string;
+            /** Window Seconds */
+            window_seconds?: number | null;
+        };
+        /** NotifyOverview */
+        NotifyOverview: {
+            /** Channels */
+            channels: components["schemas"]["NotifyChannel"][];
+            /** Deliveries */
+            deliveries: components["schemas"]["Delivery"][];
+            routes: components["schemas"]["NotifyRoutes"];
+        };
+        /** NotifyRoutes */
+        NotifyRoutes: {
+            /** Important */
+            important: ("discord" | "ntfy" | "homeassistant")[];
+            /** Info */
+            info: ("discord" | "ntfy" | "homeassistant")[];
+            /** Wake */
+            wake: ("discord" | "ntfy" | "homeassistant")[];
+        };
+        /** NotifyTest */
+        NotifyTest: {
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "info" | "important" | "wake";
+        };
+        /** NotifyTestResult */
+        NotifyTestResult: {
+            /** Deliveries */
+            deliveries: components["schemas"]["Delivery"][];
         };
         /** ObserverNode */
         ObserverNode: {
@@ -3398,6 +3535,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Debrief"];
+                };
+            };
+        };
+    };
+    notify_overview_api_notify_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyOverview"];
+                };
+            };
+        };
+    };
+    notify_routes_api_notify_routes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyRoutes"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notify_test_api_notify_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyTest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyTestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

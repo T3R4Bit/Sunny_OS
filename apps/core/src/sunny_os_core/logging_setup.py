@@ -22,6 +22,7 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
         r"\1[amount]",
     ),
     (re.compile(r"(?i)(calendar/ical/)[^\s\"']+"), r"\1[redacted]"),
+    (re.compile(r"(?i)(api/webhooks/)[^\s\"']+"), r"\1[redacted]"),
 ]
 
 

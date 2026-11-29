@@ -33,6 +33,8 @@ from .money.service import MoneyService
 from .money.warren import FixtureWarren, HttpWarren, UnconfiguredWarren, WarrenAdapter
 from .night.jobs import NightRunner
 from .night.research import Fetcher
+from .notify.channels import build_channels
+from .notify.service import Notifier
 from .schemas import (
     AgentData,
     AgentEvent,
@@ -40,6 +42,7 @@ from .schemas import (
     ChatDelta,
     EventsData,
     SystemData,
+    Tier,
     WeatherData,
 )
 from .security import RateLimiter
@@ -52,6 +55,8 @@ from .widgets import Source, WidgetHub
 
 log = logging.getLogger(__name__)
 TICK_SECONDS = 5
+#: How long a message can wait before it is sent.
+DELIVERY_TICK_SECONDS = 1
 METRIC_EVERY = timedelta(minutes=5)
 
 
@@ -73,6 +78,7 @@ class Core:
         self.signal_limit = RateLimiter(30, 60)
         self.login_limit = RateLimiter(10, 60)
         self.check_limit = RateLimiter(6, 60)
+        self.test_limit = RateLimiter(10, 60)
 
         self.hermes = hermes or self._build_hermes()
         self.calendar: calendar.CalendarAdapter
@@ -120,6 +126,14 @@ class Core:
             )
 
         self.sleep = SleepService(self.db, self.clock, self.bus)
+        self.notifier = Notifier(
+            self.db,
+            self.clock,
+            lambda: self.sleep.sleeping,
+            build_channels(settings),
+            settings.notify_routes,
+            settings.notify_limits,
+        )
         self.tasks = TaskStore(self.db, self.clock)
         self.money = MoneyService(money, warren, self.clock)
         self.health = HealthService(
@@ -327,6 +341,17 @@ class Core:
             if not folder.exists() and not self.settings.fixtures:
                 raise SourceError("the vault folder does not exist")
 
+        def channel(name: str, *settings: str) -> Integration:
+            found = self.notifier.channels[name]
+            return Integration(
+                name,
+                found.name,
+                lambda: found.mode,
+                settings,
+                found.check,
+                getattr(found, "missing", ""),
+            )
+
         fixture_vault = "fixture" if self.settings.fixtures else "real"
         return [
             Integration(
@@ -386,6 +411,9 @@ class Core:
                 "Set SUNNY_OS_METRICS_TARGETS",
             ),
             Integration("vault", "Vault", lambda: fixture_vault, ("SUNNY_OS_VAULT_DIR",), vault),
+            channel("ntfy", "SUNNY_OS_NTFY_URL", "SUNNY_OS_NTFY_TOPIC", "SUNNY_OS_NTFY_TOKEN"),
+            channel("discord", "SUNNY_OS_DISCORD_WEBHOOK_URL"),
+            channel("homeassistant"),
         ]
 
     # ── wiring ────────────────────────────────────────────────────────────────
@@ -414,9 +442,9 @@ class Core:
             self.activity.record(payload)
             self.bus.publish("agent", payload.model_dump(exclude_none=True))
             if payload.type == "approval":
-                self.sleep.alert(f"Approval needed: {payload.project}")
+                self._alert("important", f"Approval needed: {payload.project}")
             elif payload.type == "error":
-                self.sleep.alert(f"Agent error in {payload.project}")
+                self._alert("info", f"Agent error in {payload.project}")
             elif payload.type == "session_end" and payload.session_id:
                 self.night.queue_summary(payload.profile, payload.session_id)
             self.refresh_soon("agent")
@@ -429,6 +457,11 @@ class Core:
                 "projects": ("activity",),
             }
             self.refresh_soon(*targets.get(str(payload), ()))
+
+    def _alert(self, tier: Tier, text: str) -> None:
+        """Shown in the app and pushed by tier. Both wait while the owner sleeps."""
+        self.sleep.alert(text)
+        self.notifier.notify(tier, "Sunny OS", text, "agent", collapse=True)
 
     def _on_transition(self, change: Transition) -> None:
         try:
@@ -453,6 +486,7 @@ class Core:
                 if pruned != today:
                     pruned = today
                     self.activity.prune()
+                    self.notifier.prune()
                     self.db.run(
                         "DELETE FROM metrics WHERE ts < ?",
                         (iso(self.clock.now() - timedelta(days=14)),),
@@ -462,6 +496,18 @@ class Core:
             except Exception:
                 log.exception("scheduler tick failed")
             await asyncio.sleep(TICK_SECONDS)
+
+    async def _deliveries(self) -> None:
+        """Its own quick loop, so a slow widget never delays a message."""
+        while True:
+            try:
+                if not self.notifier.busy:
+                    self.spawn(self.notifier.deliver_due())
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("delivery tick failed")
+            await asyncio.sleep(DELIVERY_TICK_SECONDS)
 
     async def _slow_jobs(self) -> None:
         if getattr(self, "_slow_running", False):
@@ -480,10 +526,12 @@ class Core:
 
             await seed(self)
         await self.hermes.start()
+        self.notifier.recover()
         self._scheduler_task = asyncio.create_task(self._scheduler())
+        self._delivery_task = asyncio.create_task(self._deliveries())
 
     async def stop(self) -> None:
-        tasks = [self._scheduler_task, *self._background]
+        tasks = [self._scheduler_task, self._delivery_task, *self._background]
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)

@@ -792,6 +792,67 @@ class CapabilityList(Model):
     items: list[Capability]
 
 
+# ── notifications ─────────────────────────────────────────────────────────────
+
+Tier = Literal["info", "important", "wake"]
+ChannelId = Literal["discord", "ntfy", "homeassistant"]
+DeliveryStatus = Literal[
+    "queued",
+    "pending",
+    "sending",
+    "sent",
+    "failed",
+    "rate_limited",
+    "unavailable",
+    "off",
+    "cancelled",
+]
+
+
+class NotifyRoutes(Model):
+    info: list[ChannelId]
+    important: list[ChannelId]
+    wake: list[ChannelId]
+
+
+class NotifyChannel(Model):
+    id: ChannelId
+    name: str
+    mode: Literal["real", "fixture", "unconfigured"]
+    #: At most ``limit`` messages per ``window_seconds``; null when the channel has no limit.
+    limit: int | None = None
+    window_seconds: int | None = None
+
+
+class Delivery(Model):
+    id: int
+    created_at: str
+    tier: Tier
+    #: Empty when the tier is routed nowhere.
+    channel: str
+    title: str
+    body: str
+    source: str
+    status: DeliveryStatus
+    attempts: int
+    sent_at: str | None = None
+    detail: str = ""
+
+
+class NotifyOverview(Model):
+    routes: NotifyRoutes
+    channels: list[NotifyChannel]
+    deliveries: list[Delivery]
+
+
+class NotifyTest(Model):
+    tier: Tier
+
+
+class NotifyTestResult(Model):
+    deliveries: list[Delivery]
+
+
 #: Types that travel only over the WebSocket; added to the OpenAPI components for the client.
 class ChatDelta(Model):
     session_id: str

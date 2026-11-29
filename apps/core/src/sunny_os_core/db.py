@@ -69,6 +69,14 @@ CREATE TABLE IF NOT EXISTS health_days (day TEXT PRIMARY KEY, body TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS alerts (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, level TEXT NOT NULL,
   text TEXT NOT NULL, delivered_at TEXT);
+CREATE TABLE IF NOT EXISTS deliveries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, tier TEXT NOT NULL,
+  channel TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, source TEXT NOT NULL,
+  priority INTEGER NOT NULL, bypass_sleep INTEGER NOT NULL DEFAULT 0,
+  exempt_limit INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT NOT NULL, sent_at TEXT,
+  detail TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS deliveries_status ON deliveries (status, next_attempt_at);
 """
 
 Row = dict[str, Any]
@@ -95,6 +103,11 @@ class Database:
         with self._lock:
             cursor = self._conn.execute(sql, tuple(params))
             return cursor.lastrowid or 0
+
+    def change(self, sql: str, params: Iterable[Any] = ()) -> int:
+        """Run a write and return how many rows it changed."""
+        with self._lock:
+            return self._conn.execute(sql, tuple(params)).rowcount
 
     def many(self, sql: str, rows: Iterable[tuple[Any, ...]]) -> None:
         with self._lock:
