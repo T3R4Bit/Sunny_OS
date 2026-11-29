@@ -16,17 +16,34 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
 
 ## Foundation phase (2026-11-29)
 
-Built on `feat/foundation-notify-alarms` and merged into `docs/post-v0-plan` (pull request 2), so it
-reaches `main` with pull request 1.
+Built on `feat/foundation-notify-alarms` (pull request 2) and in `main` since 2026-11-29.
 
 - Capability registry, shown in Settings (`capabilities.py`).
 - Notify channel with ntfy, Discord and fixtures, routing, history, limits and test buttons
   (`notify/`). Neither channel has been tried against a real server.
 - Alarms and reminders at `/alarms` (`reminders/`).
 
-All three were run on fixtures only. The owner confirmed that their own alarms fire during sleep and
+Home Assistant was added as a channel for every tier on 2026-11-29, tested against a stand-in
+only. All of this was run on fixtures only. The owner confirmed that their own alarms fire during sleep and
 reminders wait. Next: provide the ntfy and Discord settings in [BLOCKERS.md](BLOCKERS.md) and send
 one test from Settings.
+
+## Assistant, foundation and Garmin check (2026-11-29)
+
+Built on `feat/assistant-and-foundation`. Run on fixtures and tests only.
+
+- Ask page (`/ask`, also from `Ctrl K`): says what is not connected and answers from Sunny OS's own
+  docs (`assistant/ask.py`, `assistant/docs.py`). Keep [GUIDE.md](GUIDE.md) true: answers quote it.
+- Project Wizard on the Projects page: three questions make `<area>/<project>` with a README and
+  AGENTS.md (`assistant/wizard.py`). Off until `SUNNY_OS_PROJECTS_DIR` is set.
+- Network map in Settings, drawn from settings and the last checks (`network.py`).
+- Local speech to text and text to speech behind `adapters/voice.py`, with `/api/voice` routes. No
+  microphone capture and no voice screen. Never tried against a real speech server.
+- Garmin daily check on the Health page.
+- Mail is designed, not built: [mail-design.md](mail-design.md).
+
+Next: answer the mail design's decisions, and provide the speech and projects settings in
+[BLOCKERS.md](BLOCKERS.md).
 
 ## Set up a new device
 

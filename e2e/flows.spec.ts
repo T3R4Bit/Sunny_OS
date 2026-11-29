@@ -152,8 +152,8 @@ test("settings shows every integration and checks them on request", async ({ pag
   await open(page, "/settings");
   await page.getByRole("button", { name: "Check now" }).click();
   const row = (id: string) => page.locator(`[data-capability="${id}"]`);
-  await expect(page.locator("[data-capability]")).toHaveCount(11);
-  await expect(row("homeassistant")).toContainText("not configured");
+  await expect(page.locator("[data-capability]")).toHaveCount(14);
+  await expect(row("homeassistant")).toContainText("connected");
   await expect(row("ntfy")).toContainText("connected");
   await expect(row("hermes")).toContainText("connected");
   await expect(row("hermes")).toContainText("fixture");
@@ -169,7 +169,7 @@ test("notification tests send on fixtures and routing is saved", async ({ page }
   await test("Important").click();
   await expect(history("sent").filter({ hasText: "ntfy" }).first()).toBeVisible();
   await test("Wake up").click();
-  await expect(history("unavailable").first()).toContainText("not built yet");
+  await expect(history("sent").filter({ hasText: "Home Assistant" }).first()).toBeVisible();
 
   const discord = page.locator('[data-tier="important"]').getByRole("checkbox", {
     name: /Discord/,

@@ -11,7 +11,7 @@ type ChannelId = Schemas["NotifyChannel"]["id"];
 const TIERS: { id: Tier; label: string; note: string }[] = [
   { id: "info", label: "Information", note: "Agent errors." },
   { id: "important", label: "Important", note: "Approvals, alarms and reminders." },
-  { id: "wake", label: "Wake up", note: "Kept for Home Assistant critical alerts." },
+  { id: "wake", label: "Wake up", note: "Home Assistant critical alert." },
 ];
 
 const TONES: Record<Delivery["status"], Tone> = {
@@ -81,7 +81,7 @@ export default function Notifications() {
                     <td>
                       <span className="row wrap">
                         {data.channels
-                          .filter((c) => (c.id === "homeassistant") === (tier.id === "wake"))
+                          .filter((c) => tier.id !== "wake" || c.id === "homeassistant")
                           .map((channel) => (
                             <label key={channel.id} className="check">
                               <input

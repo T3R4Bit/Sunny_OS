@@ -27,7 +27,7 @@ the rest of the app keeps working.
 | ntfy (important tier, alarms) | `SUNNY_OS_NTFY_URL` (`https://ntfy.sh` or your server), `SUNNY_OS_NTFY_TOPIC` (hard to guess), and `SUNNY_OS_NTFY_TOKEN` if the topic is protected. Subscribe to the topic in the phone app and allow priority 5 to break through Do Not Disturb. |
 | Discord (information tier) | `SUNNY_OS_DISCORD_WEBHOOK_URL`: a channel's webhook address. |
 | Key expiry dates (optional) | `SUNNY_OS_KEY_EXPIRY`, for example `weather=2027-01-31,hermes=2027-06-01`. |
-| Home Assistant wake alerts | Not built. Until then an alarm is an ntfy push and may not wake you. |
+| Home Assistant companion app | `SUNNY_OS_HOMEASSISTANT_URL`, `SUNNY_OS_HOMEASSISTANT_TOKEN` (a long-lived access token from your profile; it can do what that user can) and `SUNNY_OS_HOMEASSISTANT_NOTIFY` (the phone's `mobile_app_...` action). To send everything there set `SUNNY_OS_NOTIFY_ROUTES=info=homeassistant,important=homeassistant,wake=homeassistant`, or tick it in Settings. Allow critical alerts for the app on the phone. Not tried against a real server. |
 
 Then restart core and use **Send test** in Settings.
 
@@ -45,6 +45,15 @@ Warren JSON (one `GET`):
   ]
 }
 ```
+
+## Speech and projects
+
+| What | Exactly what to provide |
+| --- | --- |
+| Speech to text | A faster-whisper server with an OpenAI-style `/v1/audio/transcriptions` endpoint on this machine, the LAN or the tailnet. Set `SUNNY_OS_STT_URL`, and `SUNNY_OS_STT_MODEL` if it is not `Systran/faster-whisper-small`. |
+| Text to speech | Kokoro-FastAPI (CPU image) as a TrueNAS custom app. Set `SUNNY_OS_TTS_URL`, and `SUNNY_OS_TTS_VOICE` for your blended voice. A server that needs an API key is not supported yet. |
+| Project Wizard | `SUNNY_OS_PROJECTS_DIR`, an existing folder. On Docker set `SUNNY_OS_PROJECTS_PATH` to the host folder (writable by uid 10001) and `SUNNY_OS_PROJECTS_DIR=/projects`. For Hermes to open a new project, it must see the same folder. |
+| Mail | Not built. Answer the questions at the end of [mail-design.md](mail-design.md). |
 
 ## Decisions for you
 

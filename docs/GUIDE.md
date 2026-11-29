@@ -41,9 +41,10 @@ until you wake. Repeating alarms are not built.
 
 ## Notifications
 
-Sunny OS can push through ntfy and Discord. Set the values listed in Setup needed, restart core and
-use Send test in Settings. Home Assistant wake alerts are not built, so an alarm may not wake a
-silenced phone.
+Sunny OS can push through ntfy, Discord and the Home Assistant companion app. Set the values listed
+in Setup needed, restart core and use Send test in Settings. Home Assistant sends alarms as critical
+alerts, which bypass silent and Do Not Disturb, once it is ticked for a tier in Settings. An alarm
+sent only through ntfy may not wake a silenced phone.
 
 ## Connecting things
 
@@ -62,6 +63,7 @@ it was last checked and when a declared key expires.
 | Connect system metrics from servers | `SUNNY_OS_METRICS_TARGETS` |
 | Connect ntfy phone notifications | `SUNNY_OS_NTFY_URL` and `SUNNY_OS_NTFY_TOPIC` |
 | Connect Discord notifications | `SUNNY_OS_DISCORD_WEBHOOK_URL` |
+| Connect Home Assistant notifications | `SUNNY_OS_HOMEASSISTANT_URL`, `SUNNY_OS_HOMEASSISTANT_TOKEN` and `SUNNY_OS_HOMEASSISTANT_NOTIFY` |
 | Connect speech to text for transcription | `SUNNY_OS_STT_URL`, a local faster-whisper server |
 | Connect text to speech, a voice | `SUNNY_OS_TTS_URL`, a local Kokoro server |
 | Connect the projects folder for the Project Wizard | `SUNNY_OS_PROJECTS_DIR`, an existing folder |
@@ -75,5 +77,5 @@ With `SUNNY_OS_FIXTURES=1` the whole app runs on sample data with no credentials
 
 ## Not connected
 
-Sunny OS has no mail or email, Spotify, Home Assistant, photo calorie tracking, or microphone capture. The
+Sunny OS has no mail or email, Spotify, Home Assistant presence or device control, photo calorie tracking, or microphone capture. The
 weekly health check is not built.

@@ -37,8 +37,8 @@ For front-end work run `uv run core` and, in a second terminal, `pnpm dev`, then
 
 ## Pages
 
-Dashboard (`E` edits the layout, scroll down for Deep Stats), Debrief, Observer, Projects, Money,
-Health, Chats and Settings. `Ctrl K` reaches every page and action.
+Dashboard (`E` edits the layout, scroll down for Deep Stats), Debrief, Observer, Ask, Alarms,
+Projects, Money, Health, Chats and Settings. [docs/GUIDE.md](docs/GUIDE.md) says what each does. `Ctrl K` reaches every page and action.
 
 ## Real use
 

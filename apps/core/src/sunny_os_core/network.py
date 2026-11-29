@@ -86,6 +86,7 @@ def endpoints_for(settings: Settings) -> list[Endpoint]:
             Endpoint("garmin", "https://connect.garmin.com"),
             Endpoint("ntfy", "https://ntfy.sh"),
             Endpoint("discord", "https://discord.com"),
+            Endpoint("homeassistant", "http://homeassistant.example.ts.net:8123"),
             Endpoint("stt", f"{nas}:8000"),
             Endpoint("tts", f"{nas}:8880"),
         ]
@@ -94,6 +95,7 @@ def endpoints_for(settings: Settings) -> list[Endpoint]:
         Endpoint("hermes", s.hermes_url),
         Endpoint("warren", s.warren_url),
         Endpoint("ntfy", s.ntfy_url),
+        Endpoint("homeassistant", s.homeassistant_url),
         Endpoint("discord", s.discord_webhook.get_secret_value()),
         *(Endpoint("calendar", url) for url in s.calendar_urls),
         Endpoint("stt", s.stt_url),
