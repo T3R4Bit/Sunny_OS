@@ -50,6 +50,9 @@ webview calls core directly with a bearer token, which needs CORS and exposes th
 
 ## Hermes
 
+**Hermes port 9119, not 30433.** The spec gives 30433; the running app refused it and answered on
+9119 on 2026-11-28. The spec stays as written. Alternative: move the TrueNAS app to 30433.
+
 **Approvals are answered on the server-request frame.** Hermes sends `approval` as a JSON-RPC
 request; core replies on the same id. `approval.respond` exists and is documented, but replying to
 the request is the protocol's primary path. Unverified live.

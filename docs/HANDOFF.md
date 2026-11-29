@@ -52,10 +52,10 @@ Extra tools, only if you need them:
 
 ## Connect Hermes (next)
 
-1. In TrueNAS, check that the Hermes app is running, and note its web port and version. The adapter
-   was written for `v0.23.4`.
+1. In TrueNAS, check that the Hermes app is running, and note its version. The adapter was written
+   for `v0.23.4`.
 2. Check that this answers with JSON:
-   `http://caliop-truenas.wahoo-sidewinder.ts.net:30433/api/status`
+   `http://caliop-truenas.wahoo-sidewinder.ts.net:9119/api/status`
 3. Make a token of 32 characters or more:
    `uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`
 4. Add it to the Hermes app as `HERMES_DASHBOARD_SESSION_TOKEN` and restart the app.
@@ -63,8 +63,12 @@ Extra tools, only if you need them:
 6. Run `uv run core hermes-check`. It calls only read endpoints and no model. Its output can include
    chat titles and project names.
 
-Last result, 2026-11-27: the TrueNAS hostname resolved from the PC, but port 30433 did not accept a
-connection. The cause is unknown. The tailnet name is `caliop-truenas`; the spec calls the machine
+Last result, 2026-11-28: port 9119 answered over Tailscale. Hermes reported version 0.23.3, overall
+status OK, one profile (`default`) and only the `basic` sign-in provider, so the session token
+(steps 3 and 4) is still to be set. Sunny OS asks for the profiles `default,school,finance` unless
+`SUNNY_OS_HERMES_PROFILES` says otherwise. The earlier failures were on port 30433, the spec's port.
+
+The tailnet name is `caliop-truenas`; the spec calls the machine
 `CaliOP-HOMELAB`, and an earlier version of the deploy files used that as a hostname by mistake.
 
 ## After Hermes
@@ -83,6 +87,7 @@ because missed days of air pressure cannot be backfilled.
 | 2026-11-27 | Hermes connection attempted and postponed |
 | 2026-11-28 | Renamed to Sunny OS, re-verified, published to GitHub |
 | 2026-11-28 | Recorded the post-v0 plan in [PLAN.md](PLAN.md). Hermes port 30433 still did not accept a connection from the PC |
+| 2026-11-28 | Found Hermes on port 9119 and updated the compose file, `.env.example` and docs |
 
 Why things are built as they are: [DECISIONS.md](DECISIONS.md). Hermes API details:
 [hermes-contract.md](hermes-contract.md). Rules for working in the repo: [AGENTS.md](../AGENTS.md).

@@ -20,7 +20,7 @@ services:
       SUNNY_OS_FIXTURES: "${SUNNY_OS_FIXTURES:-1}"
       # The one value that changes between hosts. On TrueNAS next to Hermes keep the default;
       # on sunshine-m700 set it to caliop-truenas.wahoo-sidewinder.ts.net.
-      HERMES_URL: "http://${SUNNY_OS_HERMES_HOST:-host.docker.internal}:30433"
+      HERMES_URL: "http://${SUNNY_OS_HERMES_HOST:-host.docker.internal}:9119"
       # The demo default also admits Docker's own bridge ranges. deploy/.env.example narrows it.
       SUNNY_OS_ALLOWED_CIDRS: "${SUNNY_OS_ALLOWED_CIDRS:-100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8,172.16.0.0/12,192.168.65.0/24}"
     volumes:
