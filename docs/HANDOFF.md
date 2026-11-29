@@ -24,7 +24,8 @@ reaches `main` with pull request 1.
   (`notify/`). Neither channel has been tried against a real server.
 - Alarms and reminders at `/alarms` (`reminders/`).
 
-All three were run on fixtures only. The owner confirmed that their own alarms fire during sleep and
+Home Assistant was added as a channel for every tier on 2026-11-29, tested against a stand-in
+only. All of this was run on fixtures only. The owner confirmed that their own alarms fire during sleep and
 reminders wait. Next: provide the ntfy and Discord settings in [BLOCKERS.md](BLOCKERS.md) and send
 one test from Settings.
 

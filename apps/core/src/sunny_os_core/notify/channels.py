@@ -1,13 +1,15 @@
-"""ntfy, Discord, the fixture, and the Home Assistant interface that is not built yet.
+"""ntfy, Discord, Home Assistant and the fixture.
 
 ntfy: https://docs.ntfy.sh/publish/#publish-as-json and the /v1/health endpoint.
 Discord: https://discord.com/developers/docs/resources/webhook (execute and get).
-Neither has been tried against a live service.
+Home Assistant: POST /api/services/notify/<action> and GET /api/services, with the payloads from
+https://companion.home-assistant.io/docs/notifications/critical-notifications
+None has been tried against a live service.
 """
 
 from __future__ import annotations
 
-import abc
+import re
 
 import httpx
 
@@ -16,6 +18,17 @@ from .base import HttpChannel, Message, NotificationAdapter, SendError, Unconfig
 
 DISCORD_LIMIT = 2000
 NTFY_LIMIT = 4000
+HOMEASSISTANT_LIMIT = 4000
+#: The priority that breaks through silent and Do Not Disturb: alarms and the wake tier.
+CRITICAL = 5
+#: Message texts the companion apps obey as instructions instead of showing.
+#: https://companion.home-assistant.io/docs/notifications/notification-commands
+APP_COMMANDS = re.compile(
+    r"\s*(command_|kiosk_|(clear_notification|clear_badge|delete_alert|remove_channel|"
+    r"request_location_update|update_complications|update_widgets|update_complete|tts)\s*$)",
+    re.IGNORECASE,
+)
+ACTION_NAME = re.compile(r"[a-z0-9_]+")
 
 
 class NtfyChannel(HttpChannel):
@@ -76,21 +89,53 @@ class DiscordChannel(HttpChannel):
         await self.request("GET", self.webhook)
 
 
-class WakeChannel(NotificationAdapter):
-    """Home Assistant Companion critical alerts, which bypass silent and Do Not Disturb.
-
-    Reserved for the wake tier. Not implemented: an implementation provides ``send`` and
-    ``check``, and ``build_channels`` returns it in place of the unconfigured stand-in.
-    """
+class HomeAssistantChannel(HttpChannel):
+    """Pushes to the Home Assistant companion app through one of its notify actions."""
 
     id = "homeassistant"
-    name = "Home Assistant critical"
+    name = "Home Assistant"
 
-    @abc.abstractmethod
-    async def send(self, message: Message) -> None: ...
+    def __init__(
+        self, url: str, token: str, action: str, http: httpx.AsyncClient | None = None
+    ) -> None:
+        super().__init__(http)
+        self.url = url.rstrip("/")
+        self.headers = {"Authorization": f"Bearer {token}"}
+        self.action = action
 
-    @abc.abstractmethod
-    async def check(self) -> None: ...
+    async def send(self, message: Message) -> None:
+        text = message.body[:HOMEASSISTANT_LIMIT]
+        # Text from agents must not be able to operate the phone.
+        if APP_COMMANDS.match(text):
+            text = f"Message: {text}"
+        body: dict = {"title": message.title, "message": text}
+        # Android reads ttl, priority and channel; iOS reads push. Each ignores the rest.
+        if message.priority >= CRITICAL:
+            body["data"] = {
+                "ttl": 0,
+                "priority": "high",
+                "channel": "alarm_stream",
+                "push": {"sound": {"name": "default", "critical": 1, "volume": 1.0}},
+            }
+        elif message.priority == CRITICAL - 1:
+            body["data"] = {"ttl": 0, "priority": "high"}
+        await self.request(
+            "POST",
+            f"{self.url}/api/services/notify/{self.action}",
+            headers=self.headers,
+            json=body,
+        )
+
+    async def check(self) -> None:
+        # Listing the actions sends nothing and proves both the token and the action name.
+        response = await self.request("GET", f"{self.url}/api/services", headers=self.headers)
+        try:
+            actions = next(d["services"] for d in response.json() if d["domain"] == "notify")
+            found = self.action in actions
+        except (ValueError, KeyError, TypeError, StopIteration):
+            raise SendError("Home Assistant did not list any notify actions") from None
+        if not found:
+            raise SendError("Home Assistant has no notify action with that name")
 
 
 class FixtureChannel(NotificationAdapter):
@@ -112,18 +157,18 @@ class FixtureChannel(NotificationAdapter):
 
 
 def build_channels(settings: Settings) -> dict[str, NotificationAdapter]:
-    wake = UnconfiguredChannel(
-        WakeChannel.id, WakeChannel.name, "Home Assistant critical alerts are not built yet"
-    )
     if settings.fixtures:
         return {
             "discord": FixtureChannel("discord", "Discord"),
             "ntfy": FixtureChannel("ntfy", "ntfy"),
-            "homeassistant": wake,
+            "homeassistant": FixtureChannel("homeassistant", "Home Assistant"),
         }
     webhook = settings.discord_webhook.get_secret_value()
     topic = settings.ntfy_topic.get_secret_value()
     token = settings.ntfy_token.get_secret_value()
+    home_token = settings.homeassistant_token.get_secret_value()
+    # Home Assistant shows the action as notify.mobile_app_x; either spelling is accepted.
+    action = settings.homeassistant_notify.strip().removeprefix("notify.")
     return {
         "discord": DiscordChannel(webhook)
         if webhook
@@ -131,5 +176,12 @@ def build_channels(settings: Settings) -> dict[str, NotificationAdapter]:
         "ntfy": NtfyChannel(settings.ntfy_url, topic, token)
         if settings.ntfy_url and topic
         else UnconfiguredChannel("ntfy", "ntfy", "Set SUNNY_OS_NTFY_URL and SUNNY_OS_NTFY_TOPIC"),
-        "homeassistant": wake,
+        "homeassistant": HomeAssistantChannel(settings.homeassistant_url, home_token, action)
+        if settings.homeassistant_url and home_token and ACTION_NAME.fullmatch(action)
+        else UnconfiguredChannel(
+            "homeassistant",
+            "Home Assistant",
+            "Set SUNNY_OS_HOMEASSISTANT_URL, SUNNY_OS_HOMEASSISTANT_TOKEN and "
+            "SUNNY_OS_HOMEASSISTANT_NOTIFY",
+        ),
     }

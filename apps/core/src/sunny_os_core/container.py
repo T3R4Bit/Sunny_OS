@@ -415,7 +415,12 @@ class Core:
             Integration("vault", "Vault", lambda: fixture_vault, ("SUNNY_OS_VAULT_DIR",), vault),
             channel("ntfy", "SUNNY_OS_NTFY_URL", "SUNNY_OS_NTFY_TOPIC", "SUNNY_OS_NTFY_TOKEN"),
             channel("discord", "SUNNY_OS_DISCORD_WEBHOOK_URL"),
-            channel("homeassistant"),
+            channel(
+                "homeassistant",
+                "SUNNY_OS_HOMEASSISTANT_URL",
+                "SUNNY_OS_HOMEASSISTANT_TOKEN",
+                "SUNNY_OS_HOMEASSISTANT_NOTIFY",
+            ),
         ]
 
     # ── wiring ────────────────────────────────────────────────────────────────

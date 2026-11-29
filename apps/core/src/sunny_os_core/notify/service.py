@@ -21,10 +21,10 @@ log = logging.getLogger(__name__)
 
 TIERS: tuple[str, ...] = get_args(Tier)
 CHANNELS: tuple[str, ...] = get_args(ChannelId)
-#: What each tier may be routed to. Home Assistant critical alerts are kept for waking.
+#: What each tier may be routed to. Only Home Assistant serves the wake tier.
 ALLOWED: dict[str, tuple[str, ...]] = {
-    "info": ("discord", "ntfy"),
-    "important": ("discord", "ntfy"),
+    "info": ("discord", "ntfy", "homeassistant"),
+    "important": ("discord", "ntfy", "homeassistant"),
     "wake": ("homeassistant",),
 }
 PRIORITY = {"info": 3, "important": 4, "wake": 5}

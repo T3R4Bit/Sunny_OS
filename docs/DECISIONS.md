@@ -158,9 +158,12 @@ spec says alerts queue while sleeping; an alarm that waits until you wake is no
 alarm. Alarms also skip the rate limit. Reminders, approvals and errors are held until you wake.
 Alternative: queue alarms too.
 
-**An alarm is only a push until Home Assistant is connected.** It goes to the important tier (ntfy,
-priority 5). Whether that wakes a silenced phone depends on the phone's ntfy settings. The wake
-tier is reserved for Home Assistant critical alerts, which is an interface with no implementation.
+**Home Assistant can serve every tier.** The owner asked for notifications through its companion
+app. Priority 5 (alarms and the wake tier) is sent as a critical alert that bypasses silent and Do
+Not Disturb; priority 4 is sent for immediate delivery; the rest are ordinary. Default routes are
+unchanged, so it is used once it is ticked in Settings or named in `SUNNY_OS_NOTIFY_ROUTES`.
+Message text that the app would obey as a command is prefixed so that it is only shown.
+Alternative: keep it for the wake tier only.
 
 **Tiers.** Information goes to Discord, important to ntfy; routing is stored and editable in
 Settings, and either tier may use both. Approvals are important, agent errors are information. Once
