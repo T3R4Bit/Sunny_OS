@@ -5,8 +5,8 @@ commit `8fc0374447313e276f6b9a2764bfc750190c966a` (2026-11-23). Paths and line n
 that commit. The tag is also recorded in code as `HERMES_TAG` in
 `apps/core/src/sunny_os_core/hermes/base.py`.
 
-Everything here was read from source. **None of it has been exercised against a running Hermes**;
-see the last section.
+Everything here was read from source. **Only the calls made by `hermes-check` have been exercised
+against a running Hermes**, and that one is version 0.23.3; see the last section.
 
 ## Authentication
 
@@ -68,7 +68,16 @@ Session statuses: `idle`, `starting`, `waiting`, `working`, `streaming`, `resumi
 | `approval` | `session_id, request_id, command, description, choices[], tool_name, kind?, path?, host?, risk?` | `{"choice": "once"\|"session"\|"always"\|"deny"}` | params `contracts/server_requests.py:184`, result `:226`, registration `:234`, choices `:166` |
 
 Other kinds (`clarify`, `sudo`, `secret`, vault prompts, desktop bridges) are answered with a
-JSON-RPC `-32601` error: Sunny OS v0 has no card for them.
+JSON-RPC `4404` ("not shown") error: Sunny OS v0 has no card for them. Hermes then waits for the
+other attached clients, and settles the prompt only when every client that can answer has declined
+(`tui_gateway/server_requests.py:131`, `:302`). Any other error code settles it at once.
+
+## Unknown profiles
+
+A profile that does not exist answers RPC error `4064` (`tui_gateway/server.py:444`,
+`tui_gateway/rpc_dispatch.py:37`) or REST 404 (`hermes_cli/web_server_cron.py:189`), both with the
+message `Profile '<name>' does not exist.` Core leaves such a profile out of the project list, chat
+list, usage totals and session watch, and logs it once. Other requests naming it fail.
 
 ## Events used
 
@@ -122,7 +131,13 @@ shows the section as unavailable if the shape differs.
 2. If the TrueNAS app runs the dashboard inside the gateway, `gateway.ready` carries
    `session_authority: true` and some methods route through "canonical" handlers
    (`tui_gateway/contracts/canonical_sessions.py`). Parameter acceptance there is untested.
-3. Whether the installed Hermes version matches the pinned tag.
+3. Whether the differences between the installed version and the pinned tag matter for the calls
+   not yet exercised. The installed version is 0.23.3.
 
-`uv run core hermes-check` calls each read-only endpoint against the configured server and prints
+`uv run core hermes-check` calls read-only endpoints against the configured server and prints
 which ones answer with the expected keys.
+
+On 2026-11-28 these passed against 0.23.3, signed in with the session token: `/api/status`,
+`/api/system/stats`, the `projects.tree` RPC, `/api/sessions`, `/api/sessions/search`,
+`/api/chat/workspaces`, `/api/fs/list`, `/api/analytics/usage` and `/api/cron/jobs`. Everything else
+in this file is still unexercised.

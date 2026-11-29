@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from collections.abc import Coroutine
 from datetime import timedelta
 
 from .activity import ActivityLog
-from .adapters import calendar, system, weather
+from .adapters import SourceError, calendar, system, weather
 from .auth import AuthStore
 from .bus import EventBus
+from .capabilities import CapabilityRegistry, Integration, Pending
 from .clock import Clock, iso, logging_day, parse_iso
 from .config import Settings
 from .db import Database
@@ -31,14 +33,17 @@ from .money.service import MoneyService
 from .money.warren import FixtureWarren, HttpWarren, UnconfiguredWarren, WarrenAdapter
 from .night.jobs import NightRunner
 from .night.research import Fetcher
+from .notify.channels import build_channels
+from .notify.service import Notifier
+from .reminders.service import ReminderService
 from .schemas import (
-    AdapterStatus,
     AgentData,
     AgentEvent,
     ApprovalsData,
     ChatDelta,
     EventsData,
     SystemData,
+    Tier,
     WeatherData,
 )
 from .security import RateLimiter
@@ -51,6 +56,8 @@ from .widgets import Source, WidgetHub
 
 log = logging.getLogger(__name__)
 TICK_SECONDS = 5
+#: How late an alarm can be while core is running.
+ALARM_TICK_SECONDS = 1
 METRIC_EVERY = timedelta(minutes=5)
 
 
@@ -71,6 +78,8 @@ class Core:
         self.auth = AuthStore(self.db, self.clock)
         self.signal_limit = RateLimiter(30, 60)
         self.login_limit = RateLimiter(10, 60)
+        self.check_limit = RateLimiter(6, 60)
+        self.test_limit = RateLimiter(10, 60)
 
         self.hermes = hermes or self._build_hermes()
         self.calendar: calendar.CalendarAdapter
@@ -118,6 +127,15 @@ class Core:
             )
 
         self.sleep = SleepService(self.db, self.clock, self.bus)
+        self.notifier = Notifier(
+            self.db,
+            self.clock,
+            lambda: self.sleep.sleeping,
+            build_channels(settings),
+            settings.notify_routes,
+            settings.notify_limits,
+        )
+        self.reminders = ReminderService(self.db, self.clock, self.bus, self.sleep, self.notifier)
         self.tasks = TaskStore(self.db, self.clock)
         self.money = MoneyService(money, warren, self.clock)
         self.health = HealthService(
@@ -160,6 +178,13 @@ class Core:
             self.db, self.clock, self.health, self.money, self.hermes, self.activity
         )
         self.widgets = WidgetHub(self.db, self.clock, self.bus, self._sources())
+        self.capabilities = CapabilityRegistry(
+            self.db,
+            self.clock,
+            self._integrations(),
+            settings.secret_values,
+            settings.key_expiry_dates,
+        )
         self.hermes.on(self._on_hermes)
         self.sleep.on_transition(self._on_transition)
         self._background: set[asyncio.Task] = set()
@@ -276,6 +301,123 @@ class Core:
             ],
         )
 
+    # ── capabilities ──────────────────────────────────────────────────────────
+
+    def _integrations(self) -> list[Integration]:
+        """Every outside system, with a read-only way to tell whether it answers."""
+
+        async def hermes() -> None:
+            await self.hermes.status()
+            # The status page can answer while the live connection is refused.
+            await self.hermes.live_sessions()
+
+        async def events() -> None:
+            now = self.clock.now()
+            await self.calendar.events(now, now + timedelta(days=1))
+
+        async def weather_now() -> None:
+            await self.weather.current()
+
+        async def garmin() -> None:
+            # Judged by the twice-daily sync: signing in for a check risks a locked account.
+            if self.health.error:
+                raise SourceError(self.health.error)
+            if not self.db.get("health.last_sync"):
+                raise Pending("waiting for the first sync")
+
+        async def accounts() -> None:
+            await self.money.adapter.accounts()
+
+        async def warren() -> None:
+            await self.money.warren.snapshot()
+
+        async def hosts() -> None:
+            offline = [h.name for h in await self.system.hosts() if not h.online]
+            if offline:
+                raise SourceError(f"offline: {', '.join(offline)}")
+
+        async def vault() -> None:
+            folder = self.settings.vault_dir
+            if folder.exists() and not os.access(folder, os.W_OK):
+                raise SourceError("the vault folder cannot be written")
+            if not folder.exists() and not self.settings.fixtures:
+                raise SourceError("the vault folder does not exist")
+
+        def channel(name: str, *settings: str) -> Integration:
+            found = self.notifier.channels[name]
+            return Integration(
+                name,
+                found.name,
+                lambda: found.mode,
+                settings,
+                found.check,
+                getattr(found, "missing", ""),
+            )
+
+        fixture_vault = "fixture" if self.settings.fixtures else "real"
+        return [
+            Integration(
+                "hermes",
+                "Hermes",
+                lambda: self.hermes.mode,
+                ("HERMES_URL", "HERMES_DASHBOARD_SESSION_TOKEN"),
+                hermes,
+                "Set HERMES_URL and HERMES_DASHBOARD_SESSION_TOKEN",
+            ),
+            Integration(
+                "calendar",
+                "Calendar",
+                lambda: self.calendar.mode,
+                ("SUNNY_OS_ICS_URLS",),
+                events,
+                "Set SUNNY_OS_ICS_URLS",
+            ),
+            Integration(
+                "weather",
+                "Weather",
+                lambda: self.weather.mode,
+                ("OPENWEATHER_API_KEY", "SUNNY_OS_LAT", "SUNNY_OS_LON"),
+                weather_now,
+                "Set OPENWEATHER_API_KEY, SUNNY_OS_LAT and SUNNY_OS_LON",
+            ),
+            Integration(
+                "garmin",
+                "Garmin",
+                lambda: self.health.adapter.mode,
+                ("GARMIN_EMAIL", "GARMIN_PASSWORD"),
+                garmin,
+                "Set GARMIN_EMAIL and GARMIN_PASSWORD",
+            ),
+            Integration(
+                "money",
+                "Money",
+                lambda: self.money.adapter.mode,
+                ("SUNNY_OS_MONEY_CSV_DIR",),
+                accounts,
+                "Set SUNNY_OS_MONEY_CSV_DIR",
+            ),
+            Integration(
+                "warren",
+                "Warren",
+                lambda: self.money.warren.mode,
+                ("SUNNY_OS_WARREN_URL", "SUNNY_OS_WARREN_TOKEN"),
+                warren,
+                "Set SUNNY_OS_WARREN_URL",
+            ),
+            Integration(
+                "metrics",
+                "System metrics",
+                lambda: self.system.mode,
+                ("SUNNY_OS_METRICS_TARGETS",),
+                hosts,
+                "Set SUNNY_OS_METRICS_TARGETS",
+            ),
+            Integration("vault", "Vault", lambda: fixture_vault, ("SUNNY_OS_VAULT_DIR",), vault),
+            channel("ntfy", "SUNNY_OS_NTFY_URL", "SUNNY_OS_NTFY_TOPIC", "SUNNY_OS_NTFY_TOKEN"),
+            channel("discord", "SUNNY_OS_DISCORD_WEBHOOK_URL"),
+            channel("homeassistant"),
+        ]
+
     # ── wiring ────────────────────────────────────────────────────────────────
 
     def spawn(self, work: Coroutine) -> None:
@@ -302,9 +444,9 @@ class Core:
             self.activity.record(payload)
             self.bus.publish("agent", payload.model_dump(exclude_none=True))
             if payload.type == "approval":
-                self.sleep.alert(f"Approval needed: {payload.project}")
+                self._alert("important", f"Approval needed: {payload.project}")
             elif payload.type == "error":
-                self.sleep.alert(f"Agent error in {payload.project}")
+                self._alert("info", f"Agent error in {payload.project}")
             elif payload.type == "session_end" and payload.session_id:
                 self.night.queue_summary(payload.profile, payload.session_id)
             self.refresh_soon("agent")
@@ -317,6 +459,11 @@ class Core:
                 "projects": ("activity",),
             }
             self.refresh_soon(*targets.get(str(payload), ()))
+
+    def _alert(self, tier: Tier, text: str) -> None:
+        """Shown in the app and pushed by tier. Both wait while the owner sleeps."""
+        self.sleep.alert(text)
+        self.notifier.notify(tier, "Sunny OS", text, "agent", collapse=True)
 
     def _on_transition(self, change: Transition) -> None:
         try:
@@ -336,10 +483,12 @@ class Core:
                 self.sleep.tick()
                 await self.widgets.poll_due(time.monotonic())
                 self.spawn(self._slow_jobs())
+                self.spawn(self.capabilities.check_due())
                 today = self.clock.now().date()
                 if pruned != today:
                     pruned = today
                     self.activity.prune()
+                    self.notifier.prune()
                     self.db.run(
                         "DELETE FROM metrics WHERE ts < ?",
                         (iso(self.clock.now() - timedelta(days=14)),),
@@ -349,6 +498,19 @@ class Core:
             except Exception:
                 log.exception("scheduler tick failed")
             await asyncio.sleep(TICK_SECONDS)
+
+    async def _alarms(self) -> None:
+        """Its own quick loop, so a slow widget never delays an alarm."""
+        while True:
+            try:
+                self.reminders.tick()
+                if not self.notifier.busy:
+                    self.spawn(self.notifier.deliver_due())
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("alarm tick failed")
+            await asyncio.sleep(ALARM_TICK_SECONDS)
 
     async def _slow_jobs(self) -> None:
         if getattr(self, "_slow_running", False):
@@ -367,31 +529,14 @@ class Core:
 
             await seed(self)
         await self.hermes.start()
+        self.notifier.recover()
         self._scheduler_task = asyncio.create_task(self._scheduler())
+        self._alarm_task = asyncio.create_task(self._alarms())
 
     async def stop(self) -> None:
-        tasks = [self._scheduler_task, *self._background]
+        tasks = [self._scheduler_task, self._alarm_task, *self._background]
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         await self.hermes.stop()
         self.db.close()
-
-    def adapter_statuses(self) -> list[AdapterStatus]:
-        pairs = [
-            ("Hermes", self.hermes.mode, "HERMES_URL"),
-            ("Calendar", self.calendar.mode, "SUNNY_OS_ICS_URLS"),
-            ("Weather", self.weather.mode, "OPENWEATHER_API_KEY"),
-            ("Garmin", self.health.adapter.mode, "GARMIN_EMAIL"),
-            ("Money", self.money.adapter.mode, "SUNNY_OS_MONEY_CSV_DIR"),
-            ("Warren", self.money.warren.mode, "SUNNY_OS_WARREN_URL"),
-            ("System metrics", self.system.mode, "SUNNY_OS_METRICS_TARGETS"),
-        ]
-        return [
-            AdapterStatus(
-                name=name,
-                mode=mode,  # type: ignore[arg-type]
-                detail=f"set {variable}" if mode == "unconfigured" else "",
-            )
-            for name, mode, variable in pairs
-        ]

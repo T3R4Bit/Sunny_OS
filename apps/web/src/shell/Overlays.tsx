@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { resolvePending, store, useApp } from "../lib/core";
 import { useNow } from "../lib/hooks";
 import { openExternal } from "../lib/platform";
+import { navigate } from "../lib/router";
 
 function SleepBanner() {
   const pending = useApp((s) => s.sleep?.pending);
@@ -51,13 +52,17 @@ function Notices() {
           {notice}
         </button>
       )}
-      {alerts.slice(-3).map((alert) => (
+      {alerts.map((alert) => (
         <button
           type="button"
           key={alert.id}
           className="notice panel tone-alert"
           title="Dismiss"
-          onClick={() => store.set((s) => ({ alerts: s.alerts.filter((a) => a.id !== alert.id) }))}
+          onClick={() => {
+            store.set((s) => ({ alerts: s.alerts.filter((a) => a.id !== alert.id) }));
+            // Opens the list, where it can be snoozed or finished.
+            if (alert.level === "alarm") navigate("/alarms");
+          }}
         >
           {alert.text}
         </button>

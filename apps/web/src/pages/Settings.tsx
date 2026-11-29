@@ -5,11 +5,23 @@ import {
   type SleepLog,
   unwrap,
 } from "@sunny-os/api";
-import { ago, Button, Dialog, Empty, hhmm, Panel, Skeleton, shortDate, Tag } from "@sunny-os/ui";
+import {
+  ago,
+  Button,
+  clockTime,
+  Dialog,
+  Empty,
+  Panel,
+  Skeleton,
+  shortDate,
+  Tag,
+} from "@sunny-os/ui";
 import { useState } from "react";
 import { api, report, signedOut, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
+import Integrations from "./Integrations";
+import Notifications from "./Notifications";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
 type StateName = Schemas["Correction"]["state"];
@@ -37,26 +49,9 @@ export default function Settings() {
         </Button>
       </header>
       <div className="columns">
-        <Panel title="Sources">
-          {info.data ? (
-            <ul className="list">
-              {info.data.adapters.map((a) => (
-                <li key={a.name}>
-                  <span className="grow">{a.name}</span>
-                  <span className="mono faint">{a.detail}</span>
-                  <Tag
-                    tone={a.mode === "real" ? "sunny" : a.mode === "fixture" ? "action" : "neutral"}
-                  >
-                    {a.mode}
-                  </Tag>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Skeleton lines={6} />
-          )}
-        </Panel>
-        <Panel title="This installation">
+        <Integrations />
+        <Notifications />
+        <Panel title="This installation" className="span-all">
           {info.data ? (
             <dl className="facts mono">
               <dt>version</dt>
@@ -116,7 +111,8 @@ function SleepPanel({
       actions={
         log.data && (
           <span className="mono faint">
-            usual {log.data.bedtime}–{log.data.wake_time} · learned from{" "}
+            usual {clockTime(`1970-01-01T${log.data.bedtime}`)}–
+            {clockTime(`1970-01-01T${log.data.wake_time}`)} · learned from{" "}
             {log.data.learned_from_nights} nights
           </span>
         )
@@ -150,7 +146,7 @@ function SleepPanel({
               {log.data.transitions.map((t) => (
                 <tr key={t.id}>
                   <td className="mono">
-                    {shortDate(t.ts)} {hhmm(t.ts)}
+                    {shortDate(t.ts)} {clockTime(t.ts)}
                   </td>
                   <td className="mono">
                     {t.from_state} → {t.to_state}
@@ -163,7 +159,7 @@ function SleepPanel({
                   <td className="mono">
                     {t.corrected_state && t.corrected_ts ? (
                       <span className="tone-action tinted">
-                        {t.corrected_state} {hhmm(t.corrected_ts)} {t.note}
+                        {t.corrected_state} {clockTime(t.corrected_ts)} {t.note}
                       </span>
                     ) : (
                       editable && (

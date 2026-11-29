@@ -10,7 +10,7 @@ import {
   type WidgetSize,
 } from "./grid";
 import { Boundary, Button, Empty, Skeleton } from "./primitives";
-import { hhmm } from "./time";
+import { clockTime } from "./time";
 
 export interface WidgetViewProps<D = unknown> {
   data: D;
@@ -72,7 +72,7 @@ export const WidgetFrame = memo(function WidgetFrame({
         <h2 className="label">{definition.title}</h2>
         {stale && source?.updated_at && (
           <span className="stale mono" title={source.error ?? undefined}>
-            stale since {hhmm(source.updated_at)}
+            stale since {clockTime(source.updated_at)}
           </span>
         )}
       </header>
@@ -110,7 +110,10 @@ export function WidgetGrid({
   const rows = Math.max(rowsOf(placed), 1);
   const gap = 10;
   const fit = (height - gap * (Math.max(rows, 3) - 1)) / Math.max(rows, 3);
-  const rowHeight = columns === 2 ? 170 : Math.max(150, Math.floor(fit));
+  // Three rows are meant to share one screen (the Pi has little height to spare). A taller grid
+  // scrolls anyway, so its rows keep enough room for the clock and the sleep buttons.
+  const floor = rows > 3 ? 200 : 150;
+  const rowHeight = columns === 2 ? 170 : Math.max(floor, Math.floor(fit));
   const [dragging, setDragging] = useState<string | null>(null);
   const latest = useRef(items);
   latest.current = items;

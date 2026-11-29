@@ -4,8 +4,10 @@ import asyncio
 import json
 
 import httpx
+import pytest
 import websockets
 from sunny_os_core.clock import Clock
+from sunny_os_core.hermes.base import HermesUnavailable
 from sunny_os_core.hermes.events import SessionMeta, normalize
 from sunny_os_core.hermes.real import RealHermes
 
@@ -105,10 +107,66 @@ async def test_gateway_handshake_rpc_and_approval():
 
     replies = {f["id"]: f for f in received if "method" not in f}
     assert replies["srq-abc"]["result"] == {"choice": "once"}
-    assert replies["srq-sudo"]["error"]["code"] == -32601
+    assert replies["srq-sudo"]["error"]["code"] == 4404
     capabilities = next(f for f in received if f.get("method") == "client.capabilities")
     assert capabilities["params"] == {"server_requests": True}
     assert any(kind == "agent" and e.type == "approval" for kind, e in events)
+
+
+async def test_profiles_hermes_lacks_are_skipped(monkeypatch):
+    activated = asyncio.Event()
+
+    async def gateway(socket):
+        async def send(frame):
+            await socket.send(json.dumps(frame))
+
+        await send({"jsonrpc": "2.0", "method": "event", "params": {"type": "gateway.ready"}})
+        async for raw in socket:
+            frame = json.loads(raw)
+            method, params = frame.get("method"), frame.get("params") or {}
+            reply = {"jsonrpc": "2.0", "id": frame.get("id")}
+            if params.get("profile") == "school":
+                message = "Profile 'school' does not exist."
+                await send({**reply, "error": {"code": 4064, "message": message}})
+                continue
+            result: dict = {}
+            if method == "projects.tree":
+                result = {"projects": [{"id": "p1", "label": "one", "sessionIds": ["stored"]}]}
+            elif method == "session.active_list":
+                result = {"sessions": [{"id": "live", "session_key": "stored"}]}
+            elif method == "session.activate":
+                activated.set()
+            await send({**reply, "result": result})
+
+    def rest(request):
+        profile = request.url.params["profile"]
+        if profile == "school":
+            return httpx.Response(404, json={"detail": "Profile 'school' does not exist."})
+        if request.url.path == "/api/sessions":
+            return httpx.Response(200, json={"sessions": [{"id": "chat"}], "total": 1})
+        return httpx.Response(200, json={"daily": [{"day": "2026-11-28", "sessions": 2}]})
+
+    pause = asyncio.sleep
+    monkeypatch.setattr(asyncio, "sleep", lambda delay: pause(min(delay, 0.01)))
+    async with websockets.serve(gateway, "127.0.0.1", 0) as server:
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        http = httpx.AsyncClient(base_url=url, transport=httpx.MockTransport(rest))
+        # The missing profile comes first, so one failure cannot hide the ones after it.
+        adapter = RealHermes(url, "token", ["school", "default"], Clock(), http)
+        await adapter.start()
+        try:
+            await asyncio.wait_for(activated.wait(), 5)
+            (live,) = await adapter.live_sessions()
+            assert live.project == "one"
+            assert await adapter.projects("school") == []
+            assert [p.id for p in await adapter.projects("default")] == ["p1"]
+            assert (await adapter.usage(7)).days[0].sessions == 2
+            assert (await adapter.chats("school", "", 10, 0)).chats == []
+            assert (await adapter.chats(None, "", 10, 0)).total == 1
+            with pytest.raises(HermesUnavailable):
+                await adapter.create_session("school", None, None, "request")
+        finally:
+            await adapter.stop()
 
 
 async def test_unconfigured_hermes_degrades_without_crashing(tmp_path):

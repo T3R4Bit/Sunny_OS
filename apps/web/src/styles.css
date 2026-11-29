@@ -238,6 +238,13 @@ a {
   font: 500 var(--font-size-hero) / 1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.clock-period {
+  margin-left: var(--space-1);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0;
 }
 
 .figure {
@@ -388,6 +395,32 @@ a {
 
 .question legend {
   margin-bottom: var(--space-1);
+}
+
+/* ── alarms ─────────────────────────────────────────────────────────────── */
+
+.alarms {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.alarm-lists {
+  grid-column: -2 / -1;
+}
+
+.parsed {
+  min-height: 56px;
+}
+
+.list > li.reminder {
+  flex-wrap: wrap;
+}
+
+.reminder .grow {
+  min-width: 220px;
+  overflow-wrap: anywhere;
 }
 
 /* ── master and detail ──────────────────────────────────────────────────── */
@@ -728,7 +761,7 @@ button.notice.tone-alert {
 
 .observer-ticker li {
   display: grid;
-  grid-template-columns: 6ch 14ch minmax(0, 1fr);
+  grid-template-columns: 8ch 14ch minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -837,6 +870,10 @@ button.notice.tone-alert {
   .master[data-selected] > .master-list,
   .master:not([data-selected]) > .master-detail {
     display: none;
+  }
+
+  .alarms {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .debrief-section {

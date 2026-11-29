@@ -34,6 +34,30 @@ After the rename on 2026-11-28, lint, typecheck, all Python, TypeScript and Rust
 32 Playwright tests, the installer build and the desktop smoke test passed again. The Docker image
 was not rebuilt (Docker Desktop would not start), and cold start was not measured again.
 
+## Foundation phase (2026-11-29, fixtures only)
+
+| Piece | Status |
+| --- | --- |
+| Capability registry and Settings panel | Done |
+| Notify channel: ntfy, Discord, fixtures | Done. No real message sent |
+| Alarms and reminders | Done |
+
+| Check | Result |
+| --- | --- |
+| Lint, typecheck, web build, `pnpm budgets` (91.8 KB) | Pass |
+| Python tests | 259 pass |
+| TypeScript tests | 29 pass |
+| Playwright, installed Chrome | All 38 pass. Run in groups, the runner exits cleanly; see below |
+| Rust, Docker, desktop, `pnpm audit`, CI | Not run |
+
+**Playwright hang on Windows.** A whole `pnpm e2e` run passed all 38 tests and then waited until the
+timeout. The runner was removing the browser's temporary profile: the files stayed listed but could
+not be opened, although their permissions allow it, and no browser process was left. Short runs
+clean up in under a second. It happens with Edge and Chrome. ESET and Windows Defender are installed;
+a scanner holding deleted files would explain it, but that is not proven. Until it is, run
+`e2e/budgets.spec.ts`, `e2e/flows.spec.ts` and `e2e/pages.spec.ts` (in `-g` groups) separately,
+each under a timeout. Leftover `playwright_chromiumdev_profile-*` folders in `%TEMP%` can be deleted.
+
 ## Budgets
 
 | Budget | Target | Measured | How |
@@ -52,7 +76,9 @@ because its runners render in software. Cold start is not checked in CI.
 
 ## Not verified
 
-- Anything against a real Hermes, calendar, weather, Garmin, metrics, Warren or money export. The
+- Hermes beyond `hermes-check`, which passed against 0.23.3 on 2026-11-28: no prompt, streaming,
+  approval or live event has been tried.
+- Anything against a real calendar, weather, Garmin, metrics, Warren or money export. The
   real adapters have parser tests on sample payloads, and the Hermes adapter a local stand-in
   gateway. See `docs/hermes-contract.md`, "To verify against the live server".
 - The Pi: kiosk script, memory budget and frame rate on real hardware.

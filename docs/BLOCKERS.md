@@ -10,7 +10,7 @@ the rest of the app keeps working.
 
 | # | Adapter | Exactly what to provide |
 | --- | --- | --- |
-| 1 | Hermes | `HERMES_DASHBOARD_SESSION_TOKEN`: one random value of 32 characters or more (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), set **both** on the Hermes TrueNAS app and in Sunny OS's env. `SUNNY_OS_HERMES_HOST` (or `HERMES_URL`) for port 30433. Hermes on `v0.23.4`. Then run `uv run core hermes-check` and send me its output. |
+| 1 | Hermes | Done on the Windows PC on 2026-11-28. A Docker host still needs the same token in `deploy/.env`. `HERMES_DASHBOARD_SESSION_TOKEN`: one random value of 32 characters or more (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), set **both** on the Hermes TrueNAS app and in Sunny OS's env. `SUNNY_OS_HERMES_HOST` (or `HERMES_URL`) for port 9119. Hermes on `v0.23.4` (it reported 0.23.3 on 2026-11-28). Check with `uv run core hermes-check`. |
 | 2 | Calendar | `SUNNY_OS_ICS_URLS`: the secret iCal address of each calendar, comma separated. |
 | 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT`, `SUNNY_OS_LON`. Do this early: a missed day of pressure cannot be backfilled. |
 | 4 | Garmin | `GARMIN_EMAIL`, `GARMIN_PASSWORD`, `SUNNY_OS_GARMIN_TOKENSTORE` (a writable folder). If the account uses two-factor sign-in, the first login has to be done by hand once to fill the token store. The 365-day backfill runs once on the first sync. |
@@ -19,6 +19,17 @@ the rest of the app keeps working.
 | 7 | System metrics | `SUNNY_OS_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server. |
 | 8 | Research | `SUNNY_OS_RESEARCH_ALLOWLIST`: the hosts night research may fetch. Empty means nothing is fetched. |
 | 9 | Vault | `SUNNY_OS_VAULT_PATH`: the Obsidian folder on the Docker host, writable by uid 10001. |
+
+## Notifications
+
+| What | Exactly what to provide |
+| --- | --- |
+| ntfy (important tier, alarms) | `SUNNY_OS_NTFY_URL` (`https://ntfy.sh` or your server), `SUNNY_OS_NTFY_TOPIC` (hard to guess), and `SUNNY_OS_NTFY_TOKEN` if the topic is protected. Subscribe to the topic in the phone app and allow priority 5 to break through Do Not Disturb. |
+| Discord (information tier) | `SUNNY_OS_DISCORD_WEBHOOK_URL`: a channel's webhook address. |
+| Key expiry dates (optional) | `SUNNY_OS_KEY_EXPIRY`, for example `weather=2027-01-31,hermes=2027-06-01`. |
+| Home Assistant wake alerts | Not built. Until then an alarm is an ntfy push and may not wake you. |
+
+Then restart core and use **Send test** in Settings.
 
 Warren JSON (one `GET`):
 

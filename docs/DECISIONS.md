@@ -50,6 +50,17 @@ webview calls core directly with a bearer token, which needs CORS and exposes th
 
 ## Hermes
 
+**Hermes port 9119, not 30433.** The spec gives 30433; the running app refused it and answered on
+9119 on 2026-11-28. The spec stays as written. Alternative: move the TrueNAS app to 30433.
+
+**Prompts without a card are declined as not shown (`4404`).** Another attached client can still
+answer them. Alternative: send no reply, which leaves the prompt waiting until it times out when
+Sunny OS is the only client.
+
+**A configured profile that Hermes lacks is skipped.** One missing profile no longer stops session
+watching or fails the pages that combine profiles. Alternative: read the profile list from Hermes;
+the shape of `/api/profiles` is unverified.
+
 **Approvals are answered on the server-request frame.** Hermes sends `approval` as a JSON-RPC
 request; core replies on the same id. `approval.respond` exists and is documented, but replying to
 the request is the protocol's primary path. Unverified live.
@@ -120,6 +131,14 @@ are not counted.
 
 ## UI
 
+**Alarm times show in core's timezone** (`SUNNY_OS_TIMEZONE`) on every device, at the owner's
+request on 2026-11-29, because that is the zone a typed time is read in. Other times in the app
+still follow the device.
+
+**12-hour time** ("9:30 PM") everywhere the app writes a time, at the owner's request on 2026-11-29.
+The spec's examples are 24-hour and stay as written. API values stay 24-hour; native time inputs
+follow the device's locale.
+
 **Grid units are columns.** `S` 1x1, `M` 2x1, `L` 2x2 on 12, 6 or 2 columns by device width. Six `L`
 and six `M` widgets make the default exactly one 12 by 3 screen.
 
@@ -128,8 +147,79 @@ only the sidebar, banner, dialog and kiosk bar blur.
 
 **One renderer contract.** Both Observer renderers draw the same shape list from one model.
 
-**Local Playwright uses installed Edge;** CI uses Playwright's Chromium.
+**Local Playwright uses installed Chrome,** or Edge where Chrome is missing; CI uses Playwright's
+Chromium. `SUNNY_OS_E2E_CHANNEL` overrides it. The run has a 10 minute global timeout (see the
+hang in [PROGRESS.md](PROGRESS.md)).
+
+## Notifications and sleep
+
+**An alarm you set yourself goes out while SLEEPING.** Confirmed by the owner on 2026-11-29. The
+spec says alerts queue while sleeping; an alarm that waits until you wake is no
+alarm. Alarms also skip the rate limit. Reminders, approvals and errors are held until you wake.
+Alternative: queue alarms too.
+
+**An alarm is only a push until Home Assistant is connected.** It goes to the important tier (ntfy,
+priority 5). Whether that wakes a silenced phone depends on the phone's ntfy settings. The wake
+tier is reserved for Home Assistant critical alerts, which is an interface with no implementation.
+
+**Tiers.** Information goes to Discord, important to ntfy; routing is stored and editable in
+Settings, and either tier may use both. Approvals are important, agent errors are information. Once
+a channel is configured, core pushes these. An approval held during sleep is still sent after
+waking, even if it was resolved meanwhile.
+
+**At most once over retrying.** Only refused connections, 429 and 5xx are retried (three attempts,
+after 1 and 5 minutes). A timeout is not, because the message may have arrived. A send cut off by a
+restart is marked failed.
+
+**Rate limits** are per channel (Discord 20 and ntfy 10 per 10 minutes). Over the limit,
+information is dropped and recorded, important waits. Test sends ignore sleep, count toward the
+limit and are capped at 10 a minute. History is kept 30 days.
+
+## Alarms and reminders
+
+**One-time only.** Repeating alarms are not built. They are separate from the sleep engine's wake
+alarm.
+
+**Fire once.** The row changes to fired and the notification is recorded in one transaction. A time
+missed while core was stopped fires once at the next start, marked late after 2 minutes.
+
+**Times are parsed in core by rules, with no model,** and saved only after the result is shown.
+Anything not fully understood is rejected. A bare hour on another day reads 7 to 12 as morning or
+noon and 1 to 6 as afternoon; for today it is the next time that hour comes. Before 05:00,
+"tomorrow" means later that calendar day. A weekday that has passed means next week. Numeric dates
+are month/day. A time skipped by a clock change moves forward with a note; a repeated one uses the
+first occurrence still ahead. "Half past 7" and spelled-out minutes are not understood.
+
+**Closed to the kiosk.** Reading needs `read`, changes and parsing need `chat`. Alarm text never
+reaches a kiosk socket.
+
+## Capabilities
+
+**One registry, checked every 15 minutes with read-only calls.** Garmin is never logged in to for a
+check; its state comes from the last sync. Key expiry is only what you declare in
+`SUNNY_OS_KEY_EXPIRY`, because the providers do not report it here. Error text has configured secret
+values removed, and unexpected errors keep only their type. `POST /api/capabilities/check` and
+changing routes need `admin`.
 
 ## Deploy
 
 **One variable moves core between hosts:** `SUNNY_OS_HERMES_HOST`.
+
+## CI
+
+**The Rust build is cached** with `Swatinem/rust-cache@v2`, pinned by major tag like the other
+actions. It keeps dependencies, not Sunny OS's own crate. A new Rust release or a change to
+`Cargo.toml` or `Cargo.lock` changes the key, so the next run may build from cold.
+
+**A newer push cancels the older run of the same pull request.** Runs on `main` are never cancelled.
+
+**`desktop` is skipped when a pull request only touches files it never reads:** `apps/core`,
+`deploy`, `docs`, `e2e`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `playwright.config.ts`,
+`pyproject.toml` and `uv.lock`. The list names what is unused, so a new file runs the job until
+someone adds it. It runs on every push to `main`, and if the filter itself fails. Checked on
+2026-11-29: `pnpm install` and `pnpm build` pass with those paths removed, and the Rust sources and
+Tauri config point outside `src-tauri` only at `apps/web/dist`. If the desktop build starts reading
+one of them, take it off the list in `ci.yml`. Alternative: `paths` on the workflow trigger, which
+would skip every job.
+
+**Playwright stays at one worker,** because the tests share one seeded database.

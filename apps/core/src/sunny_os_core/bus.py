@@ -40,10 +40,12 @@ class EventBus:
         *,
         scope: str = "read",
         chat: str | None = None,
+        kiosk: bool = True,
     ) -> None:
+        """``kiosk=False`` keeps a frame away from kiosk devices."""
         message = self.envelope(kind, data)
         for subscriber in list(self._subscribers):
-            if scope not in subscriber.scopes:
+            if scope not in subscriber.scopes or (not kiosk and "kiosk" in subscriber.scopes):
                 continue
             if chat is not None and chat not in subscriber.chats:
                 continue

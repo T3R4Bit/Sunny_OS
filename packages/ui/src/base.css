@@ -444,6 +444,11 @@ textarea {
   overflow: hidden;
 }
 
+/* A stale time drops to its own line in a narrow widget instead of being cut off. */
+.widget .panel-head {
+  flex-wrap: wrap;
+}
+
 .widget-body {
   flex: 1;
   min-height: 0;

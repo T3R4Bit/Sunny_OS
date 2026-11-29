@@ -1,14 +1,32 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-11-28.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-11-29.
 
 ## Where things stand
 
-- v0 is built and runs on fixtures. Nothing has been connected to a real service.
+- v0 is built and runs on fixtures. Hermes is the only real service connected, and only its
+  read-only check has been run.
 - The project was called Parhelion until 2026-11-28 and is now Sunny OS. Sunny is still the
   assistant; Sunny OS is the app.
-- Next job: connect the real Hermes (steps below). It was postponed on 2026-11-27 because Hermes
-  was out of usage.
+- A source check against the installed 0.23.3 found six problems; see
+  [hermes-compat.md](hermes-compat.md). Missing profiles and prompt cancelling are fixed, with
+  local tests only. Open: chat rename and pin, stored tool names, per-file Git status, stale
+  approval cards.
+- Next job: run Sunny OS against Hermes and try a prompt, streaming, an approval and live events.
+
+## Foundation phase (2026-11-29)
+
+Built on `feat/foundation-notify-alarms` and merged into `docs/post-v0-plan` (pull request 2), so it
+reaches `main` with pull request 1.
+
+- Capability registry, shown in Settings (`capabilities.py`).
+- Notify channel with ntfy, Discord and fixtures, routing, history, limits and test buttons
+  (`notify/`). Neither channel has been tried against a real server.
+- Alarms and reminders at `/alarms` (`reminders/`).
+
+All three were run on fixtures only. The owner confirmed that their own alarms fire during sleep and
+reminders wait. Next: provide the ntfy and Discord settings in [BLOCKERS.md](BLOCKERS.md) and send
+one test from Settings.
 
 ## Set up a new device
 
@@ -38,7 +56,7 @@ Extra tools, only if you need them:
 | --- | --- |
 | Desktop app (Windows) | Rust (rustup) and the Visual Studio 2022 C++ Build Tools |
 | Containers | Docker |
-| `pnpm e2e` | Edge on Windows; elsewhere `pnpm exec playwright install chromium` and set `CI=1` |
+| `pnpm e2e` | Chrome or Edge on Windows; elsewhere `pnpm exec playwright install chromium` and set `CI=1` |
 
 ## What does not travel through Git
 
@@ -50,24 +68,35 @@ Extra tools, only if you need them:
 | `node_modules`, `.venv`, build output and the installer | Rebuild |
 | `.claude/` and agent chat history | Not copied. This file and the other docs carry the context |
 
-## Connect Hermes (next)
+## Connect Hermes
 
-1. In TrueNAS, check that the Hermes app is running, and note its web port and version. The adapter
-   was written for `v0.23.4`.
+Done on the Windows PC on 2026-11-28. Follow these steps on another device or host, reusing the
+token Hermes already has (skip steps 3 and 4).
+
+1. In TrueNAS, check that the Hermes app is running, and note its version. The adapter was written
+   for `v0.23.4`.
 2. Check that this answers with JSON:
-   `http://caliop-truenas.wahoo-sidewinder.ts.net:30433/api/status`
+   `http://caliop-truenas.wahoo-sidewinder.ts.net:9119/api/status`
 3. Make a token of 32 characters or more:
    `uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`
-4. Add it to the Hermes app as `HERMES_DASHBOARD_SESSION_TOKEN` and restart the app.
-5. Copy `.env.example` to `.env`. Set `SUNNY_OS_FIXTURES=0`, `HERMES_URL` and the same token.
+4. In TrueNAS, edit the Hermes app, add the environment variable
+   `HERMES_DASHBOARD_SESSION_TOKEN` and save. Restart the app if saving does not.
+5. Copy `.env.example` to `.env`. Set `SUNNY_OS_FIXTURES=0`, `HERMES_URL`, the same token and
+   `SUNNY_OS_HERMES_PROFILES=default`.
 6. Run `uv run core hermes-check`. It calls only read endpoints and no model. Its output can include
    chat titles and project names.
 
-Last result, 2026-11-27: the TrueNAS hostname resolved from the PC, but port 30433 did not accept a
-connection. The cause is unknown. The tailnet name is `caliop-truenas`; the spec calls the machine
+Last result, 2026-11-28: `hermes-check` passed all nine of its checks against version 0.23.3 on
+port 9119, with the `basic` and `session-token` sign-in providers and one profile (`default`). No
+prompt, streamed reply, approval or live event has been tried. The earlier failures were on port
+30433, the spec's port.
+
+The tailnet name is `caliop-truenas`; the spec calls the machine
 `CaliOP-HOMELAB`, and an earlier version of the deploy files used that as a hostname by mistake.
 
 ## After Hermes
+
+The wider plan (Hermes pack, notifications, voice, mail, security) is in [PLAN.md](PLAN.md).
 
 Everything else needed for real data is in [BLOCKERS.md](BLOCKERS.md). Set up weather early,
 because missed days of air pressure cannot be backfilled.
@@ -80,6 +109,10 @@ because missed days of air pressure cannot be backfilled.
 | 2026-11-27 | Verified on fixtures: tests, lint, typecheck, browser tests, Docker, desktop smoke, budgets. See [PROGRESS.md](PROGRESS.md) |
 | 2026-11-27 | Hermes connection attempted and postponed |
 | 2026-11-28 | Renamed to Sunny OS, re-verified, published to GitHub |
+| 2026-11-28 | Recorded the post-v0 plan in [PLAN.md](PLAN.md). Hermes port 30433 still did not accept a connection from the PC |
+| 2026-11-28 | Found Hermes on port 9119 and updated the compose file, `.env.example` and docs |
+| 2026-11-28 | Set the Hermes session token and passed `hermes-check` against 0.23.3 |
+| 2026-11-29 | Compared the adapter with Hermes 0.23.3 source and fixed the profile and prompt problems |
 
 Why things are built as they are: [DECISIONS.md](DECISIONS.md). Hermes API details:
 [hermes-contract.md](hermes-contract.md). Rules for working in the repo: [AGENTS.md](../AGENTS.md).

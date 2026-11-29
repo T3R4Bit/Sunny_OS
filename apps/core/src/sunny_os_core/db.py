@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -68,7 +69,20 @@ CREATE TABLE IF NOT EXISTS metrics (
 CREATE TABLE IF NOT EXISTS health_days (day TEXT PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS alerts (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, level TEXT NOT NULL,
-  text TEXT NOT NULL, delivered_at TEXT);
+  text TEXT NOT NULL, delivered_at TEXT, source TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS reminders (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, phrase TEXT NOT NULL DEFAULT '',
+  due_at TEXT NOT NULL, status TEXT NOT NULL, fired_at TEXT, done_at TEXT,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS reminders_due ON reminders (status, due_at);
+CREATE TABLE IF NOT EXISTS deliveries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, tier TEXT NOT NULL,
+  channel TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, source TEXT NOT NULL,
+  priority INTEGER NOT NULL, bypass_sleep INTEGER NOT NULL DEFAULT 0,
+  exempt_limit INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT NOT NULL, sent_at TEXT,
+  detail TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS deliveries_status ON deliveries (status, next_attempt_at);
 """
 
 Row = dict[str, Any]
@@ -86,6 +100,13 @@ class Database:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._conn.execute("PRAGMA busy_timeout=5000")
             self._conn.executescript(SCHEMA)
+            self._migrate()
+
+    def _migrate(self) -> None:
+        """Add columns that databases made by an earlier version lack."""
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(alerts)")}
+        if "source" not in columns:
+            self._conn.execute("ALTER TABLE alerts ADD COLUMN source TEXT NOT NULL DEFAULT ''")
 
     def close(self) -> None:
         with self._lock:
@@ -95,6 +116,23 @@ class Database:
         with self._lock:
             cursor = self._conn.execute(sql, tuple(params))
             return cursor.lastrowid or 0
+
+    def change(self, sql: str, params: Iterable[Any] = ()) -> int:
+        """Run a write and return how many rows it changed."""
+        with self._lock:
+            return self._conn.execute(sql, tuple(params)).rowcount
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        """All writes inside land together or not at all. No ``await`` or ``many`` inside."""
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                self._conn.execute("COMMIT")
+            except BaseException:
+                self._conn.execute("ROLLBACK")
+                raise
 
     def many(self, sql: str, rows: Iterable[tuple[Any, ...]]) -> None:
         with self._lock:

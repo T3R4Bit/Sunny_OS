@@ -11,7 +11,14 @@ from pathlib import Path
 from ..adapters import SourceError, Unconfigured
 from ..adapters.calendar import CalendarAdapter
 from ..adapters.weather import WeatherAdapter
-from ..clock import Clock, default_debrief_mode, iso, logging_day, parse_iso
+from ..clock import (
+    Clock,
+    clock12,
+    default_debrief_mode,
+    iso,
+    logging_day,
+    parse_iso,
+)
 from ..db import Database
 from ..health.hints import hm
 from ..health.service import HealthService
@@ -39,7 +46,7 @@ FREE_FROM, FREE_UNTIL, FREE_MINIMUM = time(8), time(20), timedelta(hours=2)
 
 
 def _clock(value: str) -> str:
-    return parse_iso(value).strftime("%H%M")
+    return clock12(parse_iso(value))
 
 
 def _text(*lines: str) -> list[DebriefLine]:
@@ -208,7 +215,7 @@ class DebriefService:
                 end = min(free[0][1], start + timedelta(hours=3))
                 self.add_card(
                     "suggestion",
-                    f"{start:%a} {start:%H%M}-{end:%H%M}  {task.title} block",
+                    f"{start:%a} {clock12(start)}-{clock12(end)}  {task.title} block",
                     f"due {date.fromisoformat(task.due):%a}",
                     {"start": iso(start), "end": iso(end)},
                 )
@@ -308,7 +315,9 @@ class DebriefService:
         if problem:
             return _text(problem)
         rows = [(e.start, f"{_clock(e.start)}  {e.title}") for e in events]
-        rows += [(iso(a), f"{a:%H%M}-{b:%H%M} free") for a, b in self.free_blocks(day, events)]
+        rows += [
+            (iso(a), f"{clock12(a)}-{clock12(b)} free") for a, b in self.free_blocks(day, events)
+        ]
         return _text(*[line for _, line in sorted(rows)]) or _text("no events")
 
     def _task_lines(self, day: date) -> list[DebriefLine]:

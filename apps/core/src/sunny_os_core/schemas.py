@@ -753,12 +753,6 @@ class Health(Model):
 # ── settings ──────────────────────────────────────────────────────────────────
 
 
-class AdapterStatus(Model):
-    name: str
-    mode: Literal["real", "fixture", "unconfigured"]
-    detail: str = ""
-
-
 class SettingsInfo(Model):
     version: str
     fixtures: bool
@@ -766,13 +760,157 @@ class SettingsInfo(Model):
     hermes_tag: str
     vault_dir: str
     wake_alarm: str | None
-    adapters: list[AdapterStatus]
     day_budget_usd: float
     night_budget_usd: float
 
 
 class SettingsPatch(Model):
     wake_alarm: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$|^$")
+
+
+# ── capabilities ──────────────────────────────────────────────────────────────
+
+CapabilityStatus = Literal["not_configured", "connected", "failing", "unchecked"]
+
+
+class Capability(Model):
+    """One integration. Carries setting names, never their values."""
+
+    id: str
+    name: str
+    status: CapabilityStatus
+    fixture: bool
+    detail: str = ""
+    settings: list[str] = Field(default_factory=list)
+    last_checked: str | None = None
+    last_ok: str | None = None
+    key_expires: str | None = None
+    expires_in_days: int | None = None
+
+
+class CapabilityList(Model):
+    items: list[Capability]
+
+
+# ── notifications ─────────────────────────────────────────────────────────────
+
+Tier = Literal["info", "important", "wake"]
+ChannelId = Literal["discord", "ntfy", "homeassistant"]
+DeliveryStatus = Literal[
+    "queued",
+    "pending",
+    "sending",
+    "sent",
+    "failed",
+    "rate_limited",
+    "unavailable",
+    "off",
+    "cancelled",
+]
+
+
+class NotifyRoutes(Model):
+    info: list[ChannelId]
+    important: list[ChannelId]
+    wake: list[ChannelId]
+
+
+class NotifyChannel(Model):
+    id: ChannelId
+    name: str
+    mode: Literal["real", "fixture", "unconfigured"]
+    #: At most ``limit`` messages per ``window_seconds``; null when the channel has no limit.
+    limit: int | None = None
+    window_seconds: int | None = None
+
+
+class Delivery(Model):
+    id: int
+    created_at: str
+    tier: Tier
+    #: Empty when the tier is routed nowhere.
+    channel: str
+    title: str
+    body: str
+    source: str
+    status: DeliveryStatus
+    attempts: int
+    sent_at: str | None = None
+    detail: str = ""
+
+
+class NotifyOverview(Model):
+    routes: NotifyRoutes
+    channels: list[NotifyChannel]
+    deliveries: list[Delivery]
+
+
+class NotifyTest(Model):
+    tier: Tier
+
+
+class NotifyTestResult(Model):
+    deliveries: list[Delivery]
+
+
+# ── reminders ─────────────────────────────────────────────────────────────────
+
+ReminderKind = Literal["alarm", "reminder"]
+
+
+class Reminder(Model):
+    id: str
+    kind: ReminderKind
+    title: str
+    phrase: str
+    due_at: str
+    status: Literal["scheduled", "fired", "done"]
+    fired_at: str | None = None
+    done_at: str | None = None
+
+
+class ReminderList(Model):
+    #: The zone typed times are read in, and the one every device shows them in.
+    timezone: str
+    ringing: list[Reminder]
+    upcoming: list[Reminder]
+    done: list[Reminder]
+
+
+class WhenText(Model):
+    text: str = Field(max_length=120)
+
+
+class ParsedWhen(Model):
+    ok: bool
+    due_at: str | None = None
+    notes: list[str] = Field(default_factory=list)
+    error: str | None = None
+
+
+class ReminderCreate(Model):
+    kind: ReminderKind = "reminder"
+    title: str = Field(min_length=1, max_length=200)
+    #: The instant the owner confirmed, with its UTC offset.
+    due_at: str = Field(max_length=40)
+    phrase: str = Field("", max_length=120)
+
+
+class ReminderPatch(Model):
+    kind: ReminderKind | None = None
+    title: str | None = Field(None, min_length=1, max_length=200)
+    due_at: str | None = Field(None, max_length=40)
+    phrase: str | None = Field(None, max_length=120)
+
+
+class Snooze(Model):
+    minutes: int = Field(ge=1, le=7 * 24 * 60)
+
+
+class ReminderChange(Model):
+    """Pushed when the list changes; the client reads it again."""
+
+    id: str
 
 
 #: Types that travel only over the WebSocket; added to the OpenAPI components for the client.
@@ -785,14 +923,23 @@ class ChatDelta(Model):
 
 
 class AlertData(Model):
-    level: Literal["info", "alert"]
+    level: Literal["info", "alert", "alarm"]
     text: str
     ts: str
 
 
 class WsServerMessage(Model):
     type: Literal[
-        "hello", "snapshot", "widget", "sleep", "agent", "chat", "debrief", "alert", "pong"
+        "hello",
+        "snapshot",
+        "widget",
+        "sleep",
+        "agent",
+        "chat",
+        "debrief",
+        "alert",
+        "reminders",
+        "pong",
     ]
     seq: int
     data: Any = None
@@ -821,4 +968,5 @@ WS_MODELS: list[type[BaseModel]] = [
     SystemData,
     ActivityData,
     SleepState,
+    ReminderChange,
 ]

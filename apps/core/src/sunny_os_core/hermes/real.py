@@ -7,6 +7,7 @@ import contextlib
 import itertools
 import json
 import logging
+import re
 import time
 from datetime import UTC, datetime
 from typing import Any
@@ -36,13 +37,25 @@ from ..schemas import (
     Workspaces,
     Worktree,
 )
-from .base import HermesAdapter, HermesUnavailable, ScheduledJob, Status, Usage, UsageDay
+from .base import (
+    HermesAdapter,
+    HermesProfileMissing,
+    HermesUnavailable,
+    ScheduledJob,
+    Status,
+    Usage,
+    UsageDay,
+)
 from .events import SessionMeta, agent_event, clip, normalize
 
 log = logging.getLogger(__name__)
 
 CHOICES = ["once", "session", "always", "deny"]
-_METHOD_NOT_FOUND = -32601
+# A prompt Sunny OS has no card for is declined as "not shown". Any other error code
+# settles the prompt, cancelling it for every other client attached to the session.
+_NOT_SHOWN = 4404
+_PROFILE_UNAVAILABLE = 4064
+_NO_SUCH_PROFILE = re.compile(r"^Profile '.*' does not exist\.$")
 
 
 def _when(value: Any) -> str | None:
@@ -89,6 +102,7 @@ class RealHermes(HermesAdapter):
         self._approvals: dict[str, ApprovalItem] = {}
         self._approval_live: dict[str, tuple[str, str]] = {}
         self._project_of: dict[str, tuple[str, str]] = {}
+        self._missing: set[str] = set()
 
     # ── connection ────────────────────────────────────────────────────────────
 
@@ -176,7 +190,12 @@ class RealHermes(HermesAdapter):
                 return
             if "error" in frame:
                 error = frame["error"] or {}
-                future.set_exception(HermesUnavailable(str(error.get("message") or error)))
+                message = str(error.get("message") or error)
+                missing = error.get("code") == _PROFILE_UNAVAILABLE and _NO_SUCH_PROFILE.match(
+                    message
+                )
+                kind = HermesProfileMissing if missing else HermesUnavailable
+                future.set_exception(kind(message))
             else:
                 future.set_result(frame.get("result") or {})
 
@@ -222,7 +241,7 @@ class RealHermes(HermesAdapter):
                 {
                     "jsonrpc": "2.0",
                     "id": request_id,
-                    "error": {"code": _METHOD_NOT_FOUND, "message": "not handled by Sunny OS"},
+                    "error": {"code": _NOT_SHOWN, "message": "not shown by Sunny OS"},
                 }
             )
             return
@@ -278,8 +297,12 @@ class RealHermes(HermesAdapter):
                 continue
             if generation is not self._ws:
                 generation, watched = self._ws, set()
+            # Project names are decoration; failing to read them must not stop the watch.
             try:
                 await self._refresh_project_index()
+            except HermesUnavailable as error:
+                log.info("hermes project index: %s", error)
+            try:
                 result = await self.rpc("session.active_list", {})
                 for row in _rows(result, "sessions"):
                     live_id = str(row.get("id") or "")
@@ -311,13 +334,22 @@ class RealHermes(HermesAdapter):
             return
         index: dict[str, tuple[str, str]] = {}
         for profile in self.profiles:
-            result = await self.rpc("projects.tree", {"profile": profile, "preview_limit": 0})
+            try:
+                result = await self.rpc("projects.tree", {"profile": profile, "preview_limit": 0})
+            except HermesProfileMissing:
+                self._skip_profile(profile)
+                continue
             for node in _rows(result, "projects"):
                 if node.get("isNoProject"):
                     continue
                 for session_id in node.get("sessionIds") or []:
                     index[str(session_id)] = (str(node["id"]), str(node.get("label") or node["id"]))
         self._project_of = index
+
+    def _skip_profile(self, profile: str) -> None:
+        if profile not in self._missing:
+            self._missing.add(profile)
+            log.warning("hermes has no profile %r; skipping it", profile)
 
     # ── reads ─────────────────────────────────────────────────────────────────
 
@@ -326,6 +358,11 @@ class RealHermes(HermesAdapter):
             response = await self.http.get(
                 endpoint, params={k: v for k, v in params.items() if v is not None}
             )
+            if response.status_code == 404 and params.get("profile"):
+                body = response.json()
+                detail = str(body.get("detail")) if isinstance(body, dict) else ""
+                if _NO_SUCH_PROFILE.match(detail):
+                    raise HermesProfileMissing(detail)
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as error:
@@ -370,7 +407,11 @@ class RealHermes(HermesAdapter):
         self._resolve(approval_id)
 
     async def projects(self, profile: str) -> list[ProjectSummary]:
-        result = await self.rpc("projects.tree", {"profile": profile, "preview_limit": 0})
+        try:
+            result = await self.rpc("projects.tree", {"profile": profile, "preview_limit": 0})
+        except HermesProfileMissing:
+            self._skip_profile(profile)
+            return []
         return [
             self._project_summary(profile, node)
             for node in _rows(result, "projects")
@@ -476,16 +517,25 @@ class RealHermes(HermesAdapter):
         rows: list[ChatRow] = []
         total = 0
         for name in profiles:
-            if query:
-                body = await self._get("/api/sessions/search", q=query, profile=name, limit=limit)
-                found = [self._chat_row(name, r) for r in _rows(body, "results")]
-                total += len(found)
-            else:
-                body = await self._get(
-                    "/api/sessions", profile=name, limit=min(limit + offset, 100), order="recent"
-                )
-                found = [self._chat_row(name, r) for r in _rows(body, "sessions")]
-                total += int(body.get("total") or len(found)) if isinstance(body, dict) else 0
+            try:
+                if query:
+                    body = await self._get(
+                        "/api/sessions/search", q=query, profile=name, limit=limit
+                    )
+                    found = [self._chat_row(name, r) for r in _rows(body, "results")]
+                    total += len(found)
+                else:
+                    body = await self._get(
+                        "/api/sessions",
+                        profile=name,
+                        limit=min(limit + offset, 100),
+                        order="recent",
+                    )
+                    found = [self._chat_row(name, r) for r in _rows(body, "sessions")]
+                    total += int(body.get("total") or len(found)) if isinstance(body, dict) else 0
+            except HermesProfileMissing:
+                self._skip_profile(name)
+                continue
             # Chats are the sessions that belong to no project.
             rows.extend(r for r in found if r.id not in self._project_of)
         rows.sort(key=lambda r: (r.pinned, r.last_active or ""), reverse=True)
@@ -634,7 +684,11 @@ class RealHermes(HermesAdapter):
         usage = Usage()
         merged: dict[str, UsageDay] = {}
         for profile in self.profiles:
-            body = await self._get("/api/analytics/usage", days=days, profile=profile)
+            try:
+                body = await self._get("/api/analytics/usage", days=days, profile=profile)
+            except HermesProfileMissing:
+                self._skip_profile(profile)
+                continue
             for row in _rows(body, "daily"):
                 day = str(row.get("day"))
                 entry = merged.setdefault(day, UsageDay(day, 0, 0.0, 0))
