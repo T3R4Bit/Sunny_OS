@@ -1,5 +1,6 @@
 """Scheduling: persisted, fired once, held or not held while sleeping."""
 
+import sqlite3
 from datetime import timedelta
 
 import pytest
@@ -260,3 +261,70 @@ async def test_fires_once_across_a_clock_change(quiet, clock, start, target):
         clock.advance(minutes=1)
         fired += [clock.now().isoformat(timespec="seconds")] * len(quiet.reminders.tick())
     assert fired == [target]
+
+
+def _alerts(subscriber) -> list[str]:
+    return [m["data"]["text"] for m in _drain(subscriber) if m["type"] == "alert"]
+
+
+@pytest.mark.parametrize("action", ["complete", "delete", "reschedule", "snooze"])
+async def test_a_held_in_app_alert_goes_with_its_reminder(quiet, clock, action):
+    made = quiet.reminders.create("reminder", "Stale", due(quiet, minutes=1))
+    quiet.reminders.create("reminder", "Kept", due(quiet, minutes=1))
+    quiet.sleep.toggle("sleeping")
+    clock.advance(minutes=1)
+    await run(quiet)
+    subscriber = quiet.bus.subscribe(frozenset({"read"}))
+    if action == "complete":
+        quiet.reminders.complete(made.id)
+    elif action == "delete":
+        quiet.reminders.delete(made.id)
+    elif action == "reschedule":
+        quiet.reminders.update(made.id, due=due(quiet, hours=9))
+    else:
+        quiet.reminders.snooze(made.id, 540)
+    assert quiet.sleep.state().queued_alerts == 1
+    quiet.sleep.toggle("awake")
+    (text,) = _alerts(subscriber)
+    assert "Kept" in text
+
+
+async def test_renaming_replaces_the_held_in_app_alert(quiet, clock):
+    made = quiet.reminders.create("reminder", "Old name", due(quiet, minutes=1))
+    quiet.sleep.toggle("sleeping")
+    clock.advance(minutes=1)
+    await run(quiet)
+    subscriber = quiet.bus.subscribe(frozenset({"read"}))
+    quiet.reminders.update(made.id, title="New name")
+    quiet.sleep.toggle("awake")
+    (text,) = _alerts(subscriber)
+    assert "New name" in text
+
+
+async def test_making_a_held_reminder_an_alarm_shows_it_now_and_once(quiet, clock):
+    made = quiet.reminders.create("reminder", "Urgent", due(quiet, minutes=1))
+    quiet.sleep.toggle("sleeping")
+    clock.advance(minutes=1)
+    await run(quiet)
+    subscriber = quiet.bus.subscribe(frozenset({"read"}))
+    quiet.reminders.update(made.id, kind="alarm")
+    (text,) = _alerts(subscriber)
+    assert text.startswith("Alarm ")
+    quiet.sleep.toggle("awake")
+    assert _alerts(subscriber) == []
+
+
+def test_an_older_alerts_table_gains_its_source(tmp_path):
+    path = tmp_path / "old.sqlite3"
+    old = sqlite3.connect(path)
+    old.execute(
+        "CREATE TABLE alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, "
+        "level TEXT NOT NULL, text TEXT NOT NULL, delivered_at TEXT)"
+    )
+    old.execute("INSERT INTO alerts (ts, level, text) VALUES ('t', 'alert', 'held')")
+    old.commit()
+    old.close()
+    for _ in range(2):
+        db = Database(path)
+        assert db.all("SELECT text, source FROM alerts") == [{"text": "held", "source": ""}]
+        db.close()

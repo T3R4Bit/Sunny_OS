@@ -144,8 +144,14 @@ class ReminderService:
             altered = due is not None or any(
                 changes.get(k) not in (None, row[k]) for k in ("kind", "title")
             )
-            if altered and self.notifier.cancel(self._source(reminder_id)) and due is None:
-                self._push({**row, **changes}, late=False)
+            if altered:
+                unsent, unshown = self._withdraw(reminder_id)
+                if due is None:
+                    current = {**row, **changes}
+                    if unsent:
+                        self._push(current, late=False)
+                    if unshown:
+                        self._show(current)
         self._changed(reminder_id)
         return self.get(reminder_id)
 
@@ -169,7 +175,7 @@ class ReminderService:
                 "WHERE id = ? AND status != 'done'",
                 (stamp, stamp, reminder_id),
             )
-            self.notifier.cancel(self._source(reminder_id))
+            self._withdraw(reminder_id)
         self._changed(reminder_id)
         return self.get(reminder_id)
 
@@ -177,7 +183,7 @@ class ReminderService:
         self._row(reminder_id)
         with self.db.transaction():
             self.db.run("DELETE FROM reminders WHERE id = ?", (reminder_id,))
-            self.notifier.cancel(self._source(reminder_id))
+            self._withdraw(reminder_id)
         self._changed(reminder_id)
 
     # ── firing ────────────────────────────────────────────────────────────────
@@ -185,6 +191,21 @@ class ReminderService:
     @staticmethod
     def _source(reminder_id: str) -> str:
         return f"reminder:{reminder_id}"
+
+    def _withdraw(self, reminder_id: str) -> tuple[int, int]:
+        """Take back what is still waiting: unsent messages and unshown in-app alerts."""
+        source = self._source(reminder_id)
+        return self.notifier.cancel(source), self.sleep.withdraw(source)
+
+    def _show(self, row: dict) -> None:
+        alarm = row["kind"] == "alarm"
+        due = clock12(self.clock.local(parse_iso(row["due_at"])))
+        self.sleep.alert(
+            f"{'Alarm' if alarm else 'Reminder'} {due}: {row['title']}",
+            "alarm" if alarm else "alert",
+            private=True,
+            source=self._source(row["id"]),
+        )
 
     def _push(self, row: dict, *, late: bool) -> None:
         due = self.clock.local(parse_iso(row["due_at"]))
@@ -222,13 +243,7 @@ class ReminderService:
                 if not claimed:
                     continue
                 self._push(row, late=late)
-                alarm = row["kind"] == "alarm"
-                due = clock12(self.clock.local(parse_iso(row["due_at"])))
-                self.sleep.alert(
-                    f"{'Alarm' if alarm else 'Reminder'} {due}: {row['title']}",
-                    "alarm" if alarm else "alert",
-                    private=True,
-                )
+                self._show(row)
             fired.append(row["id"])
             self._changed(row["id"])
         return fired
