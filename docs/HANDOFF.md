@@ -1,6 +1,6 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-11-28.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-11-29.
 
 ## Where things stand
 
@@ -8,6 +8,10 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
   read-only check has been run.
 - The project was called Parhelion until 2026-11-28 and is now Sunny OS. Sunny is still the
   assistant; Sunny OS is the app.
+- A source check against the installed 0.23.3 found six problems; see
+  [hermes-compat.md](hermes-compat.md). Missing profiles and prompt cancelling are fixed, with
+  local tests only. Open: chat rename and pin, stored tool names, per-file Git status, stale
+  approval cards.
 - Next job: run Sunny OS against Hermes and try a prompt, streaming, an approval and live events.
 
 ## Set up a new device
@@ -94,6 +98,7 @@ because missed days of air pressure cannot be backfilled.
 | 2026-11-28 | Recorded the post-v0 plan in [PLAN.md](PLAN.md). Hermes port 30433 still did not accept a connection from the PC |
 | 2026-11-28 | Found Hermes on port 9119 and updated the compose file, `.env.example` and docs |
 | 2026-11-28 | Set the Hermes session token and passed `hermes-check` against 0.23.3 |
+| 2026-11-29 | Compared the adapter with Hermes 0.23.3 source and fixed the profile and prompt problems |
 
 Why things are built as they are: [DECISIONS.md](DECISIONS.md). Hermes API details:
 [hermes-contract.md](hermes-contract.md). Rules for working in the repo: [AGENTS.md](../AGENTS.md).

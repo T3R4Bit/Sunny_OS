@@ -27,6 +27,10 @@ class HermesUnavailable(Exception):
     """Hermes is unreachable, unconfigured or refused the request."""
 
 
+class HermesProfileMissing(HermesUnavailable):
+    """Hermes answered that the named profile does not exist."""
+
+
 @dataclass
 class UsageDay:
     day: str

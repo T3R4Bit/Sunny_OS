@@ -68,7 +68,16 @@ Session statuses: `idle`, `starting`, `waiting`, `working`, `streaming`, `resumi
 | `approval` | `session_id, request_id, command, description, choices[], tool_name, kind?, path?, host?, risk?` | `{"choice": "once"\|"session"\|"always"\|"deny"}` | params `contracts/server_requests.py:184`, result `:226`, registration `:234`, choices `:166` |
 
 Other kinds (`clarify`, `sudo`, `secret`, vault prompts, desktop bridges) are answered with a
-JSON-RPC `-32601` error: Sunny OS v0 has no card for them.
+JSON-RPC `4404` ("not shown") error: Sunny OS v0 has no card for them. Hermes then waits for the
+other attached clients, and settles the prompt only when every client that can answer has declined
+(`tui_gateway/server_requests.py:131`, `:302`). Any other error code settles it at once.
+
+## Unknown profiles
+
+A profile that does not exist answers RPC error `4064` (`tui_gateway/server.py:444`,
+`tui_gateway/rpc_dispatch.py:37`) or REST 404 (`hermes_cli/web_server_cron.py:189`), both with the
+message `Profile '<name>' does not exist.` Core leaves such a profile out of the project list, chat
+list, usage totals and session watch, and logs it once. Other requests naming it fail.
 
 ## Events used
 

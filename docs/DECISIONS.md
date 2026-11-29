@@ -53,6 +53,14 @@ webview calls core directly with a bearer token, which needs CORS and exposes th
 **Hermes port 9119, not 30433.** The spec gives 30433; the running app refused it and answered on
 9119 on 2026-11-28. The spec stays as written. Alternative: move the TrueNAS app to 30433.
 
+**Prompts without a card are declined as not shown (`4404`).** Another attached client can still
+answer them. Alternative: send no reply, which leaves the prompt waiting until it times out when
+Sunny OS is the only client.
+
+**A configured profile that Hermes lacks is skipped.** One missing profile no longer stops session
+watching or fails the pages that combine profiles. Alternative: read the profile list from Hermes;
+the shape of `/api/profiles` is unverified.
+
 **Approvals are answered on the server-request frame.** Hermes sends `approval` as a JSON-RPC
 request; core replies on the same id. `approval.respond` exists and is documented, but replying to
 the request is the protocol's primary path. Unverified live.
