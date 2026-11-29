@@ -28,7 +28,7 @@ const STATES: Record<Capability["status"], { label: string; tone: Tone }> = {
 
 const stamp = (value: string) => `${shortDate(value)} ${clockTime(value)}`;
 
-export default function Integrations() {
+export default function Integrations({ onChecked }: { onChecked: () => void }) {
   const admin = useScope("admin");
   const list = useResource(() => unwrap(api.GET("/api/capabilities")), "capabilities");
   const [checking, setChecking] = useState(false);
@@ -36,6 +36,7 @@ export default function Integrations() {
     setChecking(true);
     try {
       list.set(await unwrap(api.POST("/api/capabilities/check")));
+      onChecked();
     } catch (error) {
       report(error);
     } finally {
