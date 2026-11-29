@@ -69,6 +69,7 @@ class ReminderService:
             return [self._item(r) for r in found]
 
         return ReminderList(
+            timezone=str(self.clock.tz),
             ringing=rows("fired", "due_at, created_at"),
             upcoming=rows("scheduled", "due_at, created_at"),
             done=rows("done", "done_at DESC", DONE_SHOWN),

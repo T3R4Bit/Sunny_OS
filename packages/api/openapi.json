@@ -3302,6 +3302,10 @@
             "title": "Ringing",
             "type": "array"
           },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
           "upcoming": {
             "items": {
               "$ref": "#/components/schemas/Reminder"
@@ -3311,6 +3315,7 @@
           }
         },
         "required": [
+          "timezone",
           "ringing",
           "upcoming",
           "done"

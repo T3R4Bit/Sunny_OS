@@ -40,10 +40,13 @@ function useParsed(text: string): Parsed | null {
 
 function Editor({
   existing,
+  timeZone,
   onSaved,
   onCancel,
 }: {
   existing?: Reminder;
+  /** Core's zone, from the list. A time that cannot be shown cannot be confirmed. */
+  timeZone: string | undefined;
   onSaved: () => void;
   onCancel?: () => void;
 }) {
@@ -55,7 +58,7 @@ function Editor({
   const now = useNow(15_000);
   const due = parsed?.ok ? parsed.due_at : null;
   // An edit may leave the time alone; a new entry needs a confirmed one.
-  const ready = !!title.trim() && (text.trim() ? !!due : !!existing);
+  const ready = !!title.trim() && (text.trim() ? !!due && !!timeZone : !!existing);
 
   const save = async () => {
     setSaving(true);
@@ -116,9 +119,9 @@ function Editor({
         />
       </label>
       <div className="parsed" role="status" aria-label="Time as read">
-        {due && (
+        {due && timeZone && (
           <>
-            <div className="headline">{dayTime(due, now)}</div>
+            <div className="headline">{dayTime(due, timeZone, now)}</div>
             <div className="mono faint">{until(due, now)}</div>
             {parsed?.notes?.map((note) => (
               <p key={note} className="faint">
@@ -128,8 +131,8 @@ function Editor({
           </>
         )}
         {parsed && !parsed.ok && <p className="tone-alert tinted">{parsed.error}</p>}
-        {existing && !text.trim() && (
-          <p className="faint">Stays {dayTime(existing.due_at, now)}.</p>
+        {existing && timeZone && !text.trim() && (
+          <p className="faint">Stays {dayTime(existing.due_at, timeZone, now)}.</p>
         )}
       </div>
       <p className="faint">
@@ -149,6 +152,7 @@ function Editor({
 
 function Row({
   item,
+  timeZone,
   writable,
   now,
   onEdit,
@@ -156,6 +160,7 @@ function Row({
   act,
 }: {
   item: Reminder;
+  timeZone: string;
   writable: boolean;
   now: number;
   onEdit: () => void;
@@ -178,7 +183,7 @@ function Row({
           <span className={done ? "done" : undefined}>{item.title}</span>
         </div>
         <div className="mono faint">
-          {dayTime(item.due_at, now)}
+          {dayTime(item.due_at, timeZone, now)}
           {!done && ` · ${until(item.due_at, now)}`}
         </div>
       </div>
@@ -218,6 +223,7 @@ export default function Alarms() {
   const [editing, setEditing] = useState<Reminder | null>(null);
   const [deleting, setDeleting] = useState<Reminder | null>(null);
   const now = useNow(15_000);
+  const timeZone = list.data?.timezone;
   const { reload } = list;
 
   // Core says when the list changed; nothing here polls.
@@ -237,6 +243,7 @@ export default function Alarms() {
             <Row
               key={item.id}
               item={item}
+              timeZone={timeZone!}
               writable={writable}
               now={now}
               onEdit={() => setEditing(item)}
@@ -258,7 +265,7 @@ export default function Alarms() {
       <div className="alarms">
         {writable && (
           <Panel title="New">
-            <Editor onSaved={reload} />
+            <Editor timeZone={timeZone} onSaved={reload} />
           </Panel>
         )}
         <div className="stack alarm-lists">
@@ -277,6 +284,7 @@ export default function Alarms() {
         <Dialog title="Edit" onClose={() => setEditing(null)}>
           <Editor
             existing={editing}
+            timeZone={timeZone}
             onSaved={() => {
               setEditing(null);
               reload();
@@ -288,7 +296,7 @@ export default function Alarms() {
       {deleting && (
         <Dialog title="Delete this?" onClose={() => setDeleting(null)}>
           <p>
-            {deleting.title}, {dayTime(deleting.due_at, now)}
+            {deleting.title}, {dayTime(deleting.due_at, timeZone!, now)}
           </p>
           <div className="row">
             <Button

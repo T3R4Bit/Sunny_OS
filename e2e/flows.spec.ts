@@ -227,6 +227,25 @@ test("alarm: read the time, confirm, edit, snooze, finish and delete", async ({ 
   await expect(row).toHaveCount(0);
 });
 
+test.describe("a device in another timezone", () => {
+  test.use({ timezoneId: "Pacific/Auckland" });
+
+  test("alarm: shows the time as typed", async ({ page }) => {
+    await open(page, "/alarms");
+    const form = page.locator(".panel").filter({ hasText: "New" }).first();
+    await form.getByRole("textbox", { name: "What" }).fill("Away check");
+    await form.getByRole("textbox", { name: "When" }).fill("tomorrow at 7am");
+    const read = form.getByRole("status", { name: "Time as read" });
+    await expect(read).toContainText("Tomorrow at 7:00 AM");
+    await form.getByRole("button", { name: "Confirm and save" }).click();
+    const row = page.locator(".reminder").filter({ hasText: "Away check" });
+    await expect(row).toContainText("Tomorrow at 7:00 AM");
+    await row.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+    await expect(row).toHaveCount(0);
+  });
+});
+
 test("alarm: a due one rings once, shows an alert and can be snoozed", async ({ page }) => {
   test.setTimeout(90_000);
   await open(page, "/alarms");

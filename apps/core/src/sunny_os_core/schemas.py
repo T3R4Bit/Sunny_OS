@@ -870,6 +870,8 @@ class Reminder(Model):
 
 
 class ReminderList(Model):
+    #: The zone typed times are read in, and the one every device shows them in.
+    timezone: str
     ringing: list[Reminder]
     upcoming: list[Reminder]
     done: list[Reminder]

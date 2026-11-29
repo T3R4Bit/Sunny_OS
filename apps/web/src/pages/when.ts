@@ -1,14 +1,40 @@
-/** How an alarm time is written: the day in words, the time in 12-hour form. */
+/**
+ * How an alarm time is written: the day in words, the time in 12-hour form, both in Sunny OS's
+ * timezone so a device set elsewhere shows the time that was typed.
+ */
 import { clockTime, shortDate, weekday } from "@sunny-os/ui";
 
-const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const formats = new Map<string, Intl.DateTimeFormat>();
 
-export function dayTime(value: string, now = Date.now()): string {
-  const at = new Date(value);
-  const today = new Date(now);
+/** The wall clock in a zone, held in a Date whose local fields read the same. */
+function wall(instant: Date, timeZone: string): Date {
+  let format = formats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+    });
+    formats.set(timeZone, format);
+  }
+  const parts = Object.fromEntries(format.formatToParts(instant).map((p) => [p.type, p.value]));
+  return new Date(+parts.year!, +parts.month! - 1, +parts.day!, +parts.hour!, +parts.minute!);
+}
+
+const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const two = (n: number) => String(n).padStart(2, "0");
+
+export function dayTime(value: string, timeZone: string, now = Date.now()): string {
+  const at = wall(new Date(value), timeZone);
+  const today = wall(new Date(now), timeZone);
   // Rounded: a day with a clock change is 23 or 25 hours long.
   const days = Math.round((midnight(at) - midnight(today)) / 86_400_000);
-  let day = `${weekday(at)}, ${shortDate(value)}`;
+  const date = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  let day = `${weekday(at)}, ${shortDate(date)}`;
   if (days === 0) day = "Today";
   else if (days === 1) day = "Tomorrow";
   else if (days === -1) day = "Yesterday";

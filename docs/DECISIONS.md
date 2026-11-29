@@ -131,6 +131,10 @@ are not counted.
 
 ## UI
 
+**Alarm times show in core's timezone** (`SUNNY_OS_TIMEZONE`) on every device, at the owner's
+request on 2026-11-29, because that is the zone a typed time is read in. Other times in the app
+still follow the device.
+
 **12-hour time** ("9:30 PM") everywhere the app writes a time, at the owner's request on 2026-11-29.
 The spec's examples are 24-hour and stay as written. API values stay 24-hour; native time inputs
 follow the device's locale.

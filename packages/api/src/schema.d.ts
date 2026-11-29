@@ -2230,6 +2230,8 @@ export interface components {
             done: components["schemas"]["Reminder"][];
             /** Ringing */
             ringing: components["schemas"]["Reminder"][];
+            /** Timezone */
+            timezone: string;
             /** Upcoming */
             upcoming: components["schemas"]["Reminder"][];
         };
