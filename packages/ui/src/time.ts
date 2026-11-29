@@ -14,15 +14,11 @@ const CENTS = usd(2);
 const WHOLE = usd(0);
 const COMPACT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
-/** 24-hour "0930". */
-export function hhmm(value: string | Date): string {
-  const d = new Date(value);
-  return `${pad(d.getHours())}${pad(d.getMinutes())}`;
-}
-
+/** 12-hour "9:30 AM". */
 export function clockTime(value: string | Date): string {
   const d = new Date(value);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const hour = d.getHours();
+  return `${hour % 12 || 12}:${pad(d.getMinutes())} ${hour < 12 ? "AM" : "PM"}`;
 }
 
 export function weekday(value: string | Date): string {

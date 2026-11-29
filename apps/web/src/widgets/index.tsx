@@ -6,7 +6,6 @@ import {
   compact,
   duration,
   Empty,
-  hhmm,
   Meter,
   money,
   shortDate,
@@ -35,9 +34,13 @@ const SLEEP_LABEL = {
 function ClockWidget() {
   const now = new Date(useNow(1000));
   const logging = useApp((s) => s.sleep?.logging_day);
+  const [time, period] = clockTime(now).split(" ");
   return (
     <div className="stack">
-      <Tick value={clockTime(now)} className="clock" />
+      <div className="clock">
+        <Tick value={time!} />
+        <span className="clock-period">{period}</span>
+      </div>
       <div className="mono dim">
         {weekday(now)} {shortDate(now.toISOString())}
       </div>
@@ -56,7 +59,7 @@ const SleepWidget: View<"sleep"> = ({ data }) => {
           value={SLEEP_LABEL[live.state]}
           className={`headline ${live.state === "awake" ? "" : "tone-sunny tinted"}`}
         />
-        <span className="mono faint">since {hhmm(live.since)}</span>
+        <span className="mono faint">since {clockTime(live.since)}</span>
       </div>
       <div className="row wrap">
         <Button active={live.state === "awake"} onClick={() => void setSleep("awake")}>
@@ -83,7 +86,7 @@ const EventsWidget: View<"events"> = ({ data, size }) => {
       {data.events.slice(0, size === "L" ? 5 : 2).map((event) => (
         <li key={event.id} className="stack">
           <span className="mono tone-sunny tinted">
-            {weekday(event.start)} {hhmm(event.start)}
+            {weekday(event.start)} {clockTime(event.start)}
             {event.location && <span className="faint"> · {event.location}</span>}
           </span>
           <span className="truncate" title={event.title}>

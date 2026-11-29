@@ -123,6 +123,10 @@ are not counted.
 
 ## UI
 
+**12-hour time** ("9:30 PM") everywhere the app writes a time, at the owner's request on 2026-11-29.
+The spec's examples are 24-hour and stay as written. API values stay 24-hour; native time inputs
+follow the device's locale.
+
 **Grid units are columns.** `S` 1x1, `M` 2x1, `L` 2x2 on 12, 6 or 2 columns by device width. Six `L`
 and six `M` widgets make the default exactly one 12 by 3 screen.
 

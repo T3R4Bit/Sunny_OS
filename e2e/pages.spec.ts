@@ -72,6 +72,19 @@ for (const [width, height] of [
   });
 }
 
+test("clock and sleep are not cut off when the grid scrolls", async ({ page }) => {
+  // Below 1100 px the grid has six columns and more rows than fit one screen.
+  await page.setViewportSize({ width: 928, height: 958 });
+  await open(page, "/");
+  await expect(page.locator("[data-widget]")).toHaveCount(12);
+  for (const id of ["clock", "sleep"]) {
+    const hidden = await page
+      .locator(`[data-widget="${id}"] .widget-body`)
+      .evaluate((body) => body.scrollHeight - body.clientHeight);
+    expect(hidden, id).toBeLessThanOrEqual(0);
+  }
+});
+
 test.describe("kiosk", () => {
   test.use({ viewport: { width: 1024, height: 600 }, hasTouch: true });
 

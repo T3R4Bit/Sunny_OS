@@ -60,5 +60,10 @@ def iso(moment: datetime) -> str:
     return moment.isoformat(timespec="seconds")
 
 
+def clock12(at: datetime | time) -> str:
+    """12-hour "9:30 AM", matching ``clockTime`` in the UI."""
+    return f"{at.hour % 12 or 12}:{at.minute:02d} {'AM' if at.hour < 12 else 'PM'}"
+
+
 def parse_iso(value: str) -> datetime:
     return datetime.fromisoformat(value)

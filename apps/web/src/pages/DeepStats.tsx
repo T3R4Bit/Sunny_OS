@@ -1,5 +1,14 @@
 import { type Series, type Stats, type StatsSection, unwrap } from "@sunny-os/api";
-import { compact, Empty, money, Panel, Skeleton, shortDate, weekday } from "@sunny-os/ui";
+import {
+  clockTime,
+  compact,
+  Empty,
+  money,
+  Panel,
+  Skeleton,
+  shortDate,
+  weekday,
+} from "@sunny-os/ui";
 import { Bars, type ChartTone, LineChart } from "@sunny-os/ui/charts";
 import { api } from "../lib/core";
 import { useResource } from "../lib/hooks";
@@ -31,7 +40,7 @@ function Charts({ series, tone = "sunny" }: { series: Series[]; tone?: ChartTone
           points={s.points.map((p) => ({
             label:
               p.day.length > 10
-                ? `${weekday(p.day)} ${new Date(p.day).getHours()}h`
+                ? `${weekday(p.day)} ${clockTime(p.day).replace(":00", "")}`
                 : shortDate(p.day),
             value: p.value,
           }))}

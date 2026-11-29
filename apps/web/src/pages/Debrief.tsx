@@ -8,8 +8,8 @@ import {
 } from "@sunny-os/api";
 import {
   Button,
+  clockTime,
   Empty,
-  hhmm,
   Panel,
   Segmented,
   Skeleton,
@@ -149,7 +149,7 @@ function Body({ mode, day, today }: { mode: Mode; day: string; today: string }) 
         title={mode === "morning" ? "Morning debrief" : "1 · Recap"}
         actions={
           <span className="mono faint">
-            {data.day} · {hhmm(data.generated_at)}
+            {data.day} · {clockTime(data.generated_at)}
             {data.reused ? " · prepared" : ""}
           </span>
         }
