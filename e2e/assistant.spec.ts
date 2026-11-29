@@ -34,6 +34,14 @@ test("network map: hosts and their services, from settings", async ({ page }) =>
   await page.screenshot({ path: "docs/screenshots/network-map.png" });
 });
 
+test("network map: read again after an integration check", async ({ page }) => {
+  await open(page, "/settings");
+  await expect(page.locator('[data-host="TrueNAS"]')).toBeVisible();
+  const again = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/network");
+  await page.getByRole("button", { name: "Check now" }).click();
+  expect((await again).ok()).toBe(true);
+});
+
 test("project wizard: three questions make one folder", async ({ page }) => {
   await open(page, "/projects?new");
   const dialog = page.getByRole("dialog");

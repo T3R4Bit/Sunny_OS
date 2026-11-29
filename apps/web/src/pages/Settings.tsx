@@ -28,6 +28,7 @@ type Preset = Schemas["DeviceCreate"]["preset"];
 type StateName = Schemas["Correction"]["state"];
 
 export default function Settings() {
+  const [checks, setChecks] = useState(0);
   const admin = useScope("admin");
   const chat = useScope("chat");
   const info = useResource<SettingsInfo>(() => unwrap(api.GET("/api/settings")), "settings");
@@ -50,8 +51,8 @@ export default function Settings() {
         </Button>
       </header>
       <div className="columns">
-        <Integrations />
-        <NetworkPanel />
+        <Integrations onChecked={() => setChecks((n) => n + 1)} />
+        <NetworkPanel checks={checks} />
         <Notifications />
         <Panel title="This installation" className="span-all">
           {info.data ? (

@@ -1,6 +1,7 @@
 /** The machines core talks to, grouped by how far away they are. */
 import { type Schemas, unwrap } from "@sunny-os/api";
 import { Empty, Panel, Skeleton, Tag, type Tone } from "@sunny-os/ui";
+import { useEffect } from "react";
 import { api } from "../lib/core";
 import { useResource } from "../lib/hooks";
 
@@ -48,8 +49,14 @@ function HostCard({ host }: { host: Host }) {
   );
 }
 
-export default function NetworkPanel() {
+/** ``checks`` counts the integration checks run from this page, whose results the map shows. */
+export default function NetworkPanel({ checks }: { checks: number }) {
   const map = useResource(() => unwrap(api.GET("/api/network")), "network");
+  const { reload } = map;
+
+  useEffect(() => {
+    if (checks) reload();
+  }, [checks, reload]);
   return (
     <Panel
       title="Network map"
