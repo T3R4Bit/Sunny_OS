@@ -13,7 +13,6 @@ DEFAULT_WEIGHTS = (
     "sleep_duration=0.30,sleep_quality=0.25,body_battery=0.15,"
     "stress=0.10,resting_hr=0.10,training_load=0.10"
 )
-
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 
@@ -60,6 +59,8 @@ class Settings(BaseSettings):
     warren_token: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_WARREN_TOKEN")
     metrics_targets: str = Field(default="", alias="SUNNY_OS_METRICS_TARGETS")
 
+    key_expiry: str = Field(default="", alias="SUNNY_OS_KEY_EXPIRY")
+
     day_spend_budget_usd: float = Field(default=5.0, alias="SUNNY_OS_DAY_SPEND_BUDGET_USD")
     night_spend_budget_usd: float = Field(default=0.75, alias="SUNNY_OS_NIGHT_SPEND_BUDGET_USD")
     usd_per_mtoken: float = Field(default=5.0, alias="SUNNY_OS_USD_PER_MTOKEN")
@@ -94,6 +95,23 @@ class Settings(BaseSettings):
     @property
     def metric_endpoints(self) -> dict[str, str]:
         return _pairs(self.metrics_targets)
+
+    @property
+    def secret_values(self) -> list[str]:
+        """Every configured string that must never reach a client or a log."""
+        secret = [
+            value.get_secret_value()
+            for name in type(self).model_fields
+            if isinstance(value := getattr(self, name), SecretStr)
+        ]
+        # Addresses can carry credentials, and a calendar list is several secrets in one.
+        secret += [*self.calendar_urls, self.warren_url, self.hermes_url]
+        secret += [self.garmin_email, *self.metric_endpoints.values()]
+        return sorted({s for s in secret if len(s) >= 4}, key=len, reverse=True)
+
+    @property
+    def key_expiry_dates(self) -> dict[str, str]:
+        return _pairs(self.key_expiry)
 
     @property
     def weights(self) -> dict[str, float]:

@@ -753,12 +753,6 @@ class Health(Model):
 # ── settings ──────────────────────────────────────────────────────────────────
 
 
-class AdapterStatus(Model):
-    name: str
-    mode: Literal["real", "fixture", "unconfigured"]
-    detail: str = ""
-
-
 class SettingsInfo(Model):
     version: str
     fixtures: bool
@@ -766,13 +760,36 @@ class SettingsInfo(Model):
     hermes_tag: str
     vault_dir: str
     wake_alarm: str | None
-    adapters: list[AdapterStatus]
     day_budget_usd: float
     night_budget_usd: float
 
 
 class SettingsPatch(Model):
     wake_alarm: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$|^$")
+
+
+# ── capabilities ──────────────────────────────────────────────────────────────
+
+CapabilityStatus = Literal["not_configured", "connected", "failing", "unchecked"]
+
+
+class Capability(Model):
+    """One integration. Carries setting names, never their values."""
+
+    id: str
+    name: str
+    status: CapabilityStatus
+    fixture: bool
+    detail: str = ""
+    settings: list[str] = Field(default_factory=list)
+    last_checked: str | None = None
+    last_ok: str | None = None
+    key_expires: str | None = None
+    expires_in_days: int | None = None
+
+
+class CapabilityList(Model):
+    items: list[Capability]
 
 
 #: Types that travel only over the WebSocket; added to the OpenAPI components for the client.
@@ -792,7 +809,15 @@ class AlertData(Model):
 
 class WsServerMessage(Model):
     type: Literal[
-        "hello", "snapshot", "widget", "sleep", "agent", "chat", "debrief", "alert", "pong"
+        "hello",
+        "snapshot",
+        "widget",
+        "sleep",
+        "agent",
+        "chat",
+        "debrief",
+        "alert",
+        "pong",
     ]
     seq: int
     data: Any = None

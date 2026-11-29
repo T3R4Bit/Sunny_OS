@@ -126,6 +126,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Capabilities */
+        get: operations["capabilities_api_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/capabilities/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Capabilities */
+        post: operations["check_capabilities_api_capabilities_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats": {
         parameters: {
             query?: never;
@@ -882,21 +916,6 @@ export interface components {
              */
             kind: "app" | "chat" | "touch";
         };
-        /** AdapterStatus */
-        AdapterStatus: {
-            /**
-             * Detail
-             * @default
-             */
-            detail: string;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "real" | "fixture" | "unconfigured";
-            /** Name */
-            name: string;
-        };
         /** AgentData */
         AgentData: {
             /**
@@ -1042,6 +1061,43 @@ export interface components {
             start: string;
             /** Title */
             title: string;
+        };
+        /**
+         * Capability
+         * @description One integration. Carries setting names, never their values.
+         */
+        Capability: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Expires In Days */
+            expires_in_days?: number | null;
+            /** Fixture */
+            fixture: boolean;
+            /** Id */
+            id: string;
+            /** Key Expires */
+            key_expires?: string | null;
+            /** Last Checked */
+            last_checked?: string | null;
+            /** Last Ok */
+            last_ok?: string | null;
+            /** Name */
+            name: string;
+            /** Settings */
+            settings?: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_configured" | "connected" | "failing" | "unchecked";
+        };
+        /** CapabilityList */
+        CapabilityList: {
+            /** Items */
+            items: components["schemas"]["Capability"][];
         };
         /** Card */
         Card: {
@@ -1952,8 +2008,6 @@ export interface components {
         };
         /** SettingsInfo */
         SettingsInfo: {
-            /** Adapters */
-            adapters: components["schemas"]["AdapterStatus"][];
             /** Day Budget Usd */
             day_budget_usd: number;
             /** Fixtures */
@@ -2490,6 +2544,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+        };
+    };
+    capabilities_api_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilityList"];
+                };
+            };
+        };
+    };
+    check_capabilities_api_capabilities_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilityList"];
                 };
             };
         };

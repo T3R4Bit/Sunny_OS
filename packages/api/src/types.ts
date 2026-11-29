@@ -37,6 +37,7 @@ export type FileList = S["FileList"];
 export type SettingsInfo = S["SettingsInfo"];
 export type SleepLog = S["SleepLog"];
 export type DeviceRow = S["DeviceRow"];
+export type Capability = S["Capability"];
 
 /** Data carried by each widget key. */
 export interface WidgetData {

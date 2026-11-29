@@ -66,34 +66,6 @@
         "title": "ActivityIn",
         "type": "object"
       },
-      "AdapterStatus": {
-        "properties": {
-          "detail": {
-            "default": "",
-            "title": "Detail",
-            "type": "string"
-          },
-          "mode": {
-            "enum": [
-              "real",
-              "fixture",
-              "unconfigured"
-            ],
-            "title": "Mode",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "mode"
-        ],
-        "title": "AdapterStatus",
-        "type": "object"
-      },
       "AgentData": {
         "properties": {
           "gateway_latency_ms": {
@@ -494,6 +466,113 @@
           "end"
         ],
         "title": "CalendarEvent",
+        "type": "object"
+      },
+      "Capability": {
+        "description": "One integration. Carries setting names, never their values.",
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "expires_in_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires In Days"
+          },
+          "fixture": {
+            "title": "Fixture",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key_expires": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Expires"
+          },
+          "last_checked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked"
+          },
+          "last_ok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ok"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "settings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Settings",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "not_configured",
+              "connected",
+              "failing",
+              "unchecked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "fixture"
+        ],
+        "title": "Capability",
+        "type": "object"
+      },
+      "CapabilityList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Capability"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CapabilityList",
         "type": "object"
       },
       "Card": {
@@ -2993,13 +3072,6 @@
       },
       "SettingsInfo": {
         "properties": {
-          "adapters": {
-            "items": {
-              "$ref": "#/components/schemas/AdapterStatus"
-            },
-            "title": "Adapters",
-            "type": "array"
-          },
           "day_budget_usd": {
             "title": "Day Budget Usd",
             "type": "number"
@@ -3047,7 +3119,6 @@
           "hermes_tag",
           "vault_dir",
           "wake_alarm",
-          "adapters",
           "day_budget_usd",
           "night_budget_usd"
         ],
@@ -4129,6 +4200,48 @@
         "summary": "Session",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/capabilities": {
+      "get": {
+        "operationId": "capabilities_api_capabilities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Capabilities",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/capabilities/check": {
+      "post": {
+        "operationId": "check_capabilities_api_capabilities_check_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check Capabilities",
+        "tags": [
+          "alerts"
         ]
       }
     },

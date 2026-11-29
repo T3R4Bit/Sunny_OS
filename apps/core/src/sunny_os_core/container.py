@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from collections.abc import Coroutine
 from datetime import timedelta
 
 from .activity import ActivityLog
-from .adapters import calendar, system, weather
+from .adapters import SourceError, calendar, system, weather
 from .auth import AuthStore
 from .bus import EventBus
+from .capabilities import CapabilityRegistry, Integration, Pending
 from .clock import Clock, iso, logging_day, parse_iso
 from .config import Settings
 from .db import Database
@@ -32,7 +34,6 @@ from .money.warren import FixtureWarren, HttpWarren, UnconfiguredWarren, WarrenA
 from .night.jobs import NightRunner
 from .night.research import Fetcher
 from .schemas import (
-    AdapterStatus,
     AgentData,
     AgentEvent,
     ApprovalsData,
@@ -71,6 +72,7 @@ class Core:
         self.auth = AuthStore(self.db, self.clock)
         self.signal_limit = RateLimiter(30, 60)
         self.login_limit = RateLimiter(10, 60)
+        self.check_limit = RateLimiter(6, 60)
 
         self.hermes = hermes or self._build_hermes()
         self.calendar: calendar.CalendarAdapter
@@ -160,6 +162,13 @@ class Core:
             self.db, self.clock, self.health, self.money, self.hermes, self.activity
         )
         self.widgets = WidgetHub(self.db, self.clock, self.bus, self._sources())
+        self.capabilities = CapabilityRegistry(
+            self.db,
+            self.clock,
+            self._integrations(),
+            settings.secret_values,
+            settings.key_expiry_dates,
+        )
         self.hermes.on(self._on_hermes)
         self.sleep.on_transition(self._on_transition)
         self._background: set[asyncio.Task] = set()
@@ -276,6 +285,109 @@ class Core:
             ],
         )
 
+    # ── capabilities ──────────────────────────────────────────────────────────
+
+    def _integrations(self) -> list[Integration]:
+        """Every outside system, with a read-only way to tell whether it answers."""
+
+        async def hermes() -> None:
+            await self.hermes.status()
+            # The status page can answer while the live connection is refused.
+            await self.hermes.live_sessions()
+
+        async def events() -> None:
+            now = self.clock.now()
+            await self.calendar.events(now, now + timedelta(days=1))
+
+        async def weather_now() -> None:
+            await self.weather.current()
+
+        async def garmin() -> None:
+            # Judged by the twice-daily sync: signing in for a check risks a locked account.
+            if self.health.error:
+                raise SourceError(self.health.error)
+            if not self.db.get("health.last_sync"):
+                raise Pending("waiting for the first sync")
+
+        async def accounts() -> None:
+            await self.money.adapter.accounts()
+
+        async def warren() -> None:
+            await self.money.warren.snapshot()
+
+        async def hosts() -> None:
+            offline = [h.name for h in await self.system.hosts() if not h.online]
+            if offline:
+                raise SourceError(f"offline: {', '.join(offline)}")
+
+        async def vault() -> None:
+            folder = self.settings.vault_dir
+            if folder.exists() and not os.access(folder, os.W_OK):
+                raise SourceError("the vault folder cannot be written")
+            if not folder.exists() and not self.settings.fixtures:
+                raise SourceError("the vault folder does not exist")
+
+        fixture_vault = "fixture" if self.settings.fixtures else "real"
+        return [
+            Integration(
+                "hermes",
+                "Hermes",
+                lambda: self.hermes.mode,
+                ("HERMES_URL", "HERMES_DASHBOARD_SESSION_TOKEN"),
+                hermes,
+                "Set HERMES_URL and HERMES_DASHBOARD_SESSION_TOKEN",
+            ),
+            Integration(
+                "calendar",
+                "Calendar",
+                lambda: self.calendar.mode,
+                ("SUNNY_OS_ICS_URLS",),
+                events,
+                "Set SUNNY_OS_ICS_URLS",
+            ),
+            Integration(
+                "weather",
+                "Weather",
+                lambda: self.weather.mode,
+                ("OPENWEATHER_API_KEY", "SUNNY_OS_LAT", "SUNNY_OS_LON"),
+                weather_now,
+                "Set OPENWEATHER_API_KEY, SUNNY_OS_LAT and SUNNY_OS_LON",
+            ),
+            Integration(
+                "garmin",
+                "Garmin",
+                lambda: self.health.adapter.mode,
+                ("GARMIN_EMAIL", "GARMIN_PASSWORD"),
+                garmin,
+                "Set GARMIN_EMAIL and GARMIN_PASSWORD",
+            ),
+            Integration(
+                "money",
+                "Money",
+                lambda: self.money.adapter.mode,
+                ("SUNNY_OS_MONEY_CSV_DIR",),
+                accounts,
+                "Set SUNNY_OS_MONEY_CSV_DIR",
+            ),
+            Integration(
+                "warren",
+                "Warren",
+                lambda: self.money.warren.mode,
+                ("SUNNY_OS_WARREN_URL", "SUNNY_OS_WARREN_TOKEN"),
+                warren,
+                "Set SUNNY_OS_WARREN_URL",
+            ),
+            Integration(
+                "metrics",
+                "System metrics",
+                lambda: self.system.mode,
+                ("SUNNY_OS_METRICS_TARGETS",),
+                hosts,
+                "Set SUNNY_OS_METRICS_TARGETS",
+            ),
+            Integration("vault", "Vault", lambda: fixture_vault, ("SUNNY_OS_VAULT_DIR",), vault),
+        ]
+
     # ── wiring ────────────────────────────────────────────────────────────────
 
     def spawn(self, work: Coroutine) -> None:
@@ -336,6 +448,7 @@ class Core:
                 self.sleep.tick()
                 await self.widgets.poll_due(time.monotonic())
                 self.spawn(self._slow_jobs())
+                self.spawn(self.capabilities.check_due())
                 today = self.clock.now().date()
                 if pruned != today:
                     pruned = today
@@ -376,22 +489,3 @@ class Core:
         await asyncio.gather(*tasks, return_exceptions=True)
         await self.hermes.stop()
         self.db.close()
-
-    def adapter_statuses(self) -> list[AdapterStatus]:
-        pairs = [
-            ("Hermes", self.hermes.mode, "HERMES_URL"),
-            ("Calendar", self.calendar.mode, "SUNNY_OS_ICS_URLS"),
-            ("Weather", self.weather.mode, "OPENWEATHER_API_KEY"),
-            ("Garmin", self.health.adapter.mode, "GARMIN_EMAIL"),
-            ("Money", self.money.adapter.mode, "SUNNY_OS_MONEY_CSV_DIR"),
-            ("Warren", self.money.warren.mode, "SUNNY_OS_WARREN_URL"),
-            ("System metrics", self.system.mode, "SUNNY_OS_METRICS_TARGETS"),
-        ]
-        return [
-            AdapterStatus(
-                name=name,
-                mode=mode,  # type: ignore[arg-type]
-                detail=f"set {variable}" if mode == "unconfigured" else "",
-            )
-            for name, mode, variable in pairs
-        ]

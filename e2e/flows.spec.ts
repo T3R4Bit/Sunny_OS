@@ -146,3 +146,13 @@ test.describe("reduced motion", () => {
     await page.screenshot({ path: "docs/screenshots/observer-reduced-motion.png" });
   });
 });
+
+test("settings shows every integration and checks them on request", async ({ page }) => {
+  await open(page, "/settings");
+  await page.getByRole("button", { name: "Check now" }).click();
+  const row = (id: string) => page.locator(`[data-capability="${id}"]`);
+  await expect(page.locator("[data-capability]")).toHaveCount(8);
+  await expect(row("hermes")).toContainText("connected");
+  await expect(row("hermes")).toContainText("fixture");
+  await expect(row("weather")).toContainText("2099-01-01");
+});
