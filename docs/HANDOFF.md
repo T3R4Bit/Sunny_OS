@@ -69,6 +69,8 @@ connection. The cause is unknown. The tailnet name is `caliop-truenas`; the spec
 
 ## After Hermes
 
+The wider plan (Hermes pack, notifications, voice, mail, security) is in [PLAN.md](PLAN.md).
+
 Everything else needed for real data is in [BLOCKERS.md](BLOCKERS.md). Set up weather early,
 because missed days of air pressure cannot be backfilled.
 
@@ -80,6 +82,7 @@ because missed days of air pressure cannot be backfilled.
 | 2026-11-27 | Verified on fixtures: tests, lint, typecheck, browser tests, Docker, desktop smoke, budgets. See [PROGRESS.md](PROGRESS.md) |
 | 2026-11-27 | Hermes connection attempted and postponed |
 | 2026-11-28 | Renamed to Sunny OS, re-verified, published to GitHub |
+| 2026-11-28 | Recorded the post-v0 plan in [PLAN.md](PLAN.md). Hermes port 30433 still did not accept a connection from the PC |
 
 Why things are built as they are: [DECISIONS.md](DECISIONS.md). Hermes API details:
 [hermes-contract.md](hermes-contract.md). Rules for working in the repo: [AGENTS.md](../AGENTS.md).

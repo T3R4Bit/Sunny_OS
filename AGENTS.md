@@ -1,7 +1,7 @@
 # Sunny OS: working in this repo
 
 Source of truth: [docs/SPEC.md](docs/SPEC.md). Do not edit it. Current state and next steps:
-[docs/HANDOFF.md](docs/HANDOFF.md).
+[docs/HANDOFF.md](docs/HANDOFF.md). Scope planned after v0: [docs/PLAN.md](docs/PLAN.md).
 
 ## Commands
 
@@ -33,7 +33,7 @@ with `node scripts/desktop-smoke.mjs <url> <desktop token>`.
 | `packages/ui`  | `tokens.ts` (the only place for design values), glass primitives, widget and chart kits     |
 | `packages/api` | Client generated from core's OpenAPI schema                                                 |
 | `deploy`       | Docker, Pi kiosk script, HTTPS notes                                                        |
-| `docs`         | SPEC, PROGRESS, DECISIONS, BLOCKERS, hermes-contract, ios-shortcuts, screenshots            |
+| `docs`         | SPEC, PLAN, PROGRESS, DECISIONS, BLOCKERS, hermes-contract, ios-shortcuts, screenshots      |
 
 ## Ground rules
 
