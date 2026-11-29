@@ -4,46 +4,55 @@ Sunny is the assistant. Sunny OS is the app. This kit covers both.
 
 **Line:** Out of your light.
 
-## The icon: the Slip
+## The icon: the Orbit
 
 ![Sunny icon](png/icon-256.png)
 
-A sun cut at the horizon, with the two halves slid apart.
+A slanted S with one line sweeping round it to a dot.
 
-| Part | Means | Comes from |
-| --- | --- | --- |
-| Top half, yellow | Your day: the things you act on | `#f7d101` is already "action" |
-| Bottom half, blue | Sunny: what runs under the horizon, including night jobs | `#2596be` is already "Sunny" |
-| The horizon | The line between awake and asleep | The 5 a.m. day boundary and the sleep states |
-| The slip | The two shapes read as an S. Watching a thing shifts it | The Observer Effect reference and the Observer view |
+| Part | Means |
+| --- | --- |
+| The S | Sunny |
+| The line | Goes round you rather than across your path |
+| The dot | The sun Sunny is named for, and the part that moves when Sunny does something |
+| The rising slant | Bottom left to top right, like a sunrise |
 
-It replaces the dot and two arcs in `apps/web/public/mark.svg`. That mark reads like a loading
-spinner, and its single centre dot sits close to the unblinking eye of HAL 9000. This kit does not
-change the app. Swapping the icons is a separate step.
+These meanings are interpretation, written after the shape was chosen.
+
+It replaces the dot and two arcs in `apps/web/public/mark.svg`. This kit does not change the app.
+Swapping the icons is a separate step.
 
 ### Construction
 
-On a 1024 grid with a unit of 32: radius 9u, each half moved 2u sideways (top right, bottom left),
-horizon 1u. At 16 and 32 px use `mark-small.svg`, which is redrawn so the horizon stays on whole
-pixels.
+On a 1024 grid:
+
+- **S:** two half rounds and flat cuts, 170 bars, slanted 16 degrees, scaled to 86%.
+- **Line:** an ellipse 784 by 200, rising 14 degrees, 30 wide, rounded ends. The front half has a
+  gap cut out of the S around it. It is placed so the same area of S shows above and below.
+- **Dot:** radius 72, on the same ellipse. The line starts 24 short of it. There is no line between
+  the dot and the top of the S.
+- **32 px and under:** the line is dropped, leaving the S and a larger dot (`favicon.svg`).
 
 ### Use
 
-- Clear space: half the radius on every side. The tiled icons already include it.
-- Smallest size: 16 px, small drawing only.
-- Colour on graphite is the default. On light grounds use one ink (`mark-mono-dark.svg`).
-- Yellow stays on top. Do not mirror, rotate, outline, add a gradient or glow, close the horizon, or
-  put a face on it.
+- Clear space: the width of the dot on every side. The tiled icons already include it.
+- Smallest size: 48 px for the full mark, 16 px for the small drawing.
+- The orange tile is the default.
+- Do not mirror, rotate, stretch, outline, add a gradient or glow, close the gaps, add a second line,
+  or put a face on it.
 
 ### Files
 
 | File | For |
 | --- | --- |
-| `svg/icon.svg`, `png/icon-*.png` | App icon, rounded tile |
+| `svg/icon.svg`, `png/icon-48.png` to `icon-1024.png` | App icon, rounded orange tile |
 | `svg/icon-square.svg`, `png/apple-touch-icon-180.png`, `png/icon-maskable-512.png` | Platforms that cut their own corners |
-| `svg/favicon.svg`, `svg/mark-small.svg` | Browser tab and tray |
+| `svg/favicon.svg`, `png/icon-16.png`, `png/icon-32.png` | Browser tab and tray |
 | `png/sunny.ico` | Windows |
-| `svg/mark.svg`, `svg/mark-mono-*.svg` | The mark without a tile |
+| `svg/mark.svg` | The mark without a tile, on light grounds |
+| `svg/mark-dark-ground.svg` | The same, on navy or other dark grounds |
+| `svg/mark-mono-*.svg` | One ink |
+| `svg/mark-small.svg` | Small drawing without a tile |
 | `svg/lockup*.svg`, `svg/wordmark*.svg` | Mark with name, name alone |
 | `avatar.html` | The animated mark |
 
@@ -100,33 +109,35 @@ Calm, dry, precise. Anticipates, never fusses.
 | Error | Calendar sync failed at 06:12. Last good copy: 05:00. | Uh oh. |
 | Late night | 02:14. The night jobs are waiting for you to stop. | You should really get some sleep. |
 
-## Colour
+## Colour: Paper Sunrise
 
-Source of truth: `packages/ui/tokens.ts`. The names below are for talking about them.
+| Name | Hex | Job | Contrast on navy / paper |
+| --- | --- | --- | --- |
+| Orange | `#ee6a2c` | The brand: icon tile, the S on light grounds, the line on dark ones | 3.8 / 2.7 |
+| Paper | `#f4ede1` | Light ground, and the S on orange or navy | 10.3 / 1.0 |
+| Navy | `#23365c` | Text on light grounds, dark ground, the line on orange | 1.0 / 10.3 |
+| Gold | `#f6a21e` | Waiting for you, focus on navy | 5.8 / 1.8 |
+| Red | `#c93f3a` | Alerts on paper | 2.4 / 4.2 |
+| Red, light | `#ff8a80` | Alerts on navy | 5.2 / 2.0 |
 
-| Name | Hex | Job | Text tint | Contrast on graphite / white |
-| --- | --- | --- | --- | --- |
-| Graphite | `#07080a` | Ground | | |
-| Silver | `#e8ebf0` | Text | | 16.8 / 1.2 |
-| Noon | `#f7d101` | Action, focus | `#fbe05a` | 13.4 / 1.5 |
-| Sunny | `#2596be` | Sunny, live state, data | `#63c3e6` | 5.9 / 3.4 |
-| Flare | `#c80f67` | Alerts, volatility, finance | `#ff6fb0` | 3.6 / 5.7 |
+- Body text is navy on paper or paper on navy. Orange and gold are never text on paper.
+- Paper on orange is 2.7. That is fine for the icon and too low for text.
 
-Flare is absent from the resting icon on purpose: it appears when something is wrong. Use the text
-tint for small Flare text on graphite. Never put Noon text on white.
+These are the brand colours. The app still uses the earlier tokens in `packages/ui/tokens.ts`;
+changing them is a separate step.
 
 ## Type
 
 - **Geist** for the interface, **Geist Mono** for data, times and logs. Self-hosted.
-- The wordmark is drawn, lowercase, from the same arcs and flat cuts as the mark. Do not set it in a
-  font.
+- The wordmark is drawn, lowercase, with the same half rounds, flat cuts and slant as the icon. Do
+  not set it in a font.
 
 ## Shape and motion
 
 - Hard edges, interface radius 6 px or less. Only app icon tiles are rounder.
-- Half circles and straight cuts. One iridescent seam per panel.
-- Interface motion 120 to 200 ms, transform and opacity only. The avatar's working, waiting and
-  breathing loops are slower by design.
+- Half circles, straight cuts and the one orbit line.
+- Interface motion 120 to 200 ms, transform and opacity only. The avatar's orbit, pulse and breathing
+  loops are slower by design.
 - `prefers-reduced-motion` shows the still pose.
 
 ## Avatar states
@@ -136,21 +147,22 @@ tint for small Flare text on graphite. Never put Noon text on white.
 | State | Pose |
 | --- | --- |
 | awake | At rest |
-| listening | The horizon opens |
-| working | The halves cross and part |
-| speaking | The horizon follows `--level`, the speech amplitude (random in the demo) |
-| approval | Yellow seam, pulsing |
-| error | Magenta seam |
-| sleeping | Night half only, breathing |
-| cant-sleep | Both halves dimmed |
+| listening | The dot swells |
+| working | The dot goes round, passing behind the S |
+| speaking | The dot's size follows the speech amplitude (random in the demo) |
+| approval | Line and dot gold, dot pulsing |
+| error | Line and dot red |
+| sleeping | The S alone, breathing |
+| cant-sleep | Dimmed, the dot circling slowly |
 | offline | Grey, still |
 
 Not measured on the Raspberry Pi.
 
 ## Not checked
 
-No trademark or reverse image search was done on the mark, and split-circle logos exist. Search
-before using it commercially. The name "Sunny" is shared with other products and a TV series.
+No trademark or reverse image search was done on the mark, and letters with an orbit round them are
+common in logos. Search before using it commercially. The name "Sunny" is shared with other products
+and a TV series.
 
 ## Sources
 

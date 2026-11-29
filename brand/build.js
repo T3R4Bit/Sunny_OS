@@ -7,25 +7,101 @@ import { chromium } from "@playwright/test";
 
 const here = import.meta.dirname;
 
-// Same values as packages/ui/tokens.ts.
-const color = { base: "#07080a", action: "#f7d101", sunny: "#2596be", white: "#e8ebf0" };
+// Paper Sunrise.
+const color = { orange: "#ee6a2c", paper: "#f4ede1", navy: "#23365c" };
 
-// The Slip, on a 1024 grid: radius 9u, each half moved 2u sideways, a 1u horizon (u = 32).
-const TOP = "M288 496A288 288 0 0 1 864 496Z";
-const BOTTOM = "M160 528A288 288 0 0 0 736 528Z";
-const BOUNDS = "160 208 704 608";
+// The S, on a 1024 grid: two half rounds and flat cuts, slanted 16 degrees.
+const S =
+  "M712 162H494.5A217.5 217.5 0 0 0 494.5 597H529.5A47.5 47.5 0 0 1 529.5 692H312V862H529.5A217.5 217.5 0 0 0 529.5 427H494.5A47.5 47.5 0 0 1 494.5 332H712Z";
+const SLANT = "translate(512 512) skewX(-16) scale(0.86) translate(-512 -512)";
 
-// Redrawn for 16 and 32 px so the horizon lands on whole pixels.
-const SMALL_TOP = "M3 7A6 6 0 0 1 15 7Z";
-const SMALL_BOTTOM = "M1 9A6 6 0 0 0 13 9Z";
+// The orbit: an ellipse rising 14 degrees to the right, with the dot sitting on it.
+const orbit = { cx: 512, cy: 411, rx: 392, ry: 100, tilt: 14, width: 30 };
+const DOT = { at: 0.4, r: 72, gap: 24 };
+// Orange showing between the ring and the S, measured from the middle of the line.
+const CLEAR = 32;
 
-const halves = (top, bottom, a, b) =>
-  `<path d="${a}" fill="${top}"/><path d="${b}" fill="${bottom}"/>`;
-const mark = (top = color.action, bottom = color.sunny) => halves(top, bottom, TOP, BOTTOM);
-const svg = (viewBox, body, title = "Sunny") =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">\n  <title>${title}</title>\n  ${body}\n</svg>\n`;
+/** The point on the orbit at ellipse angle t, in radians. */
+function point(t) {
+  const a = (-orbit.tilt * Math.PI) / 180;
+  const x = orbit.rx * Math.cos(t);
+  const y = orbit.ry * Math.sin(t);
+  return [
+    orbit.cx + x * Math.cos(a) - y * Math.sin(a),
+    orbit.cy + x * Math.sin(a) + y * Math.cos(a),
+  ];
+}
+const xy = (t) =>
+  point(t)
+    .map((n) => n.toFixed(1))
+    .join(" ");
+const dot = point(DOT.at);
 
-// Wordmark: drawn from the same arcs and flat cuts as the mark, so it needs no font.
+// The line starts a fixed gap below the dot, so it leads to it without touching.
+let start = DOT.at;
+const reach = DOT.r + DOT.gap + orbit.width / 2;
+while (Math.hypot(point(start)[0] - dot[0], point(start)[1] - dot[1]) < reach) start += 0.001;
+
+const arcTo = (t) => `A${orbit.rx} ${orbit.ry} ${-orbit.tilt} 0 1 ${xy(t)}`;
+// Front: from the dot round to the far left. Back: carries on behind the S.
+const FRONT = `M${xy(start)}${arcTo(Math.PI)}`;
+const WHOLE = `${FRONT}${arcTo(1.5 * Math.PI)}`;
+// The slice taken out of the S so the front of the ring has air on both sides.
+const { rx, ry } = orbit;
+const SLICE = `M${-rx - CLEAR} 0A${rx + CLEAR} ${ry + CLEAR} 0 0 0 ${rx + CLEAR} 0A${rx + CLEAR} ${ry - CLEAR} 0 0 1 ${-rx - CLEAR} 0Z`;
+const PLACE = `translate(${orbit.cx} ${orbit.cy}) rotate(${-orbit.tilt})`;
+
+const line = (d, ink) =>
+  `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${orbit.width}" stroke-linecap="round"/>`;
+const mask = (id, body) =>
+  `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>${body}</mask>`;
+
+/**
+ * The full mark. Nothing is painted in the ground colour, so it works on any ground.
+ * In one ink the back of the ring also needs a gap where it meets the S.
+ */
+function mark({ s, ring, spot }, id) {
+  const oneInk = s === ring;
+  const behind = oneInk
+    ? `${mask(
+        `${id}-b`,
+        `<path d="${S}" transform="${SLANT}" fill="#000" stroke="#000" stroke-width="44"/>`,
+      )}<g mask="url(#${id}-b)">${line(WHOLE, ring)}</g>`
+    : line(WHOLE, ring);
+  return (
+    `<g transform="translate(-18 0)">` +
+    behind +
+    mask(`${id}-f`, `<path transform="${PLACE}" d="${SLICE}" fill="#000"/>`) +
+    `<g mask="url(#${id}-f)"><path d="${S}" transform="${SLANT}" fill="${s}"/></g>` +
+    line(FRONT, ring) +
+    `<circle cx="${dot[0].toFixed(1)}" cy="${dot[1].toFixed(1)}" r="${DOT.r}" fill="${spot}"/></g>`
+  );
+}
+
+const inks = {
+  tile: { s: color.paper, ring: color.navy, spot: color.paper },
+  onLight: { s: color.orange, ring: color.navy, spot: color.orange },
+  onDark: { s: color.paper, ring: color.orange, spot: color.paper },
+  navy: { s: color.navy, ring: color.navy, spot: color.navy },
+  paper: { s: color.paper, ring: color.paper, spot: color.paper },
+};
+
+// 32 px and under: the ring would turn to mush, so only the S and the dot remain.
+const small = (s) =>
+  `<g transform="translate(512 512) scale(1.12) translate(-512 -512) translate(-90 23)"><path d="${S}" transform="${SLANT}" fill="${s}"/><circle cx="872" cy="262" r="96" fill="${s}"/></g>`;
+
+const svg = (viewBox, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">\n  <title>Sunny</title>\n  ${body}\n</svg>\n`;
+const tile = (radius, body) =>
+  `<rect width="1024" height="1024" rx="${radius}" fill="${color.orange}"/>${body}`;
+// Platforms that cut their own corners also crop inwards, so the mark shrinks to stay inside.
+const inset = (body) =>
+  `<g transform="translate(512 512) scale(0.9) translate(-512 -512)">${body}</g>`;
+
+// The mark's own bounds, without a tile.
+const BOUNDS = "88 196 848 632";
+
+// Wordmark: the same half rounds, flat cuts and slant as the icon, so it needs no font.
 const letters = {
   s: "M100 14H32A18 18 0 0 0 32 50H68A18 18 0 0 1 68 86H0",
   u: "M14 0V50A36 36 0 0 0 86 50V0",
@@ -33,36 +109,30 @@ const letters = {
   y: "M14 0V50A36 36 0 0 0 86 50M86 0V100A36 36 0 0 1 50 136H20",
 };
 const word = (ink, x = 0) =>
-  [..."sunny"]
+  `<g transform="translate(${x + 44} 0) skewX(-16)">${[..."sunny"]
     .map(
       (c, i) =>
-        `<path transform="translate(${x + i * 122} 0)" d="${letters[c]}" fill="none" stroke="${ink}" stroke-width="28"/>`,
+        `<path transform="translate(${i * 124} 0)" d="${letters[c]}" fill="none" stroke="${ink}" stroke-width="30"/>`,
     )
-    .join("");
+    .join("")}</g>`;
 
-// Mark scaled to the wordmark's x-height.
-const lockup = (top, bottom, ink) =>
-  `<g transform="scale(${100 / 608}) translate(-160 -208)">${mark(top, bottom)}</g>${word(ink, 160)}`;
-
-const tile = (radius, body) =>
-  `<rect width="1024" height="1024" rx="${radius}" fill="${color.base}"/>${body}`;
-const smallBody = halves(color.action, color.sunny, SMALL_TOP, SMALL_BOTTOM);
+// Mark beside the name, its S centred on the x-height.
+const lockup = (set, ink, id) =>
+  `<g transform="translate(0 50) scale(0.22) translate(-88 -512)">${mark(set, id)}</g>${word(ink, 210)}`;
 
 const files = {
-  "mark.svg": svg(BOUNDS, mark()),
-  "mark-mono-dark.svg": svg(BOUNDS, mark(color.base, color.base)),
-  "mark-mono-light.svg": svg(BOUNDS, mark(color.white, color.white)),
-  "mark-small.svg": svg("0 0 16 16", smallBody),
-  "favicon.svg": svg(
-    "0 0 16 16",
-    `<rect width="16" height="16" rx="3" fill="${color.base}"/>${smallBody}`,
-  ),
-  "icon.svg": svg("0 0 1024 1024", tile(224, mark())),
-  "icon-square.svg": svg("0 0 1024 1024", tile(0, mark())),
-  "wordmark.svg": svg("0 0 588 150", word(color.white)),
-  "wordmark-dark.svg": svg("0 0 588 150", word(color.base)),
-  "lockup.svg": svg("0 0 748 150", lockup(color.action, color.sunny, color.white)),
-  "lockup-mono-dark.svg": svg("0 0 748 150", lockup(color.base, color.base, color.base)),
+  "icon.svg": svg("0 0 1024 1024", tile(224, mark(inks.tile, "i"))),
+  "icon-square.svg": svg("0 0 1024 1024", tile(0, inset(mark(inks.tile, "q")))),
+  "favicon.svg": svg("0 0 1024 1024", tile(224, small(color.paper))),
+  "mark.svg": svg(BOUNDS, mark(inks.onLight, "l")),
+  "mark-dark-ground.svg": svg(BOUNDS, mark(inks.onDark, "d")),
+  "mark-mono-navy.svg": svg(BOUNDS, mark(inks.navy, "n")),
+  "mark-mono-paper.svg": svg(BOUNDS, mark(inks.paper, "p")),
+  "mark-small.svg": svg("90 138 844 748", small(color.orange)),
+  "wordmark.svg": svg("0 -2 660 156", word(color.navy)),
+  "wordmark-dark-ground.svg": svg("0 -2 660 156", word(color.paper)),
+  "lockup.svg": svg("0 -24 870 182", lockup(inks.onLight, color.navy, "ll")),
+  "lockup-dark-ground.svg": svg("0 -24 870 182", lockup(inks.onDark, color.paper, "ld")),
 };
 
 // [png name, source svg, size]
@@ -95,8 +165,10 @@ function ico(images) {
 
 async function main() {
   const out = (...p) => path.join(here, ...p);
-  fs.mkdirSync(out("svg"), { recursive: true });
-  fs.mkdirSync(out("png"), { recursive: true });
+  for (const dir of ["svg", "png"]) {
+    fs.rmSync(out(dir), { recursive: true, force: true });
+    fs.mkdirSync(out(dir));
+  }
   for (const [name, body] of Object.entries(files)) fs.writeFileSync(out("svg", name), body);
 
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });

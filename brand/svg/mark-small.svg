@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 138 844 748">
   <title>Sunny</title>
-  <path d="M3 7A6 6 0 0 1 15 7Z" fill="#f7d101"/><path d="M1 9A6 6 0 0 0 13 9Z" fill="#2596be"/>
+  <g transform="translate(512 512) scale(1.12) translate(-512 -512) translate(-90 23)"><path d="M712 162H494.5A217.5 217.5 0 0 0 494.5 597H529.5A47.5 47.5 0 0 1 529.5 692H312V862H529.5A217.5 217.5 0 0 0 529.5 427H494.5A47.5 47.5 0 0 1 494.5 332H712Z" transform="translate(512 512) skewX(-16) scale(0.86) translate(-512 -512)" fill="#ee6a2c"/><circle cx="872" cy="262" r="96" fill="#ee6a2c"/></g>
 </svg>

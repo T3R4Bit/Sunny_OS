@@ -6,87 +6,116 @@
 <title>Sunny mark states</title>
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center;
-    gap: 24px; padding: 16px; background: #07080a; color: #e8ebf0; font: 14px "Geist", sans-serif; }
+    gap: 24px; padding: 16px; background: #23365c; color: #f4ede1; font: 14px "Geist", sans-serif; }
   nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  button { font: inherit; color: inherit; background: #121419; border: 1px solid #ffffff1f;
+  button { font: inherit; color: inherit; background: transparent; border: 1px solid #f4ede14d;
     border-radius: 4px; padding: 8px 12px; cursor: pointer; }
-  button[aria-pressed="true"] { border-color: #f7d101; color: #fbe05a; }
-  p { margin: 0; color: #aab2bf; min-height: 1.4em; text-align: center; }
+  button[aria-pressed="true"] { border-color: #f6a21e; color: #f6a21e; }
+  p { margin: 0; min-height: 1.4em; text-align: center; }
 
-  /* ── the mark: transform and opacity only, so it stays smooth on a Pi ── */
-  .sunny { width: min(320px, 80vw); aspect-ratio: 1; }
-  .sunny path, .sunny rect { transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms; }
-  .top { fill: #f7d101; }
-  .bottom { fill: #2596be; }
-  .seam { opacity: 0; fill: #f7d101; transform-box: fill-box; transform-origin: center; }
+  /* ── the mark: only the dot moves; the rest changes colour and opacity ── */
+  .sunny { width: min(360px, 86vw); }
+  .letter { fill: #f4ede1; }
+  .ring { fill: none; stroke: #ee6a2c; stroke-width: 30; stroke-linecap: round; }
+  .dot { fill: #f4ede1; }
+  .letter, .ring, .dot { transition: opacity 160ms, fill 160ms, stroke 160ms; }
 
-  [data-state="listening"] .top { transform: translateY(-24px); }
-  [data-state="listening"] .bottom { transform: translateY(24px); }
-
-  /* The halves pass through alignment and part again. */
-  [data-state="working"] .top { animation: left 1.6s ease-in-out infinite; }
-  [data-state="working"] .bottom { animation: right 1.6s ease-in-out infinite; }
-  @keyframes left { 50% { transform: translateX(-128px); } }
-  @keyframes right { 50% { transform: translateX(128px); } }
-
-  /* Speaking follows --level (0 to 1). Feed it the speech amplitude. */
-  [data-state="speaking"] .top { transform: translateY(calc(var(--level, 0) * -56px)); transition-duration: 60ms; }
-  [data-state="speaking"] .bottom { transform: translateY(calc(var(--level, 0) * 56px)); transition-duration: 60ms; }
-
-  [data-state="approval"] .top, [data-state="error"] .top { transform: translateY(-40px); }
-  [data-state="approval"] .bottom, [data-state="error"] .bottom { transform: translateY(40px); }
-  [data-state="approval"] .seam { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
-  [data-state="error"] .seam { opacity: 1; fill: #c80f67; }
+  [data-state="approval"] .dot { fill: #f6a21e; animation: pulse 1.2s ease-in-out infinite; }
+  [data-state="approval"] .ring { stroke: #f6a21e; }
+  [data-state="error"] .dot { fill: #ff8a80; }
+  [data-state="error"] .ring { stroke: #ff8a80; }
   @keyframes pulse { 50% { opacity: 0.35; } }
 
-  /* The day half is below the horizon; the night half breathes. */
-  [data-state="sleeping"] .top { opacity: 0; transform: translateY(64px); }
-  [data-state="sleeping"] .bottom { opacity: 0.45; animation: breathe 6s ease-in-out infinite; }
-  [data-state="cant-sleep"] .top { opacity: 0.35; transform: translateY(16px); }
-  [data-state="cant-sleep"] .bottom { opacity: 0.55; }
+  /* The orbit goes away and the letter breathes. */
+  [data-state="sleeping"] .ring, [data-state="sleeping"] .dot { opacity: 0; }
+  [data-state="sleeping"] .letter { opacity: 0.45; animation: breathe 6s ease-in-out infinite; }
+  [data-state="cant-sleep"] .letter { fill: #9b9fa9; }
+  [data-state="cant-sleep"] .ring { stroke: #8f594d; }
   @keyframes breathe { 50% { opacity: 0.25; } }
 
-  [data-state="offline"] .top, [data-state="offline"] .bottom { fill: #848d9b; opacity: 0.55; }
+  [data-state="offline"] .letter, [data-state="offline"] .dot { fill: #8a94a8; }
+  [data-state="offline"] .ring { stroke: #566480; }
 
   @media (prefers-reduced-motion: reduce) {
-    .sunny path, .sunny rect { animation: none !important; transition: none; }
+    .sunny * { animation: none !important; transition: none; }
   }
 </style>
 </head>
 <body>
-  <svg class="sunny" data-state="awake" viewBox="0 0 1024 1024" role="img" aria-label="Sunny: awake">
-    <path class="top" d="M288 496A288 288 0 0 1 864 496Z"/>
-    <rect class="seam" x="224" y="496" width="576" height="32"/>
-    <path class="bottom" d="M160 528A288 288 0 0 0 736 528Z"/>
+  <svg class="sunny" data-state="awake" viewBox="36 196 952 632" role="img" aria-label="Sunny: awake">
+    <g transform="translate(-18 0)">
+      <path class="ring" d="M778.8 422.5A392 100 -14 0 1 131.6 505.8A392 100 -14 0 1 487.8 314.0"/>
+      <!-- the dot is drawn here while it is behind the letter -->
+      <circle class="dot behind" r="72" cx="871.8" cy="361.4" visibility="hidden"/>
+      <mask id="slice" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+        <rect width="1024" height="1024" fill="#fff"/>
+        <path transform="translate(512 411) rotate(-14)" d="M-424 0A424 132 0 0 0 424 0A424 68 0 0 1-424 0Z" fill="#000"/>
+      </mask>
+      <g mask="url(#slice)">
+        <path class="letter" transform="translate(512 512) skewX(-16) scale(0.86) translate(-512 -512)" d="M712 162H494.5A217.5 217.5 0 0 0 494.5 597H529.5A47.5 47.5 0 0 1 529.5 692H312V862H529.5A217.5 217.5 0 0 0 529.5 427H494.5A47.5 47.5 0 0 1 494.5 332H712Z"/>
+      </g>
+      <path class="ring" d="M778.8 422.5A392 100 -14 0 1 131.6 505.8"/>
+      <circle class="dot front" r="72" cx="871.8" cy="361.4"/>
+    </g>
   </svg>
   <p aria-live="polite"></p>
   <nav></nav>
 <script>
   const states = {
     awake: "At rest.",
-    listening: "The horizon opens.",
-    working: "The halves cross and part.",
-    speaking: "The horizon follows the voice.",
-    approval: "Yellow seam: waiting for you.",
-    error: "Magenta seam: something failed.",
-    sleeping: "Night half only, breathing.",
-    "cant-sleep": "Both halves dimmed.",
+    listening: "The dot swells.",
+    working: "The dot goes round.",
+    speaking: "The dot follows the voice.",
+    approval: "Gold and pulsing: waiting for you.",
+    error: "Red: something failed.",
+    sleeping: "The letter alone, breathing.",
+    "cant-sleep": "Dim, the dot still circling.",
     offline: "Grey: not connected.",
   };
+  // Seconds for one trip round the orbit. States not listed keep the dot at rest.
+  const period = { working: 2.4, "cant-sleep": 12 };
+  const REST = 0.4;
   const mark = document.querySelector(".sunny");
+  const front = mark.querySelector(".front");
+  const behind = mark.querySelector(".behind");
   const note = document.querySelector("p");
   const nav = document.querySelector("nav");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let frame;
   let timer;
+
+  function place(t, scale = 1) {
+    const a = (-14 * Math.PI) / 180;
+    const x = 392 * Math.cos(t);
+    const y = 100 * Math.sin(t);
+    for (const dot of [front, behind]) {
+      dot.setAttribute("cx", 512 + x * Math.cos(a) - y * Math.sin(a));
+      dot.setAttribute("cy", 411 + x * Math.sin(a) + y * Math.cos(a));
+      dot.setAttribute("r", 72 * scale);
+    }
+    const back = Math.sin(t) < 0;
+    front.setAttribute("visibility", back ? "hidden" : "visible");
+    behind.setAttribute("visibility", back ? "visible" : "hidden");
+  }
+
   function show(state) {
     mark.dataset.state = state;
     mark.setAttribute("aria-label", `Sunny: ${state}`);
     note.textContent = states[state];
     for (const b of nav.children) b.setAttribute("aria-pressed", String(b.textContent === state));
+    cancelAnimationFrame(frame);
     clearInterval(timer);
-    mark.style.removeProperty("--level");
-    // Stand-in for real speech amplitude.
-    if (state === "speaking") {
-      timer = setInterval(() => mark.style.setProperty("--level", Math.random().toFixed(2)), 110);
+    place(REST, state === "listening" ? 1.2 : 1);
+    if (still.matches) return;
+    // Stand-in for real speech amplitude, 0 to 1.
+    if (state === "speaking") timer = setInterval(() => place(REST, 0.85 + Math.random() * 0.4), 110);
+    if (period[state]) {
+      const from = performance.now();
+      const step = (now) => {
+        place(REST + ((now - from) / 1000 / period[state]) * 2 * Math.PI);
+        frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
     }
   }
   for (const name of Object.keys(states)) {
@@ -96,6 +125,7 @@
     b.onclick = () => show(name);
     nav.append(b);
   }
+  still.addEventListener("change", () => show(mark.dataset.state));
   show(location.hash.slice(1) in states ? location.hash.slice(1) : "awake");
 </script>
 </body>
