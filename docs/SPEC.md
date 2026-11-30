@@ -246,15 +246,15 @@ Restrictions while sleeping
 The brand kit in `brand/` is the source. It replaced the earlier dark glass palette on 2026-11-29.
 
 - Mood dark mode only for v0. Flat navy layers, paper text, hard edges.
-- Base deep navy (`#141F38` to `#1D2D4E`), with the brand navy `#23365C` for the sidebar and menus. No gradients beyond that lift, no grain, no glow.
+- Base near-black navy (`#0A0F1C` to `#10182B`), with a raised navy `#17223B` for the sidebar and menus. No gradients beyond that lift, no grain, no glow.
 - Panels
   - 4–8% paper fill and a 1 px hairline border.
   - One short orange cut on the top edge, slanted like the S.
   - Backdrop blur of 16–24 px, on top-level panels only, never nested.
   - Hard-edged corners, radius 6 px or less.
 - Accents, semantic use only
-  - Gold `#f6a21e` waiting for you, actions, focus.
-  - Orange `#ee6a2c` Sunny, live state, data.
+  - Orange `#ee6a2c` Sunny, live state, data, and highlights: primary buttons, selection, focus.
+  - Gold `#f6a21e` waiting for you.
   - Red `#ff8a80` alerts, volatility, finance.
   - Derive text-safe tints and verify WCAG AA contrast on the navy grounds.
 - Type Geist for UI and Geist Mono for data, times and logs, self-hosted with no font CDN. No Inter, and no default system-font look.

@@ -5,12 +5,12 @@
 
 export const color = {
   /** Page base, and the lift toward the top of the page. */
-  base: "#141f38",
-  baseLift: "#1d2d4e",
+  base: "#0a0f1c",
+  baseLift: "#10182b",
   /** Opaque stand-in for glass where blur is off (Pi, lite builds). */
-  solid: "#1b2947",
-  /** The brand navy: sidebar, menus and notices. */
-  solidRaised: "#23365c",
+  solid: "#111a2e",
+  /** Raised navy: sidebar, menus and notices. */
+  solidRaised: "#17223b",
 
   /** Paper text ramp. */
   text: "#f4ede1",
@@ -18,13 +18,13 @@ export const color = {
   textFaint: "#abb0bd",
 
   /** Translucent paper fills and hairlines, over the base. */
-  panel: "rgba(244, 237, 225, 0.05)",
+  panel: "rgba(244, 237, 225, 0.04)",
   panelRaised: "rgba(244, 237, 225, 0.08)",
-  hairline: "rgba(244, 237, 225, 0.14)",
-  hairlineStrong: "rgba(244, 237, 225, 0.28)",
-  scrim: "rgba(8, 13, 26, 0.7)",
+  hairline: "rgba(244, 237, 225, 0.11)",
+  hairlineStrong: "rgba(244, 237, 225, 0.24)",
+  scrim: "rgba(3, 5, 12, 0.74)",
 
-  /** Accents, semantic use only: gold waits for you, orange is Sunny, red alerts. */
+  /** Accents, semantic use only: orange is Sunny and what you pick, gold waits for you, red alerts. */
   action: "#f6a21e",
   sunny: "#ee6a2c",
   alert: "#ff8a80",
@@ -33,6 +33,8 @@ export const color = {
   actionText: "#ffc15c",
   sunnyText: "#ffa675",
   alertText: "#ff968d",
+  /** Fill behind the selected page, row or toggle. */
+  highlight: "rgba(238, 106, 44, 0.18)",
   /** Quiet companion for "previous period" bars. */
   alertMuted: "#8c515c",
 } as const;
