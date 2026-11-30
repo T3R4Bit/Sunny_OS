@@ -231,6 +231,74 @@ async def test_renaming_names_the_revision_it_was_made_against():
     assert first["request_id"] != second["request_id"]
 
 
+async def test_stored_rows_and_git_flags_are_read():
+    def rest(request):
+        path = request.url.path
+        if path.endswith("/messages"):
+            rows = [
+                {"id": 11, "role": "user", "content": "raw", "display_content": "shown"},
+                {"id": 12, "role": "tool", "tool_name": "terminal", "content": "ok"},
+            ]
+            return httpx.Response(200, json={"messages": rows})
+        if path == "/api/git/status":
+            flags = ["staged", "unstaged", "untracked", "conflicted"]
+            files = [{"path": flag, flag: True} for flag in flags]
+            return httpx.Response(200, json={"branch": "main", "added": 3, "files": files})
+        if path == "/api/sessions/stored":
+            return httpx.Response(200, json={"id": "stored"})
+        return httpx.Response(404)
+
+    adapter, _ = _stand_in(rest)
+    shown, called = (await adapter.thread("default", "stored")).messages
+    assert (shown.id, shown.text) == ("11", "shown")
+    assert called.tool and (called.id, called.tool.name) == ("12", "terminal")
+
+    async def rpc(method, params, **_):
+        return {"project": {"id": "p", "path": "/work"}}
+
+    adapter.rpc = rpc
+    git = (await adapter.project("default", "p")).git
+    assert git and git.added == 3
+    assert [(f.status, f.added) for f in git.files] == [
+        ("M", None),
+        ("M", None),
+        ("?", None),
+        ("U", None),
+    ]
+
+
+async def test_cards_answered_elsewhere_are_dropped():
+    adapter, _ = _stand_in(_no_rows)
+    sessions = [{"id": "a"}, {"id": "b"}]
+    waiting = {"a": ["1"], "b": ["2"]}
+
+    async def rpc(method, params, **_):
+        if method == "session.active_list":
+            return {"sessions": sessions}
+        live = params["session_id"]
+        return {
+            "open_requests": [
+                {"id": key, "method": "approval", "params": {"session_id": live}}
+                for key in waiting[live]
+            ]
+        }
+
+    adapter.rpc = rpc
+    adapter._connected.set()
+    watched: set[str] = set()
+    await adapter._watch_pass(watched)
+    assert [a.id for a in await adapter.approvals()] == ["1", "2"]
+
+    waiting["a"] = []
+    await adapter._watch_pass(watched)
+    assert [a.id for a in await adapter.approvals()] == ["2"]
+
+    del sessions[1]
+    await adapter._watch_pass(watched)
+    assert await adapter.approvals() == []
+    assert watched == {"a"}
+
+
 async def test_unconfigured_hermes_degrades_without_crashing(tmp_path):
     from sunny_os_core.config import Settings
     from sunny_os_core.container import Core

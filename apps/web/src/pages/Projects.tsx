@@ -183,9 +183,11 @@ function Detail({ profile, id }: { profile: string; id: string }) {
                       <span className="grow truncate" title={f.path}>
                         {f.path}
                       </span>
-                      <span className="faint">
-                        +{f.added} −{f.removed}
-                      </span>
+                      {f.added != null && (
+                        <span className="faint">
+                          +{f.added} −{f.removed ?? 0}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

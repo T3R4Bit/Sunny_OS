@@ -313,3 +313,8 @@ a calendar is missing.
 chat with its first message, so until then Sunny OS shows it empty and renames it with
 `session.title`. It cannot be pinned yet. Stored chats are renamed and pinned with the revision
 from `mutation-snapshot`; a refused write is reported, not retried.
+
+**Approval cards are checked against Hermes** (2026-11-29). Hermes tells other viewers nothing when
+an approval is answered, so each watch pass re-reads the open requests of sessions that have a card
+and drops those no longer open, along with cards of sessions that ended. A card can linger for about
+five seconds. Git files show a letter from Hermes's flags (`M`, `?`, `U`) and no per-file counts.

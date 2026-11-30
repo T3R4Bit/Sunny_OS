@@ -554,8 +554,9 @@ class BoardColumn(Model):
 class GitFile(Model):
     path: str
     status: str
-    added: int = 0
-    removed: int = 0
+    # Hermes gives line counts for the whole tree only.
+    added: int | None = None
+    removed: int | None = None
 
 
 class GitStatus(Model):

@@ -6,7 +6,8 @@ read from source unless marked **L**. No Hermes code was run or installed.
 **Update 2026-11-29:** problems 1 and 2 are fixed in the adapter after that commit, tested against a
 local stand-in only. The rest of this report, including its table and `real.py` line numbers,
 describes `9200227`. Problem 3 (rename and pin) and opening a new chat that has no message yet
-were fixed the same day, tested against a stand-in only. Problems 4 to 6 are open.
+were fixed the same day, tested against a stand-in only. Problems 4 to 6 were fixed after that,
+also against a stand-in only.
 
 ## Verdict
 

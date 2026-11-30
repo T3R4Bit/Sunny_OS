@@ -1730,18 +1730,30 @@
       "GitFile": {
         "properties": {
           "added": {
-            "default": 0,
-            "title": "Added",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added"
           },
           "path": {
             "title": "Path",
             "type": "string"
           },
           "removed": {
-            "default": 0,
-            "title": "Removed",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed"
           },
           "status": {
             "title": "Status",
