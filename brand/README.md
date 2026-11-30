@@ -19,8 +19,8 @@ A slanted S with one line sweeping round it to a dot.
 
 These meanings are interpretation, written after the shape was chosen.
 
-It replaces the earlier dot and two arcs as the web favicon, the sidebar logo and the desktop app
-icon. `build.js` writes those files too.
+It replaces the earlier dot and two arcs as the web favicon and the desktop app icon. The sidebar and
+sign-in screen show the small mark beside the wordmark. `build.js` writes those files too.
 
 ### Construction
 
@@ -136,8 +136,8 @@ Calm, dry, precise. Anticipates, never fusses.
 - Body text is navy on paper or paper on navy. Orange and gold are never text on paper.
 - Paper on orange is 2.7. That is fine for the icon and too low for text.
 
-These are the brand colours. The app still uses the earlier tokens in `packages/ui/tokens.ts`;
-changing them is a separate step.
+The app uses these through `packages/ui/tokens.ts`, on deeper shades of navy so that panels and
+small text stay readable. Its alert and text tints are slightly lighter for the same reason.
 
 ## Type
 

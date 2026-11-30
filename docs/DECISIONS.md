@@ -313,3 +313,9 @@ a calendar is missing.
 chat with its first message, so until then Sunny OS shows it empty and renames it with
 `session.title`. It cannot be pinned yet. Stored chats are renamed and pinned with the revision
 from `mutation-snapshot`; a refused write is reported, not retried.
+
+**The app takes the brand colours** (2026-11-29). Paper Sunrise replaces dark glass at the user's
+request: deep navy grounds, paper text, gold for what waits on you, orange for Sunny, red for alerts.
+The iridescent seam, grain and vignette are gone. Orange and gold sit closer together than the old
+yellow and blue, so state keeps its text label and is not told by colour alone. Still dark only.
+The animated avatar from `brand/avatar.html` is not in the app.

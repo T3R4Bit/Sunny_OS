@@ -1,39 +1,40 @@
 /**
  * Every design value in Sunny OS. Edit here, then run `pnpm gen` to rebuild the CSS variables.
- * Dark glass: near-black graphite, layered translucency, hard edges, one iridescent seam.
+ * Paper Sunrise on navy, from `brand/`: deep navy grounds, paper text, hard edges, one orange line.
  */
 
 export const color = {
-  /** Page base, and the lift toward the vignette's centre. */
-  base: "#07080a",
-  baseLift: "#0e1013",
+  /** Page base, and the lift toward the top of the page. */
+  base: "#141f38",
+  baseLift: "#1d2d4e",
   /** Opaque stand-in for glass where blur is off (Pi, lite builds). */
-  solid: "#121419",
-  solidRaised: "#191c22",
+  solid: "#1b2947",
+  /** The brand navy: sidebar, menus and notices. */
+  solidRaised: "#23365c",
 
-  /** Silver text ramp. */
-  text: "#e8ebf0",
-  textDim: "#aab2bf",
-  textFaint: "#848d9b",
+  /** Paper text ramp. */
+  text: "#f4ede1",
+  textDim: "#d3cec6",
+  textFaint: "#abb0bd",
 
-  /** Translucent fills and hairlines, over the base. */
-  panel: "rgba(255, 255, 255, 0.05)",
-  panelRaised: "rgba(255, 255, 255, 0.08)",
-  hairline: "rgba(255, 255, 255, 0.12)",
-  hairlineStrong: "rgba(255, 255, 255, 0.22)",
-  scrim: "rgba(3, 4, 6, 0.66)",
+  /** Translucent paper fills and hairlines, over the base. */
+  panel: "rgba(244, 237, 225, 0.05)",
+  panelRaised: "rgba(244, 237, 225, 0.08)",
+  hairline: "rgba(244, 237, 225, 0.14)",
+  hairlineStrong: "rgba(244, 237, 225, 0.28)",
+  scrim: "rgba(8, 13, 26, 0.7)",
 
-  /** Accents, semantic use only. */
-  action: "#f7d101",
-  sunny: "#2596be",
-  alert: "#c80f67",
+  /** Accents, semantic use only: gold waits for you, orange is Sunny, red alerts. */
+  action: "#f6a21e",
+  sunny: "#ee6a2c",
+  alert: "#ff8a80",
 
   /** Text-safe tints of the accents (WCAG AA on base and panels; see tokens.test.ts). */
-  actionText: "#fbe05a",
-  sunnyText: "#63c3e6",
-  alertText: "#ff6fb0",
+  actionText: "#ffc15c",
+  sunnyText: "#ffa675",
+  alertText: "#ff968d",
   /** Quiet companion for "previous period" bars. */
-  alertMuted: "#6b2c4c",
+  alertMuted: "#8c515c",
 } as const;
 
 export const font = {
@@ -56,9 +57,6 @@ export const space = {
 export const glass = {
   /** Backdrop blur for top-level panels only. At most four such layers on screen. */
   blur: "20px",
-  /** Opacity of the conic iridescent top edge. */
-  edgeOpacity: "0.5",
-  grainOpacity: "0.05",
 } as const;
 
 export const motion = {

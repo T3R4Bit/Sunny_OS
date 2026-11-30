@@ -207,6 +207,10 @@ function installAppIcons() {
   ${FOLLOW}`,
     ),
   );
+  // The sidebar and sign-in screen show the name beside the mark, on navy.
+  // At that size the line needs the small drawing.
+  fs.writeFileSync(app("web", "public", "logo-mark.svg"), files["mark-small-dark-ground.svg"]);
+  fs.writeFileSync(app("web", "public", "logo-word.svg"), files["wordmark-dark-ground.svg"]);
   for (const [name, size] of [
     ["32x32.png", 32],
     ["128x128.png", 128],

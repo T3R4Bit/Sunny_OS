@@ -130,8 +130,8 @@ function Shell({ path }: { path: string }) {
     <div className="shell">
       <nav className="sidebar glass" aria-label="Pages">
         <div className="brand">
-          <img src="/mark.svg" alt="" width="20" height="20" />
-          <span className="label">Sunny OS</span>
+          <img src="/logo-mark.svg" alt="" width="40" height="30" />
+          <img src="/logo-word.svg" alt="Sunny OS" width="85" height="20" />
         </div>
         {PRIMARY.map(item)}
         <div className="label nav-label">Sections</div>
