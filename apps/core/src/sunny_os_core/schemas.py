@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class Model(BaseModel):
@@ -539,6 +539,7 @@ class ChatRow(Model):
     message_count: int = 0
     pinned: bool = False
     source: str = ""
+    cwd: str | None = None
 
 
 class ChatList(Model):
@@ -602,11 +603,32 @@ class ChatMessage(Model):
     ts: str | None = None
 
 
+class ChatLink(Model):
+    id: str
+    profile: str
+    title: str
+
+
 class ChatThread(Model):
     chat: ChatRow
     messages: list[ChatMessage]
     running: bool = False
     live_id: str | None = None
+    # Set by Sunny OS for chats it split from one another.
+    parent: ChatLink | None = None
+    children: list[ChatLink] = Field(default_factory=list)
+
+
+class ChatSplit(Model):
+    profile: str = "default"
+    tasks: list[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    ] = Field(min_length=1, max_length=4)
+    request_id: str = Field(min_length=8, max_length=70)
+
+
+class ChatSplitResult(Model):
+    children: list[ChatLink]
 
 
 class ChatPatch(Model):

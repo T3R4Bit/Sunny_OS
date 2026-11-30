@@ -60,6 +60,7 @@ from .security import RateLimiter
 from .sleep.engine import CANT_SLEEP, SLEEPING, Transition
 from .sleep.service import SleepService
 from .spend import MODEL_LANE, Llm
+from .splits import ChatSplits
 from .stats import StatsService
 from .tasks import TaskStore
 from .widgets import Source, WidgetHub
@@ -188,6 +189,7 @@ class Core:
             settings.usd_per_mtoken,
             self.queue,
         )
+        self.splits = ChatSplits(self.db, self.clock, self.hermes)
         self.checkins = Checkins(self.db, self.clock)
         self.dumps = Dumps(self.db, self.clock, self.llm, self.tasks)
         self.night = NightRunner(

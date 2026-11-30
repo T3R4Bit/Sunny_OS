@@ -266,6 +266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{chat_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Split */
+        post: operations["split_api_chats__chat_id__split_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checkin": {
         parameters: {
             query?: never;
@@ -1563,6 +1580,15 @@ export interface components {
             /** @default null */
             tool: components["schemas"]["ToolCall"] | null;
         };
+        /** ChatLink */
+        ChatLink: {
+            /** Id */
+            id: string;
+            /** Profile */
+            profile: string;
+            /** Title */
+            title: string;
+        };
         /** ChatList */
         ChatList: {
             /** Chats */
@@ -1612,6 +1638,8 @@ export interface components {
         };
         /** ChatRow */
         ChatRow: {
+            /** Cwd */
+            cwd?: string | null;
             /** Id */
             id: string;
             /** Last Active */
@@ -1641,13 +1669,33 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ChatSplit */
+        ChatSplit: {
+            /**
+             * Profile
+             * @default default
+             */
+            profile: string;
+            /** Request Id */
+            request_id: string;
+            /** Tasks */
+            tasks: string[];
+        };
+        /** ChatSplitResult */
+        ChatSplitResult: {
+            /** Children */
+            children: components["schemas"]["ChatLink"][];
+        };
         /** ChatThread */
         ChatThread: {
             chat: components["schemas"]["ChatRow"];
+            /** Children */
+            children?: components["schemas"]["ChatLink"][];
             /** Live Id */
             live_id?: string | null;
             /** Messages */
             messages: components["schemas"]["ChatMessage"][];
+            parent?: components["schemas"]["ChatLink"] | null;
             /**
              * Running
              * @default false
@@ -3687,6 +3735,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_api_chats__chat_id__split_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatSplit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSplitResult"];
                 };
             };
             /** @description Validation Error */

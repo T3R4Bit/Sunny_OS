@@ -16,6 +16,7 @@ import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import { api, confirmLink, decideApproval, report, useApp, useScope, watchChat } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { createStore, type Store, useStore } from "../lib/store";
+import { SplitButton, SplitLinks } from "./ChatSplit";
 
 interface Live {
   active: boolean;
@@ -110,10 +111,12 @@ export default function ChatView({
   id,
   profile,
   actions,
+  onSplit,
 }: {
   id: string;
   profile: string;
   actions?: ReactNode;
+  onSplit?: () => void;
 }) {
   const writable = useScope("chat");
   const thread = useResource<ChatThread>(
@@ -226,9 +229,25 @@ export default function ChatView({
               Stop
             </Button>
           )}
+          {writable && thread.data && !thread.data.parent && items.length > 1 && (
+            <SplitButton
+              id={id}
+              profile={profile}
+              onSplit={(made) => {
+                thread.set((current) => {
+                  if (!current) return current;
+                  const known = new Set(made.map((chat) => chat.id));
+                  const kept = (current.children ?? []).filter((chat) => !known.has(chat.id));
+                  return { ...current, children: [...kept, ...made] };
+                });
+                onSplit?.();
+              }}
+            />
+          )}
           {actions}
         </div>
       </header>
+      <SplitLinks parent={thread.data?.parent} chats={thread.data?.children ?? []} />
       {thread.error && <Empty>{thread.error}</Empty>}
       {!thread.data && !thread.error && <Skeleton lines={8} />}
       {thread.data && (

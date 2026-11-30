@@ -125,6 +125,7 @@ export default function Chats() {
               key={`${profile}:${selected}`}
               id={selected}
               profile={profile}
+              onSplit={list.reload}
               actions={<ChatActions id={selected} profile={profile} onChange={list.reload} />}
             />
           ) : (

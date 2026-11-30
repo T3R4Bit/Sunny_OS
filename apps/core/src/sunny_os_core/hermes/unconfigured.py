@@ -67,8 +67,16 @@ class UnconfiguredHermes(HermesAdapter):
         _refuse()
 
     async def create_session(
-        self, profile: str, cwd: str | None, title: str | None, request_id: str
+        self,
+        profile: str,
+        cwd: str | None,
+        title: str | None,
+        request_id: str,
+        parent_id: str | None = None,
     ) -> SessionCreated:
+        _refuse()
+
+    async def running_chats(self, chat_ids: set[str]) -> set[str]:
         _refuse()
 
     async def submit(self, profile: str, chat_id: str, text: str) -> tuple[str, str]:

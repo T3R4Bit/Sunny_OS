@@ -159,3 +159,9 @@ stored row yet (`tui_gateway/methods_session.py:1118` in 0.23.3 source; not trie
 
 Sources: `tui_gateway/methods_subagents.py`, `tui_gateway/methods_session.py`. Controls require the
 connection to be attached to the owning session.
+
+## Linked chats (read from v0.23.3 source, not tried live)
+
+`session.create` takes `parent_session_id`. On the first prompt Hermes stores the parent and marks
+the row `_branched_from` (`tui_gateway/session_workdir.py`), which keeps it in the chat list;
+other child rows are hidden. No history is copied unless `messages` is sent.
