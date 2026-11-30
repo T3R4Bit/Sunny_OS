@@ -1,4 +1,4 @@
-// Rebuilds every file in brand/svg and brand/png from the geometry below.
+// Rebuilds every file in brand/svg and brand/png, and the app's own icons, from the geometry below.
 // Run from the repo root: node brand/build.js
 // CHROMIUM_PATH overrides the browser Playwright uses to rasterise.
 import fs from "node:fs";
@@ -139,6 +139,7 @@ const files = {
 const rasters = [
   ...[1024, 512, 256, 192, 128, 64, 48].map((n) => [`icon-${n}.png`, "icon.svg", n]),
   ["icon-32.png", "favicon.svg", 32],
+  ["icon-24.png", "favicon.svg", 24],
   ["icon-16.png", "favicon.svg", 16],
   ["icon-maskable-512.png", "icon-square.svg", 512],
   ["apple-touch-icon-180.png", "icon-square.svg", 180],
@@ -163,6 +164,51 @@ function ico(images) {
   return Buffer.concat([header, ...images.map(([, data]) => data)]);
 }
 
+/** A macOS .icns whose entries are PNG images. */
+function icns(images) {
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(8);
+    head.write(type, 0, "ascii");
+    head.writeUInt32BE(data.length + 8, 4);
+    return Buffer.concat([head, data]);
+  };
+  return chunk("icns", Buffer.concat(images.map(([type, data]) => chunk(type, data))));
+}
+
+/** Copies the built icons to where the web app and the desktop shell read them. */
+function installAppIcons() {
+  const png = (n) => fs.readFileSync(path.join(here, "png", `icon-${n}.png`));
+  const app = (...p) => path.join(here, "..", "apps", ...p);
+  const desktop = (name) => app("desktop", "src-tauri", "icons", name);
+  // The web mark is the favicon and the 20 px sidebar logo, so it takes the small drawing.
+  fs.writeFileSync(
+    app("web", "public", "mark.svg"),
+    files["favicon.svg"].replace("<title>Sunny</title>", "<title>Sunny OS</title>"),
+  );
+  for (const [name, size] of [
+    ["32x32.png", 32],
+    ["128x128.png", 128],
+    ["128x128@2x.png", 256],
+    ["icon.png", 512],
+  ]) {
+    fs.writeFileSync(desktop(name), png(size));
+  }
+  fs.copyFileSync(path.join(here, "png", "sunny.ico"), desktop("icon.ico"));
+  const entries = [
+    ["icp4", 16],
+    ["icp5", 32],
+    ["ic11", 32],
+    ["ic12", 64],
+    ["ic07", 128],
+    ["ic08", 256],
+    ["ic13", 256],
+    ["ic09", 512],
+    ["ic14", 512],
+    ["ic10", 1024],
+  ];
+  fs.writeFileSync(desktop("icon.icns"), icns(entries.map(([type, n]) => [type, png(n)])));
+}
+
 async function main() {
   const out = (...p) => path.join(here, ...p);
   for (const dir of ["svg", "png"]) {
@@ -182,11 +228,12 @@ async function main() {
   }
   await browser.close();
 
-  const sizes = [16, 32, 48, 64, 128, 256];
+  const sizes = [16, 24, 32, 48, 64, 128, 256];
   fs.writeFileSync(
     out("png", "sunny.ico"),
     ico(sizes.map((n) => [n, fs.readFileSync(out("png", `icon-${n}.png`))])),
   );
+  installAppIcons();
 }
 
 main();

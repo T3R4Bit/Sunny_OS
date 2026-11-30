@@ -19,8 +19,8 @@ A slanted S with one line sweeping round it to a dot.
 
 These meanings are interpretation, written after the shape was chosen.
 
-It replaces the dot and two arcs in `apps/web/public/mark.svg`. This kit does not change the app.
-Swapping the icons is a separate step.
+It replaces the earlier dot and two arcs as the web favicon, the sidebar logo and the desktop app
+icon. `build.js` writes those files too.
 
 ### Construction
 
