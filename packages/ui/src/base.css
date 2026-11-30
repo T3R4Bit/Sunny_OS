@@ -250,6 +250,7 @@ input[type="text"],
 input[type="password"],
 input[type="search"],
 input[type="time"],
+input[type="date"],
 input[type="datetime-local"],
 textarea,
 select {
@@ -263,6 +264,13 @@ select {
 
 select option {
   background: var(--color-solid);
+}
+
+.todo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 textarea {

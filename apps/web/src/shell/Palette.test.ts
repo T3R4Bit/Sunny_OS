@@ -14,6 +14,7 @@ describe("command palette", () => {
       "Debrief",
       "Observer",
       "Ask",
+      "To-dos",
       "Alarms",
       "Projects",
       "Money",

@@ -87,13 +87,31 @@ test("brain dump files only what is confirmed", async ({ page }) => {
   await page
     .getByRole("textbox", { name: "Brain dump" })
     .fill("I need to order the brake lines tomorrow. I usually forget the receipts.");
-  await page.getByRole("button", { name: "Read it back" }).click();
-  await expect(page.getByRole("heading", { name: "Facts" })).toBeVisible();
+  await page.getByRole("button", { name: "Find my to-dos" }).click();
+  await expect(page.getByRole("heading", { name: "To-dos" })).toBeVisible();
   await expect(page.getByText("Order the brake lines")).toBeVisible();
   await page.screenshot({ path: "docs/screenshots/debrief-dump.png", fullPage: true });
   await page.getByRole("checkbox", { name: /forget the receipts/ }).uncheck();
-  await page.getByRole("button", { name: "File selected" }).click();
-  await expect(page.getByText("Filed 0 facts and 1 tasks.")).toBeVisible();
+  await page.getByRole("button", { name: "Save 1 selected" }).click();
+  await expect(page.getByText("Saved 1 to-do and 0 notes.")).toBeVisible();
+});
+
+test("add, edit, finish and delete a to-do", async ({ page }) => {
+  await open(page, "/todos");
+  await page.getByRole("textbox", { name: "To-do", exact: true }).fill("Book the dyno");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const row = (title: string) => page.locator(".todo").filter({ hasText: title });
+  await expect(row("Book the dyno")).toBeVisible();
+  await page.screenshot({ path: "docs/screenshots/todos.png", fullPage: true });
+  await row("Book the dyno").getByRole("button", { name: "Edit" }).click();
+  const editing = page.locator("li form");
+  await editing.getByRole("textbox", { name: "To-do" }).fill("Book the dyno slot");
+  await editing.getByRole("button", { name: "Save" }).click();
+  await row("Book the dyno slot").getByRole("checkbox").check();
+  await expect(row("Book the dyno slot").getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await row("Book the dyno slot").getByRole("button", { name: "Delete" }).click();
+  await row("Book the dyno slot").getByRole("button", { name: "Confirm delete" }).click();
+  await expect(row("Book the dyno slot")).toHaveCount(0);
 });
 
 test("check-in takes one tap", async ({ page }) => {

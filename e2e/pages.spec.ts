@@ -14,6 +14,7 @@ const PAGES: [string, string, string][] = [
   ["chats", "/chats/c-1?profile=default", "Chats"],
   ["settings", "/settings", "Settings"],
   ["ask", "/ask", "Ask"],
+  ["todos", "/todos", "To-dos"],
 ];
 
 test("alarms", async ({ page }) => {

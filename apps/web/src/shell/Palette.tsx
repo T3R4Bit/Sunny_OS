@@ -42,6 +42,7 @@ export function baseCommands(): Command[] {
     page("Debrief", "/debrief"),
     page("Observer", "/observer"),
     page("Ask", "/ask", "chat"),
+    page("To-dos", "/todos"),
     page("Alarms", "/alarms"),
     page("Projects", "/projects"),
     page("New project", "/projects?new", "chat"),

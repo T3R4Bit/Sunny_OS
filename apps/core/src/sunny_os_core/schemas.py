@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -169,6 +170,11 @@ class TaskItem(Model):
 class TasksData(Model):
     open: list[TaskItem]
     done_today: list[TaskItem]
+
+
+class TaskInput(Model):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    due: date | None = None
 
 
 class ApprovalItem(Model):

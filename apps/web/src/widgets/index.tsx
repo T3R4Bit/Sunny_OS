@@ -100,7 +100,9 @@ const TasksWidget: View<"tasks"> = ({ data, size }) => {
   const writable = useScope("chat");
   const limit = size === "L" ? 9 : 3;
   const rows = [...data.open, ...data.done_today].slice(0, limit);
-  if (!rows.length) return <Empty>No open tasks.</Empty>;
+  if (!rows.length) {
+    return <Empty>No open to-dos. {writable && <Link to="/todos">Add one</Link>}</Empty>;
+  }
   return (
     <ul className="list">
       {rows.map((task) => (

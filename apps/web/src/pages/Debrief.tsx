@@ -3,7 +3,6 @@ import {
   type CheckinData,
   type Debrief as DebriefData,
   type DebriefLine,
-  type Dump,
   unwrap,
 } from "@sunny-os/api";
 import {
@@ -19,6 +18,7 @@ import {
 } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
 import { useState } from "react";
+import { BrainDump } from "../components/BrainDump";
 import { api, confirmLink, report, toggleTask, useApp } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { navigate, useLocation } from "../lib/router";
@@ -181,7 +181,7 @@ function Body({ mode, day, today }: { mode: Mode; day: string; today: string }) 
       {mode === "night" && day === today && (
         <>
           <Checkin writable={writable} />
-          <BrainDump writable={writable} onFiled={debrief.reload} />
+          <BrainDump writable={writable} onSaved={debrief.reload} />
         </>
       )}
     </>
@@ -319,194 +319,6 @@ function Checkin({ writable }: { writable: boolean }) {
         </div>
       ) : (
         <Skeleton />
-      )}
-    </Panel>
-  );
-}
-
-function BrainDump({ writable, onFiled }: { writable: boolean; onFiled: () => void }) {
-  const [text, setText] = useState("");
-  const [dump, setDump] = useState<Dump | null>(null);
-  const [answers, setAnswers] = useState<string[]>([]);
-  const [excluded, setExcluded] = useState<Set<string>>(new Set());
-  const [busy, setBusy] = useState(false);
-
-  const run = async (work: () => Promise<Dump>) => {
-    setBusy(true);
-    try {
-      const next = await work();
-      setDump(next);
-      return next;
-    } catch (error) {
-      report(error);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const reset = () => {
-    setDump(null);
-    setText("");
-    setAnswers([]);
-    setExcluded(new Set());
-  };
-  const included = (id: string) => !excluded.has(id);
-  const toggle = (id: string) =>
-    setExcluded((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  const path = (d: Dump) => ({ path: { dump_id: d.id } });
-
-  return (
-    <Panel title="3 · Brain dump">
-      {!dump && (
-        <form
-          className="stack"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(() => unwrap(api.POST("/api/dump", { body: { text } })));
-          }}
-        >
-          <textarea
-            aria-label="Brain dump"
-            rows={5}
-            value={text}
-            disabled={!writable || busy}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <div className="row spread">
-            <span className="mono faint">Nothing is filed until it is confirmed.</span>
-            <Button type="submit" tone="action" disabled={!writable || busy || !text.trim()}>
-              {busy ? "Reading" : "Read it back"}
-            </Button>
-          </div>
-        </form>
-      )}
-      {dump?.state === "questions" && (
-        <form
-          className="stack"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(() =>
-              unwrap(
-                api.POST("/api/dump/{dump_id}/answers", {
-                  params: path(dump),
-                  body: { answers: (dump.questions ?? []).map((_, i) => answers[i] ?? "") },
-                }),
-              ),
-            );
-          }}
-        >
-          <p className="dim">{dump.summary}</p>
-          {dump.questions?.map((question, i) => (
-            <label key={question} className="stack">
-              <span>{question}</span>
-              <input
-                type="text"
-                value={answers[i] ?? ""}
-                onChange={(e) => {
-                  const next = [...answers];
-                  next[i] = e.target.value;
-                  setAnswers(next);
-                }}
-              />
-            </label>
-          ))}
-          <div className="row">
-            <Button type="submit" tone="action" disabled={busy}>
-              Continue
-            </Button>
-            <Button onClick={reset}>Discard</Button>
-          </div>
-        </form>
-      )}
-      {dump?.state === "proposal" && (
-        <div className="stack">
-          <p className="dim">{dump.summary}</p>
-          <div className="split">
-            <div>
-              <h3 className="label">Facts</h3>
-              {dump.facts?.length ? (
-                dump.facts.map((fact) => (
-                  <label key={fact.id} className="check">
-                    <input
-                      type="checkbox"
-                      checked={included(fact.id)}
-                      onChange={() => toggle(fact.id)}
-                    />
-                    <span>
-                      {fact.text} <Tag>{fact.kind}</Tag>
-                    </span>
-                  </label>
-                ))
-              ) : (
-                <Empty>No facts proposed.</Empty>
-              )}
-            </div>
-            <div>
-              <h3 className="label">Tasks</h3>
-              {dump.tasks?.length ? (
-                dump.tasks.map((task) => (
-                  <label key={task.id} className="check">
-                    <input
-                      type="checkbox"
-                      checked={included(task.id)}
-                      onChange={() => toggle(task.id)}
-                    />
-                    <span>
-                      {task.title}
-                      {task.due && <span className="mono faint"> due {weekday(task.due)}</span>}
-                    </span>
-                  </label>
-                ))
-              ) : (
-                <Empty>No tasks proposed.</Empty>
-              )}
-            </div>
-          </div>
-          <div className="row">
-            <Button
-              tone="action"
-              disabled={busy}
-              onClick={async () => {
-                const filed = await run(() =>
-                  unwrap(
-                    api.POST("/api/dump/{dump_id}/confirm", {
-                      params: path(dump),
-                      body: {
-                        fact_ids: (dump.facts ?? []).map((f) => f.id).filter(included),
-                        task_ids: (dump.tasks ?? []).map((t) => t.id).filter(included),
-                      },
-                    }),
-                  ),
-                );
-                if (filed) onFiled();
-              }}
-            >
-              File selected
-            </Button>
-            <Button
-              disabled={busy}
-              onClick={async () => {
-                await run(() =>
-                  unwrap(api.POST("/api/dump/{dump_id}/discard", { params: path(dump) })),
-                );
-                reset();
-              }}
-            >
-              Discard
-            </Button>
-          </div>
-        </div>
-      )}
-      {dump?.state === "filed" && (
-        <div className="row spread">
-          <span className="mono">
-            Filed {dump.facts?.length ?? 0} facts and {dump.tasks?.length ?? 0} tasks.
-          </span>
-          <Button onClick={reset}>New dump</Button>
-        </div>
       )}
     </Panel>
   );

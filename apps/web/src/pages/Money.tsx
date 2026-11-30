@@ -1,6 +1,6 @@
 import { type Money as MoneyData, unwrap } from "@sunny-os/api";
 import { Empty, money, Panel, Skeleton, Stat, shortDate, signed, Tag } from "@sunny-os/ui";
-import { Bars, LineChart } from "@sunny-os/ui/charts";
+import { Bars } from "@sunny-os/ui/charts";
 import { api, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 
