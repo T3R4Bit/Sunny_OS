@@ -75,6 +75,85 @@ a {
   padding: var(--space-2) var(--space-2) var(--space-4);
 }
 
+/* The mark as a status light. Colours after brand/avatar.html. */
+.avatar .letter,
+.avatar .dot {
+  fill: var(--color-text);
+}
+
+.avatar .ring {
+  fill: none;
+  stroke: var(--color-sunny);
+  stroke-width: 66;
+  stroke-linecap: round;
+}
+
+.avatar .letter,
+.avatar .ring,
+.avatar .dot {
+  transition:
+    opacity 160ms,
+    fill 160ms,
+    stroke 160ms;
+}
+
+.avatar[data-state="approval"] .ring {
+  stroke: var(--color-action);
+}
+
+.avatar[data-state="approval"] .dot {
+  fill: var(--color-action);
+  animation: avatar-pulse 1.2s ease-in-out infinite;
+}
+
+.avatar[data-state="error"] .ring {
+  stroke: var(--color-alert);
+}
+
+.avatar[data-state="error"] .dot {
+  fill: var(--color-alert);
+}
+
+/* The orbit goes away and the letter breathes. */
+.avatar[data-state="sleeping"] .ring,
+.avatar[data-state="sleeping"] .dot {
+  opacity: 0;
+}
+
+.avatar[data-state="sleeping"] .letter {
+  opacity: 0.45;
+  animation: avatar-breathe 6s ease-in-out infinite;
+}
+
+.avatar[data-state="cant-sleep"] .letter {
+  fill: var(--color-text-faint);
+}
+
+.avatar[data-state="cant-sleep"] .ring {
+  stroke: var(--color-alert-muted);
+}
+
+.avatar[data-state="offline"] .letter,
+.avatar[data-state="offline"] .dot {
+  fill: var(--color-text-faint);
+}
+
+.avatar[data-state="offline"] .ring {
+  stroke: var(--color-hairline-strong);
+}
+
+@keyframes avatar-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes avatar-breathe {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 .nav-item {
   display: flex;
   align-items: center;

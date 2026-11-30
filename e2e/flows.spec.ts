@@ -155,8 +155,11 @@ test("sleep: toggle, dim, and the confirm window", async ({ page }) => {
   const sleep = page.locator('[data-widget="sleep"]');
   await sleep.getByRole("button", { name: "Can't sleep" }).click();
   await expect(page.locator(".dim-veil")).toHaveAttribute("data-on", "true");
+  // The widget changes before core answers, and leaving the page then can drop the request.
+  const saved = page.waitForResponse("**/api/sleep/toggle");
   await sleep.getByRole("button", { name: "Sleep", exact: true }).click();
   await expect(sleep).toContainText("Sleeping");
+  expect((await saved).ok()).toBe(true);
   await page.goto("/observer");
   await expect(page.getByText("SLEEPING", { exact: true })).toBeVisible();
   await page.screenshot({ path: "docs/screenshots/observer-sleeping.png" });

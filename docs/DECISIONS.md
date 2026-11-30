@@ -336,7 +336,14 @@ which never pass through core. Ordering those needs support in Hermes.
 request: deep navy grounds, paper text, gold for what waits on you, orange for Sunny, red for alerts.
 The iridescent seam, grain and vignette are gone. Orange and gold sit closer together than the old
 yellow and blue, so state keeps its text label and is not told by colour alone. Still dark only.
-The animated avatar from `brand/avatar.html` is not in the app.
+The animated avatar came later (next).
+
+**The sidebar mark shows state** (2026-11-30). It follows `brand/avatar.html` with the heavier lines of
+the small mark: grey when offline, gold and pulsing while an approval waits, red after an agent
+error until something newer happens, the letter alone while sleeping, and the dot circling while an
+agent works or writes a reply. Listening and
+speaking are left out, since the app has no microphone capture. Reduced motion shows still poses.
+It is not shown on phones, where the sidebar logo is hidden, or on the kiosk.
 
 **Split chats are started by the owner and linked by Sunny OS** (2026-11-30). A chat can be
 split into up to four new chats, one per written task, only from a dialog the owner confirms. At
