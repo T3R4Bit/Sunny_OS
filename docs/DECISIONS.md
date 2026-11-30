@@ -304,6 +304,12 @@ kiosk and carries labels, classes and times only.
 **Not ordered:** chat prompts sent with `hermes.submit`, and Hermes's own cron and subagent work,
 which never pass through core. Ordering those needs support in Hermes.
 
+**The app takes the brand colours** (2026-11-29). Paper Sunrise replaces dark glass at the user's
+request: deep navy grounds, paper text, gold for what waits on you, orange for Sunny, red for alerts.
+The iridescent seam, grain and vignette are gone. Orange and gold sit closer together than the old
+yellow and blue, so state keeps its text label and is not told by colour alone. Still dark only.
+The animated avatar from `brand/avatar.html` is not in the app.
+
 **One bad calendar link no longer hides the others** (2026-11-29). Events come from every link that
 answers; the fetch fails only when none does. The Settings check still reports an error if any link
 fails, naming it by its position and never by address. The Today and debrief views do not mark that

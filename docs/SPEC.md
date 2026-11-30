@@ -241,22 +241,22 @@ Restrictions while sleeping
 - No outbound writes no pushes, no messages, no git push.
 - Research fetches only from an allowlist, with a hard cap per job.
 
-## 6. Design system dark glass
+## 6. Design system Paper Sunrise
 
-- Mood dark mode only for v0. Modern, futuristic, glass, layered translucency.
-  - Reference Bluecoats 2025 Observer Effect (iridescent layering, hard edges, translucent layered reality).
-  - Not generic glassmorphism.
-- Base near-black graphite (`#07080A` to `#0E1013`), subtle grain, faint silver vignette. No purple-to-blue gradients.
-- Glass panels
-  - 4–8% white fill and a 1 px hairline border at about 12% white.
-  - A 1 px iridescent top edge a thin conic gradient through the three accents at low opacity.
+The brand kit in `brand/` is the source. It replaced the earlier dark glass palette on 2026-11-29.
+
+- Mood dark mode only for v0. Flat navy layers, paper text, hard edges.
+- Base deep navy (`#141F38` to `#1D2D4E`), with the brand navy `#23365C` for the sidebar and menus. No gradients beyond that lift, no grain, no glow.
+- Panels
+  - 4–8% paper fill and a 1 px hairline border.
+  - One short orange cut on the top edge, slanted like the S.
   - Backdrop blur of 16–24 px, on top-level panels only, never nested.
   - Hard-edged corners, radius 6 px or less.
 - Accents, semantic use only
-  - `#f7d101` action, focus.
-  - `#2596be` Sunny, live state, data.
-  - `#c80f67` alerts, volatility, finance.
-  - Derive text-safe tints and verify WCAG AA contrast on the dark base.
+  - Gold `#f6a21e` waiting for you, actions, focus.
+  - Orange `#ee6a2c` Sunny, live state, data.
+  - Red `#ff8a80` alerts, volatility, finance.
+  - Derive text-safe tints and verify WCAG AA contrast on the navy grounds.
 - Type Geist for UI and Geist Mono for data, times and logs, self-hosted with no font CDN. No Inter, and no default system-font look.
 - Motion 120–200 ms, transform and opacity only. Numbers tick; panels don't bounce. Respect `prefers-reduced-motion`.
 - Copy no emoji and no placeholder greetings. Empty states state facts (No sessions in this project.).

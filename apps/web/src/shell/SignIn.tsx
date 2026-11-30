@@ -25,7 +25,10 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
           }
         }}
       >
-        <h1>Sunny OS</h1>
+        <h1 className="brand">
+          <img src="/logo-mark.svg" alt="" width="56" height="42" />
+          <img src="/logo-word.svg" alt="Sunny OS" width="119" height="28" />
+        </h1>
         {isDesktop && (
           <label className="stack">
             Core address
