@@ -1847,18 +1847,12 @@ export interface components {
         };
         /** GitFile */
         GitFile: {
-            /**
-             * Added
-             * @default 0
-             */
-            added: number;
+            /** Added */
+            added?: number | null;
             /** Path */
             path: string;
-            /**
-             * Removed
-             * @default 0
-             */
-            removed: number;
+            /** Removed */
+            removed?: number | null;
             /** Status */
             status: string;
         };

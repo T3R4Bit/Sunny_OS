@@ -78,6 +78,15 @@ def _refusal(response: httpx.Response) -> str:
     return f"HTTP {response.status_code}"
 
 
+def _git_letter(row: dict) -> str:
+    """Hermes flags each changed file instead of naming a status."""
+    if row.get("conflicted"):
+        return "U"
+    if row.get("untracked"):
+        return "?"
+    return "M" if row.get("staged") or row.get("unstaged") else "?"
+
+
 def _rows(payload: Any, *keys: str) -> list[dict]:
     """A list of objects, whether bare or wrapped under one of ``keys``."""
     if isinstance(payload, dict):
@@ -317,31 +326,46 @@ class RealHermes(HermesAdapter):
             except HermesUnavailable as error:
                 log.info("hermes project index: %s", error)
             try:
-                result = await self.rpc("session.active_list", {})
-                for row in _rows(result, "sessions"):
-                    live_id = str(row.get("id") or "")
-                    if not live_id:
-                        continue
-                    meta = self._meta(live_id)
-                    meta.stored_id = str(row.get("session_key") or live_id)
-                    meta.title = str(row.get("title") or row.get("preview") or "")
-                    meta.status = str(row.get("status") or "idle")
-                    if meta.stored_id in self._project_of:
-                        meta.project_id, meta.project = self._project_of[meta.stored_id]
-                    if live_id not in watched:
-                        snapshot = await self.rpc(
-                            "session.activate", {"session_id": live_id, "omit_messages": True}
-                        )
-                        watched.add(live_id)
-                        for request in snapshot.get("open_requests") or []:
-                            if request.get("method") == "approval":
-                                self._add_approval(str(request["id"]), request.get("params") or {})
-                live = {str(r.get("id")) for r in _rows(result, "sessions")}
-                for gone in set(self._sessions) - live:
-                    self._sessions.pop(gone, None)
-                    watched.discard(gone)
+                await self._watch_pass(watched)
             except HermesUnavailable as error:
                 log.info("hermes session watch: %s", error)
+
+    async def _watch_pass(self, watched: set[str]) -> None:
+        # Taken before asking Hermes: an approval that arrives meanwhile is newer than the answer.
+        known = dict(self._approval_live)
+        sessions = set(self._sessions)
+        result = await self.rpc("session.active_list", {})
+        for row in _rows(result, "sessions"):
+            live_id = str(row.get("id") or "")
+            if not live_id:
+                continue
+            meta = self._meta(live_id)
+            meta.stored_id = str(row.get("session_key") or live_id)
+            meta.title = str(row.get("title") or row.get("preview") or "")
+            meta.status = str(row.get("status") or "idle")
+            if meta.stored_id in self._project_of:
+                meta.project_id, meta.project = self._project_of[meta.stored_id]
+            waiting = {key for key, (owner, _) in known.items() if owner == live_id}
+            # Hermes does not say when another client answers, so a session with a card is re-read.
+            if live_id not in watched or waiting:
+                snapshot = await self.rpc(
+                    "session.activate", {"session_id": live_id, "omit_messages": True}
+                )
+                watched.add(live_id)
+                still_open: set[str] = set()
+                for request in snapshot.get("open_requests") or []:
+                    if request.get("method") == "approval":
+                        still_open.add(str(request["id"]))
+                        self._add_approval(str(request["id"]), request.get("params") or {})
+                for approval_id in waiting - still_open:
+                    self._resolve(approval_id)
+        live = {str(r.get("id")) for r in _rows(result, "sessions")}
+        for approval_id, (owner, _) in known.items():
+            if owner and owner not in live:
+                self._resolve(approval_id)
+        for gone in sessions - live:
+            self._sessions.pop(gone, None)
+            watched.discard(gone)
 
     async def _refresh_project_index(self) -> None:
         if self._project_of and next(self._ids) % 12:
@@ -510,12 +534,7 @@ class RealHermes(HermesAdapter):
                     added=int(body.get("added") or 0),
                     removed=int(body.get("removed") or 0),
                     files=[
-                        GitFile(
-                            path=str(f.get("path")),
-                            status=str(f.get("status") or "?"),
-                            added=int(f.get("added") or 0),
-                            removed=int(f.get("removed") or 0),
-                        )
+                        GitFile(path=str(f.get("path")), status=_git_letter(f))
                         for f in _rows(body, "files")
                     ],
                 )
@@ -584,12 +603,15 @@ class RealHermes(HermesAdapter):
             if row.get("display_kind") == "hidden":
                 continue
             content = row.get("content")
+            shown = row.get("display_content")
+            if isinstance(shown, str):
+                content = shown
             text = row.get("text") or (content if isinstance(content, str) else "")
             tool = None
             if role == "tool":
                 tool = ToolCall(
                     id=str(row.get("tool_call_id") or index),
-                    name=str(row.get("name") or "tool"),
+                    name=str(row.get("tool_name") or row.get("name") or "tool"),
                     context=clip(str(row.get("context") or ""), 200),
                     summary=clip(str(text or ""), 400),
                 )
@@ -598,7 +620,7 @@ class RealHermes(HermesAdapter):
                 continue
             messages.append(
                 ChatMessage(
-                    id=str(row.get("row_id") or index),
+                    id=str(row.get("id") or row.get("row_id") or index),
                     role=role,  # type: ignore[arg-type]
                     text=str(text),
                     tool=tool,
