@@ -362,7 +362,7 @@ class Core:
 
         async def events() -> None:
             now = self.clock.now()
-            await self.calendar.events(now, now + timedelta(days=1))
+            await self.calendar.check(now, now + timedelta(days=1))
 
         async def weather_now() -> None:
             await self.weather.current()

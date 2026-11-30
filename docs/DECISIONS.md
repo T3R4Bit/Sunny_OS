@@ -303,3 +303,8 @@ kiosk and carries labels, classes and times only.
 
 **Not ordered:** chat prompts sent with `hermes.submit`, and Hermes's own cron and subagent work,
 which never pass through core. Ordering those needs support in Hermes.
+
+**One bad calendar link no longer hides the others** (2026-11-29). Events come from every link that
+answers; the fetch fails only when none does. The Settings check still reports an error if any link
+fails, naming it by its position and never by address. The Today and debrief views do not mark that
+a calendar is missing.

@@ -119,3 +119,38 @@ async def test_warren_sends_one_get_and_validates():
     with pytest.raises(SourceError):
         await HttpWarren("https://warren.test/pnl", "", http).snapshot()
     assert seen == ["GET"]
+
+
+def _calendar(clock, urls):
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/good.ics":
+            return httpx.Response(200, text=ICS)
+        if request.url.path == "/page":
+            return httpx.Response(200, text="<html>sign in</html>")
+        return httpx.Response(401)
+
+    return IcsCalendar(urls, clock, httpx.MockTransport(answer))
+
+
+GOOD = "https://calendar.test/good.ics"
+DENIED = "https://calendar.test/secret-token.ics"
+PAGE = "https://calendar.test/page"
+
+
+async def test_one_bad_calendar_link_keeps_the_others(clock):
+    calendar = _calendar(clock, [DENIED, GOOD, PAGE])
+    span = (at("2026-11-16 00:00"), at("2026-11-16 23:59"))
+    assert [e.title for e in await calendar.events(*span)] == ["ACCT 2100"]
+    with pytest.raises(SourceError) as failure:
+        await calendar.check(*span)
+    assert str(failure.value) == (
+        "calendar fetch failed for 2 of 3 (link 1: HTTP 401, link 3: ValueError)"
+    )
+
+
+async def test_calendar_raises_when_every_link_fails(clock):
+    calendar = _calendar(clock, [DENIED, "https://calendar.test:bad/x"])
+    with pytest.raises(SourceError) as failure:
+        await calendar.events(at("2026-11-16 00:00"), at("2026-11-16 23:59"))
+    assert "2 of 2" in str(failure.value)
+    assert "secret-token" not in str(failure.value)
