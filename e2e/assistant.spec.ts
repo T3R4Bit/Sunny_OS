@@ -93,3 +93,10 @@ test("sidebar mark: says what Sunny is doing", async ({ page }) => {
   await expect(mark).toHaveAttribute("data-state", "approval");
   await expect(mark).toHaveAccessibleName("Sunny: waiting for you");
 });
+
+test("compute queue widget: on the dashboard, not the kiosk", async ({ page }) => {
+  await open(page, "/");
+  const widget = page.locator('[data-widget="queue"]');
+  await expect(widget).toContainText("Compute queue");
+  await expect(widget.getByRole("link", { name: "detail" })).toBeVisible();
+});

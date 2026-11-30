@@ -345,6 +345,14 @@ agent works or writes a reply. Listening and
 speaking are left out, since the app has no microphone capture. Reduced motion shows still poses.
 It is not shown on phones, where the sidebar logo is hidden, or on the kiosk.
 
+**The empty dashboard space shows the compute queue** (2026-11-30, owner's choice). The widget
+reads `/api/queue` itself rather than being a polled source, so the kiosk, which core does not let
+read the queue, is not sent it.
+
+**Claude is an option Hermes holds, not core** (2026-11-30, owner's choice). `sunny-pack` has an
+`ask-claude` plugin: a Hermes tool that runs `claude -p` with no tools, and a rule in its
+description saying when to use it. Core still sends every model call through Hermes.
+
 **Split chats are started by the owner and linked by Sunny OS** (2026-11-30). A chat can be
 split into up to four new chats, one per written task, only from a dialog the owner confirms. At
 most four split chats run at once, and a split chat cannot be split again. Each is created with

@@ -48,12 +48,12 @@ test("edit mode rearranges and the layout survives a reload", async ({ page }) =
   await page.waitForResponse((r) => r.url().endsWith("/api/layout"));
   await page.keyboard.press("e");
   await page.reload();
-  await expect(page.locator("[data-widget]")).toHaveCount(10);
+  await expect(page.locator("[data-widget]")).toHaveCount(11);
   await page.keyboard.press("e");
   const reset = page.waitForResponse((r) => r.url().endsWith("/api/layout"));
   await page.getByRole("button", { name: "Reset layout" }).click();
   await reset;
-  await expect(page.locator("[data-widget]")).toHaveCount(11);
+  await expect(page.locator("[data-widget]")).toHaveCount(12);
 });
 
 test("chat streams a reply with a tool card", async ({ page }) => {
