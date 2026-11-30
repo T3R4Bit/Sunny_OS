@@ -114,3 +114,31 @@ async def test_pressure_is_captured_once_per_logging_day(core, clock):
     assert await core.health.capture_pressure() is False
     clock.set(at("2026-11-11 06:00"))
     assert await core.health.capture_pressure() is True
+
+
+async def test_pressure_history_fills_only_missing_days(core, clock):
+    core.db.run("DELETE FROM health_days")
+    core.health._merge("2026-11-08", {"pressure_hpa": 999.0})
+    filled = await core.health.backfill_pressure()
+    assert filled == 91
+    values = {d.day: d.pressure_hpa for d in core.health.days(90)}
+    assert values["2026-11-08"] == 999.0 and values["2026-11-07"] is not None
+    assert "2026-11-10" not in values
+    assert await core.health.backfill_pressure() == 0
+    clock.advance(days=1)
+    assert await core.health.backfill_pressure() == 1
+
+
+def test_migraine_trend_counts_only_answers(core):
+    core.db.run("DELETE FROM checkins")
+    for day, value in (("2026-11-10", "yes"), ("2026-11-09", "no"), ("2026-10-01", "yes")):
+        core.db.run(
+            "INSERT INTO checkins (day, question_id, value, ts) VALUES (?, 'migraine', ?, ?)",
+            (day, value, "2026-11-10T12:00:00-06:00"),
+        )
+    trend = core.health.migraine_trend()
+    assert len(trend.weeks) == 13
+    last = trend.weeks[-1]
+    assert (last.start, last.migraines, last.answered) == ("2026-11-04", 1, 2)
+    assert (trend.last_30.migraines, trend.last_30.answered) == (1, 2)
+    assert (trend.previous_30.migraines, trend.previous_30.answered) == (1, 1)

@@ -99,6 +99,7 @@ def endpoints_for(settings: Settings) -> list[Endpoint]:
         found.append(Endpoint("metrics", url, key.split("/")[0]))
     if s.openweather_key.get_secret_value() and s.lat and s.lon:
         found.append(Endpoint("weather", "https://api.openweathermap.org"))
+        found.append(Endpoint("weather", "https://api.open-meteo.com"))
     if s.garmin_email and s.garmin_password.get_secret_value():
         found.append(Endpoint("garmin", "https://connect.garmin.com"))
     return [e for e in found if e.url]

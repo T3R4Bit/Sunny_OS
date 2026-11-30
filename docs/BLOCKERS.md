@@ -12,7 +12,7 @@ the rest of the app keeps working.
 | --- | --- | --- |
 | 1 | Hermes | Done on the Windows PC on 2026-11-28. A Docker host still needs the same token in `deploy/.env`. `HERMES_DASHBOARD_SESSION_TOKEN`: one random value of 32 characters or more (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), set **both** on the Hermes TrueNAS app and in Sunny OS's env. `SUNNY_OS_HERMES_HOST` (or `HERMES_URL`) for port 9119. Hermes on `v0.23.4` (it reported 0.23.3 on 2026-11-28). Check with `uv run core hermes-check`. |
 | 2 | Calendar | `SUNNY_OS_ICS_URLS`: the secret iCal address of each calendar, comma separated. |
-| 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT`, `SUNNY_OS_LON`. Do this early: a missed day of pressure cannot be backfilled. |
+| 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT`, `SUNNY_OS_LON`. Past days (up to 92) are filled from Open-Meteo, which needs no key. |
 | 4 | Garmin | `GARMIN_EMAIL`, `GARMIN_PASSWORD`, `SUNNY_OS_GARMIN_TOKENSTORE` (a writable folder). If the account uses two-factor sign-in, the first login has to be done by hand once to fill the token store. The 365-day backfill runs once on the first sync. |
 | 5 | Money | **Choose a source** (below). Until then: `SUNNY_OS_MONEY_CSV_DIR` with `accounts.csv` (name, kind, balance, as_of), `transactions*.csv` (date, account, merchant, category, amount; negative is money out) and optionally `holdings.csv` (symbol, name, quantity, value, cost_basis). |
 | 6 | System metrics | `SUNNY_OS_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server. |

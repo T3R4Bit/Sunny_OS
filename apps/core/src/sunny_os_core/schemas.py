@@ -799,6 +799,21 @@ class Correlation(Model):
     note: str
 
 
+class MigraineSpan(Model):
+    """A run of days. ``answered`` is how many of them have a check-in answer."""
+
+    start: str
+    migraines: int
+    answered: int
+
+
+class MigraineTrend(Model):
+    #: Seven days each, oldest first; the last one ends today.
+    weeks: list[MigraineSpan]
+    last_30: MigraineSpan
+    previous_30: MigraineSpan
+
+
 class HealthCheck(Model):
     """Whether last night's watch data arrived. Statements are facts."""
 
@@ -817,6 +832,7 @@ class Health(Model):
     days: list[HealthDay]
     hints: list[str]
     correlations: list[Correlation]
+    migraine: MigraineTrend
     last_sync: str | None = None
     check: HealthCheck
 

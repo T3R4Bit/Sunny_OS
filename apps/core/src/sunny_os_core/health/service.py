@@ -9,7 +9,16 @@ from ..adapters import SourceError, Unconfigured
 from ..adapters.weather import WeatherAdapter
 from ..clock import Clock, iso, logging_day, parse_iso
 from ..db import Database
-from ..schemas import Bar, Correlation, Health, HealthCheck, HealthDay, ReadinessData
+from ..schemas import (
+    Bar,
+    Correlation,
+    Health,
+    HealthCheck,
+    HealthDay,
+    MigraineSpan,
+    MigraineTrend,
+    ReadinessData,
+)
 from ..sleep.service import SleepService
 from .adapter import HealthAdapter
 from .hints import hints, hm
@@ -18,6 +27,8 @@ from .readiness import readiness
 log = logging.getLogger(__name__)
 
 BACKFILL_MARKER = "health.backfill_done"
+PRESSURE_MARKER = "health.pressure_filled"
+TREND_WEEKS = 13
 BACKFILL_DAYS = 365
 SYNC_HOURS = (9, 21)
 #: What the watch is expected to report for a night, as stored and as named to the owner.
@@ -111,7 +122,7 @@ class HealthService:
         return True
 
     async def capture_pressure(self) -> bool:
-        """Once per logging day: a missed day cannot be backfilled."""
+        """Once per logging day."""
         day = logging_day(self.clock.now()).isoformat()
         row = self.db.one("SELECT body FROM health_days WHERE day = ?", (day,))
         if row and json.loads(row["body"]).get("pressure_hpa") is not None:
@@ -122,6 +133,28 @@ class HealthService:
             return False
         self._merge(day, {"pressure_hpa": weather.pressure_hpa})
         return True
+
+    async def backfill_pressure(self) -> int:
+        """Fills past days that have no pressure. Tried once per logging day."""
+        today = logging_day(self.clock.now()).isoformat()
+        if self.db.get(PRESSURE_MARKER) == today or self.weather.mode == "unconfigured":
+            return 0
+        # Marked before asking: a service that is down is not asked again every minute.
+        self.db.put(PRESSURE_MARKER, today)
+        try:
+            history = await self.weather.pressure_history()
+        except (Unconfigured, SourceError) as error:
+            log.warning("%s", error)
+            return 0
+        have = {
+            r["day"]
+            for r in self.db.all("SELECT day, body FROM health_days")
+            if json.loads(r["body"]).get("pressure_hpa") is not None
+        }
+        missing = {d: v for d, v in history.items() if d < today and d not in have}
+        for day, value in missing.items():
+            self._merge(day, {"pressure_hpa": value})
+        return len(missing)
 
     # ── reads ─────────────────────────────────────────────────────────────────
 
@@ -143,6 +176,25 @@ class HealthService:
             day.readiness = readiness(day, all_days[:index], self.weights)[0]
         cutoff = (end - timedelta(days=count - 1)).isoformat()
         return [d for d in all_days if d.day >= cutoff]
+
+    def migraine_trend(self) -> MigraineTrend:
+        """Counted from the check-ins. A day with no answer counts as neither."""
+        end = logging_day(self.clock.now())
+        answers = {
+            r["day"]: r["value"] == "yes"
+            for r in self.db.all("SELECT day, value FROM checkins WHERE question_id = 'migraine'")
+        }
+
+        def span(last: date, length: int) -> MigraineSpan:
+            first = last - timedelta(days=length - 1)
+            found = [v for d, v in answers.items() if first.isoformat() <= d <= last.isoformat()]
+            return MigraineSpan(start=first.isoformat(), migraines=sum(found), answered=len(found))
+
+        return MigraineTrend(
+            weeks=[span(end - timedelta(weeks=n), 7) for n in reversed(range(TREND_WEEKS))],
+            last_30=span(end, 30),
+            previous_30=span(end - timedelta(days=30), 30),
+        )
 
     def today(self) -> ReadinessData:
         """The most recent night: today's logging day is still being lived."""
@@ -260,6 +312,7 @@ class HealthService:
             days=days,
             hints=hints(days),
             correlations=self.correlations(days),
+            migraine=self.migraine_trend(),
             last_sync=self.db.get("health.last_sync"),
             check=self.daily_check(),
         )

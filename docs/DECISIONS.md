@@ -25,6 +25,11 @@ zustand, react-grid-layout, a chart library.
 
 ## Core
 
+**Past air pressure comes from Open-Meteo** (2026-11-30). OpenWeatherMap sells history, so days
+with no reading are filled once a day from Open-Meteo, which needs no key. It is sent the location
+rounded to one decimal place and nothing else. The midday value is stored; today's reading still
+comes from OpenWeatherMap.
+
 **Warren, ntfy and Discord are removed** (2026-11-30), at the owner's request. Home Assistant is the
 one notification channel. Saved routes that name a removed channel ignore it, and old settings in
 `.env` are ignored. The spec still describes them.

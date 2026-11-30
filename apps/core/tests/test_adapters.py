@@ -140,3 +140,28 @@ async def test_calendar_raises_when_every_link_fails(clock):
         await calendar.events(at("2026-11-16 00:00"), at("2026-11-16 23:59"))
     assert "2 of 2" in str(failure.value)
     assert "secret-token" not in str(failure.value)
+
+
+async def test_pressure_history_sends_a_coarse_location_and_keeps_midday(clock):
+    seen = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        hourly = {
+            "time": [
+                "2026-11-08T11:00",
+                "2026-11-08T12:00",
+                "2026-11-09T12:00",
+                "2026-11-10T12:00",
+            ],
+            "pressure_msl": [1000.0, 1012.4, None, 1020.0],
+        }
+        return httpx.Response(200, json={"hourly": hourly})
+
+    weather = OpenWeather(
+        "key-value", "34.123456", "-84.287654", clock, httpx.MockTransport(answer)
+    )
+    assert await weather.pressure_history() == {"2026-11-08": 1012.0}
+    sent = dict(seen[0].url.params)
+    assert (sent["latitude"], sent["longitude"]) == ("34.1", "-84.3")
+    assert "key-value" not in str(seen[0].url)

@@ -2074,6 +2074,7 @@ export interface components {
             hints: string[];
             /** Last Sync */
             last_sync?: string | null;
+            migraine: components["schemas"]["MigraineTrend"];
             /**
              * Status
              * @enum {string}
@@ -2231,6 +2232,25 @@ export interface components {
         LoginRequest: {
             /** Token */
             token: string;
+        };
+        /**
+         * MigraineSpan
+         * @description A run of days. ``answered`` is how many of them have a check-in answer.
+         */
+        MigraineSpan: {
+            /** Answered */
+            answered: number;
+            /** Migraines */
+            migraines: number;
+            /** Start */
+            start: string;
+        };
+        /** MigraineTrend */
+        MigraineTrend: {
+            last_30: components["schemas"]["MigraineSpan"];
+            previous_30: components["schemas"]["MigraineSpan"];
+            /** Weeks */
+            weeks: components["schemas"]["MigraineSpan"][];
         };
         /** Money */
         Money: {

@@ -14,6 +14,7 @@ import {
 import { Bars, LineChart } from "@sunny-os/ui/charts";
 import { api } from "../lib/core";
 import { useResource } from "../lib/hooks";
+import { Link } from "../lib/router";
 
 type Day = Schemas["HealthDay"];
 type CheckState = Schemas["HealthCheck"]["state"];
@@ -38,6 +39,41 @@ const CHARTS: [string, (d: Day) => number | null | undefined, (v: number) => str
   ["Training load", (d) => d.training_load, (v) => String(Math.round(v))],
   ["Pressure", (d) => d.pressure_hpa, (v) => `${Math.round(v)} hPa`],
 ];
+
+function Migraines({ trend }: { trend: Schemas["MigraineTrend"] }) {
+  const answered = trend.weeks.reduce((sum, week) => sum + week.answered, 0);
+  const share = (span: Schemas["MigraineSpan"]) => `${span.answered} of 30 days answered`;
+  return (
+    <Panel title="Migraine trend · 13 weeks" className="span-all">
+      {answered ? (
+        <div className="stack">
+          <div className="stats">
+            <Stat label="Last 30 days" value={trend.last_30.migraines} tone="sunny" />
+            <Stat label="30 days before" value={trend.previous_30.migraines} />
+          </div>
+          <LineChart
+            title="Migraine days per week"
+            format={(v) => `${Math.round(v)}d`}
+            ceiling={7}
+            points={trend.weeks.map((week) => ({
+              label: `week of ${shortDate(week.start)}`,
+              value: week.answered ? week.migraines : null,
+            }))}
+          />
+          <span className="mono faint">
+            Last 30: {share(trend.last_30)}. Before: {share(trend.previous_30)}. Unanswered days are
+            not counted.
+          </span>
+        </div>
+      ) : (
+        <Empty>
+          No migraine answers yet. Answer “Migraine today” in the{" "}
+          <Link to="/debrief?mode=night">night check-in</Link>.
+        </Empty>
+      )}
+    </Panel>
+  );
+}
 
 export default function Health() {
   const resource = useResource<HealthData>(() => unwrap(api.GET("/api/health-data")), "health");
@@ -120,6 +156,7 @@ export default function Health() {
               )}
             </Panel>
           ))}
+          <Migraines trend={data.migraine} />
           <Panel title="Trends · 90 days" className="span-all">
             <div className="charts">
               {CHARTS.map(([title, pick, format]) => (

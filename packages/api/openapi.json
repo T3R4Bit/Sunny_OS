@@ -1984,6 +1984,9 @@
             ],
             "title": "Last Sync"
           },
+          "migraine": {
+            "$ref": "#/components/schemas/MigraineTrend"
+          },
           "status": {
             "enum": [
               "ok",
@@ -2011,6 +2014,7 @@
           "days",
           "hints",
           "correlations",
+          "migraine",
           "check"
         ],
         "title": "Health",
@@ -2436,6 +2440,54 @@
           "token"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "MigraineSpan": {
+        "description": "A run of days. ``answered`` is how many of them have a check-in answer.",
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "migraines": {
+            "title": "Migraines",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "migraines",
+          "answered"
+        ],
+        "title": "MigraineSpan",
+        "type": "object"
+      },
+      "MigraineTrend": {
+        "properties": {
+          "last_30": {
+            "$ref": "#/components/schemas/MigraineSpan"
+          },
+          "previous_30": {
+            "$ref": "#/components/schemas/MigraineSpan"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/MigraineSpan"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "weeks",
+          "last_30",
+          "previous_30"
+        ],
+        "title": "MigraineTrend",
         "type": "object"
       },
       "Money": {

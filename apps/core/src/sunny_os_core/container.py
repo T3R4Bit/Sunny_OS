@@ -623,6 +623,7 @@ class Core:
         self._slow_running = True
         try:
             await self.health.capture_pressure()
+            await self.health.backfill_pressure()
             await self.health.scheduled_sync()
             await self.debriefs.prewarm()
         finally:
