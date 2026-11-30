@@ -310,6 +310,12 @@ The iridescent seam, grain and vignette are gone. Orange and gold sit closer tog
 yellow and blue, so state keeps its text label and is not told by colour alone. Still dark only.
 The animated avatar from `brand/avatar.html` is not in the app.
 
+**Subagents are shown and controlled, not started** (2026-11-30). Sunny OS lists what Hermes
+reports as running, shows the end of a child's output, and can stop it, add an instruction or pause
+new ones. The page asks every three seconds while open. Hermes takes controls only for children of
+a session this connection is attached to; others are listed read-only. Closed to the kiosk; reading
+the list needs `read`, everything else `chat`.
+
 **Darker, with orange highlights** (2026-11-30). At the user's request the grounds are near-black
 navy, and orange marks everything you pick or press: primary buttons, selection and focus. Gold now
 means only that something waits for you.

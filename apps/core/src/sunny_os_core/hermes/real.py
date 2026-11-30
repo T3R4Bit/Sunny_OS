@@ -33,6 +33,9 @@ from ..schemas import (
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
+    Subagent,
+    SubagentOutput,
+    SubagentsData,
     ToolCall,
     Workspace,
     Workspaces,
@@ -445,6 +448,88 @@ class RealHermes(HermesAdapter):
             raise KeyError(approval_id)
         await self._send({"jsonrpc": "2.0", "id": approval_id, "result": {"choice": choice}})
         self._resolve(approval_id)
+
+    # ── subagents ─────────────────────────────────────────────────────────────
+
+    async def subagents(self) -> SubagentsData:
+        return (await self._roster())[0]
+
+    async def _roster(self) -> tuple[SubagentsData, dict[str, str]]:
+        """Every running child, and the live session that may control each one."""
+        status = await self.rpc("delegation.status", {})
+        found = {str(r["subagent_id"]): r for r in _rows(status, "active") if r.get("subagent_id")}
+        sessions = [live_id for live_id in self._sessions if live_id] if found else []
+        listed = await asyncio.gather(
+            *(self.rpc("subagent.list", {"session_id": live_id}) for live_id in sessions),
+            return_exceptions=True,
+        )
+        owners: dict[str, str] = {}
+        for live_id, result in zip(sessions, listed, strict=True):
+            if isinstance(result, HermesUnavailable):
+                continue  # the session ended, or belongs to another connection
+            if isinstance(result, BaseException):
+                raise result
+            for row in _rows(result, "subagents"):
+                key = str(row.get("subagent_id") or "")
+                if key:
+                    found[key] = {**found.get(key, {}), **row}
+                    owners[key] = live_id
+        children = []
+        for key, row in found.items():
+            meta = self._sessions.get(owners.get(key, ""))
+            children.append(
+                Subagent(
+                    id=key,
+                    session_id=meta.stored_id if meta else None,
+                    session_title=(meta.title or "session") if meta else None,
+                    parent_id=row.get("parent_id"),
+                    depth=int(row.get("depth") or 0),
+                    goal=clip(str(row.get("goal") or ""), 300),
+                    model=row.get("model"),
+                    status=str(row.get("status") or "running"),
+                    tool_count=int(row.get("tool_count") or 0),
+                    last_tool=row.get("last_tool"),
+                    started_at=_when(row.get("started_at")),
+                    controllable=key in owners,
+                    can_redirect=key in owners and bool(row.get("accepting_steer")),
+                )
+            )
+        children.sort(key=lambda c: (c.started_at or "", c.id))
+        data = SubagentsData(
+            subagents=children,
+            paused=bool(status.get("paused")),
+            max_concurrent=int(status.get("max_concurrent_children") or 0),
+            max_depth=int(status.get("max_spawn_depth") or 0),
+        )
+        return data, owners
+
+    async def _owned(self, subagent_id: str) -> dict:
+        owners = (await self._roster())[1]
+        if subagent_id not in owners:
+            raise KeyError(subagent_id)
+        return {"session_id": owners[subagent_id], "subagent_id": subagent_id}
+
+    async def subagent_output(self, subagent_id: str) -> SubagentOutput:
+        result = await self.rpc("subagent.tail", await self._owned(subagent_id))
+        return SubagentOutput(
+            available=bool(result.get("available")),
+            text=str(result.get("text") or ""),
+            truncated=bool(result.get("truncated")),
+        )
+
+    async def stop_subagent(self, subagent_id: str) -> None:
+        result = await self.rpc("subagent.interrupt", await self._owned(subagent_id))
+        if not result.get("found"):
+            raise KeyError(subagent_id)
+
+    async def redirect_subagent(self, subagent_id: str, text: str) -> str:
+        params = {**await self._owned(subagent_id), "text": text}
+        result = await self.rpc("subagent.steer", params)
+        return "queued" if result.get("status") == "queued" else "rejected"
+
+    async def pause_delegation(self, paused: bool) -> bool:
+        result = await self.rpc("delegation.pause", {"paused": paused})
+        return bool(result.get("paused"))
 
     async def projects(self, profile: str) -> list[ProjectSummary]:
         try:

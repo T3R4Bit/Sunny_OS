@@ -17,6 +17,8 @@ from ..schemas import (
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
+    SubagentOutput,
+    SubagentsData,
     Workspaces,
 )
 
@@ -107,6 +109,23 @@ class HermesAdapter(abc.ABC):
 
     @abc.abstractmethod
     async def respond_approval(self, approval_id: str, choice: str) -> None: ...
+
+    @abc.abstractmethod
+    async def subagents(self) -> SubagentsData: ...
+
+    @abc.abstractmethod
+    async def subagent_output(self, subagent_id: str) -> SubagentOutput: ...
+
+    @abc.abstractmethod
+    async def stop_subagent(self, subagent_id: str) -> None: ...
+
+    @abc.abstractmethod
+    async def redirect_subagent(self, subagent_id: str, text: str) -> str:
+        """Add an instruction to a running child; returns ``queued`` or ``rejected``."""
+
+    @abc.abstractmethod
+    async def pause_delegation(self, paused: bool) -> bool:
+        """Block or allow new children in all of Hermes; returns the new state."""
 
     @abc.abstractmethod
     async def projects(self, profile: str) -> list[ProjectSummary]: ...
