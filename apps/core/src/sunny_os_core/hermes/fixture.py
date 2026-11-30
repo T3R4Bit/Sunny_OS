@@ -27,6 +27,9 @@ from ..schemas import (
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
+    Subagent,
+    SubagentOutput,
+    SubagentsData,
     ToolCall,
     Workspace,
     Workspaces,
@@ -141,6 +144,8 @@ class FixtureHermes(HermesAdapter):
                     ts=row.last_active,
                 ),
             ]
+        self._subagents = self._children()
+        self._paused = False
         self._approvals["fx-approval-1"] = ApprovalItem(
             id="fx-approval-1",
             session_id="s-home-2",
@@ -151,6 +156,27 @@ class FixtureHermes(HermesAdapter):
             choices=["once", "session", "deny"],
             created_at=self._ago(minutes=12),
         )
+
+    def _children(self) -> dict[str, Subagent]:
+        def child(key: str, goal: str, tool: str, count: int, minutes: int) -> Subagent:
+            return Subagent(
+                id=key,
+                session_id="s-par-2",
+                session_title="Sleep scenario tests",
+                goal=goal,
+                model="fixture-model",
+                status="running",
+                tool_count=count,
+                last_tool=tool,
+                started_at=self._ago(minutes=minutes),
+                controllable=True,
+                can_redirect=True,
+            )
+
+        return {
+            "sa-fx-1": child("sa-fx-1", "List the sleep scenarios with no test", "search", 7, 4),
+            "sa-fx-2": child("sa-fx-2", "Run the sleep tests and report failures", "shell", 3, 2),
+        }
 
     def _spawn(self, coroutine) -> None:
         task = asyncio.create_task(coroutine)
@@ -262,6 +288,28 @@ class FixtureHermes(HermesAdapter):
 
     async def approvals(self) -> list[ApprovalItem]:
         return list(self._approvals.values())
+
+    async def subagents(self) -> SubagentsData:
+        return SubagentsData(
+            subagents=list(self._subagents.values()),
+            paused=self._paused,
+            max_concurrent=3,
+            max_depth=1,
+        )
+
+    async def subagent_output(self, subagent_id: str) -> SubagentOutput:
+        child = self._subagents[subagent_id]
+        return SubagentOutput(available=True, text=f"goal: {child.goal}\n{child.last_tool} ...\n")
+
+    async def stop_subagent(self, subagent_id: str) -> None:
+        del self._subagents[subagent_id]
+
+    async def redirect_subagent(self, subagent_id: str, text: str) -> str:
+        return "queued" if self._subagents[subagent_id].can_redirect else "rejected"
+
+    async def pause_delegation(self, paused: bool) -> bool:
+        self._paused = paused
+        return paused
 
     async def respond_approval(self, approval_id: str, choice: str) -> None:
         item = self._approvals.pop(approval_id)

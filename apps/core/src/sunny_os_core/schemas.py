@@ -668,6 +668,54 @@ class Workspaces(Model):
     items: list[Workspace]
 
 
+# ── subagents ─────────────────────────────────────────────────────────────────
+
+
+class Subagent(Model):
+    """A child that Hermes is running for a conversation."""
+
+    id: str
+    session_id: str | None = None
+    session_title: str | None = None
+    parent_id: str | None = None
+    depth: int = 0
+    goal: str
+    model: str | None = None
+    status: str
+    tool_count: int = 0
+    last_tool: str | None = None
+    started_at: str | None = None
+    # Hermes takes controls only for a child of a session this connection is attached to.
+    controllable: bool = False
+    can_redirect: bool = False
+
+
+class SubagentsData(Model):
+    subagents: list[Subagent]
+    paused: bool
+    max_concurrent: int
+    max_depth: int
+
+
+class SubagentOutput(Model):
+    available: bool = False
+    text: str = ""
+    truncated: bool = False
+
+
+class SubagentRedirect(Model):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class RedirectResult(Model):
+    # "queued" means Hermes took the text, not that the child has read it.
+    status: Literal["queued", "rejected"]
+
+
+class DelegationPause(Model):
+    paused: bool
+
+
 # ── money ─────────────────────────────────────────────────────────────────────
 
 

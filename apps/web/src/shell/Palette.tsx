@@ -48,6 +48,7 @@ export function baseCommands(): Command[] {
     page("Money", "/money", "finance:read"),
     page("Health", "/health"),
     page("Chats", "/chats"),
+    page("Subagents", "/agents"),
     page("Settings", "/settings"),
     page("Kiosk view", "/kiosk"),
     page("Morning debrief", "/debrief?mode=morning"),

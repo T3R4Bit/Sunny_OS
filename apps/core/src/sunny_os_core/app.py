@@ -16,7 +16,17 @@ from . import __version__
 from .config import Settings
 from .container import Core
 from .money.router import router as money_router
-from .routes import alerts, assistant, auth, dashboard, debrief, foundation, workspace, ws
+from .routes import (
+    alerts,
+    assistant,
+    auth,
+    dashboard,
+    debrief,
+    foundation,
+    subagents,
+    workspace,
+    ws,
+)
 from .schemas import WS_MODELS, Ok, WsClientMessage
 from .security import NetworkGuard
 
@@ -52,6 +62,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         dashboard.router,
         debrief.router,
         workspace.router,
+        subagents.router,
         alerts.router,
         assistant.router,
         foundation.router,

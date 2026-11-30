@@ -1322,6 +1322,19 @@
         "title": "DebriefSection",
         "type": "object"
       },
+      "DelegationPause": {
+        "properties": {
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paused"
+        ],
+        "title": "DelegationPause",
+        "type": "object"
+      },
       "Delivery": {
         "properties": {
           "attempts": {
@@ -3637,6 +3650,23 @@
         "title": "Recurring",
         "type": "object"
       },
+      "RedirectResult": {
+        "properties": {
+          "status": {
+            "enum": [
+              "queued",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RedirectResult",
+        "type": "object"
+      },
       "Reminder": {
         "properties": {
           "done_at": {
@@ -4373,6 +4403,183 @@
           "id"
         ],
         "title": "StatsSection",
+        "type": "object"
+      },
+      "Subagent": {
+        "description": "A child that Hermes is running for a conversation.",
+        "properties": {
+          "can_redirect": {
+            "default": false,
+            "title": "Can Redirect",
+            "type": "boolean"
+          },
+          "controllable": {
+            "default": false,
+            "title": "Controllable",
+            "type": "boolean"
+          },
+          "depth": {
+            "default": 0,
+            "title": "Depth",
+            "type": "integer"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Tool"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "session_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Title"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tool_count": {
+            "default": 0,
+            "title": "Tool Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "goal",
+          "status"
+        ],
+        "title": "Subagent",
+        "type": "object"
+      },
+      "SubagentOutput": {
+        "properties": {
+          "available": {
+            "default": false,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "title": "SubagentOutput",
+        "type": "object"
+      },
+      "SubagentRedirect": {
+        "properties": {
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SubagentRedirect",
+        "type": "object"
+      },
+      "SubagentsData": {
+        "properties": {
+          "max_concurrent": {
+            "title": "Max Concurrent",
+            "type": "integer"
+          },
+          "max_depth": {
+            "title": "Max Depth",
+            "type": "integer"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "subagents": {
+            "items": {
+              "$ref": "#/components/schemas/Subagent"
+            },
+            "title": "Subagents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subagents",
+          "paused",
+          "max_concurrent",
+          "max_depth"
+        ],
+        "title": "SubagentsData",
         "type": "object"
       },
       "SystemData": {
@@ -7481,6 +7688,204 @@
         "summary": "Stats",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/subagents": {
+      "get": {
+        "operationId": "subagents_api_subagents_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubagentsData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Subagents",
+        "tags": [
+          "subagents"
+        ]
+      }
+    },
+    "/api/subagents/pause": {
+      "post": {
+        "operationId": "pause_api_subagents_pause_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationPause"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DelegationPause"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause",
+        "tags": [
+          "subagents"
+        ]
+      }
+    },
+    "/api/subagents/{subagent_id}/output": {
+      "get": {
+        "operationId": "output_api_subagents__subagent_id__output_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subagent_id",
+            "required": true,
+            "schema": {
+              "title": "Subagent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubagentOutput"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Output",
+        "tags": [
+          "subagents"
+        ]
+      }
+    },
+    "/api/subagents/{subagent_id}/redirect": {
+      "post": {
+        "operationId": "redirect_api_subagents__subagent_id__redirect_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subagent_id",
+            "required": true,
+            "schema": {
+              "title": "Subagent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubagentRedirect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redirect",
+        "tags": [
+          "subagents"
+        ]
+      }
+    },
+    "/api/subagents/{subagent_id}/stop": {
+      "post": {
+        "operationId": "stop_api_subagents__subagent_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subagent_id",
+            "required": true,
+            "schema": {
+              "title": "Subagent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop",
+        "tags": [
+          "subagents"
         ]
       }
     },

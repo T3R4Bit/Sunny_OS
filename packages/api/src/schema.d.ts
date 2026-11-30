@@ -1032,6 +1032,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/subagents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subagents */
+        get: operations["subagents_api_subagents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subagents/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause */
+        post: operations["pause_api_subagents_pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subagents/{subagent_id}/output": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Output */
+        get: operations["output_api_subagents__subagent_id__output_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subagents/{subagent_id}/redirect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redirect */
+        post: operations["redirect_api_subagents__subagent_id__redirect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subagents/{subagent_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop */
+        post: operations["stop_api_subagents__subagent_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tasks/{task_id}/toggle": {
         parameters: {
             query?: never;
@@ -1695,6 +1780,11 @@ export interface components {
             label: string;
             /** Lines */
             lines: components["schemas"]["DebriefLine"][];
+        };
+        /** DelegationPause */
+        DelegationPause: {
+            /** Paused */
+            paused: boolean;
         };
         /** Delivery */
         Delivery: {
@@ -2514,6 +2604,14 @@ export interface components {
             /** Next Due */
             next_due: string;
         };
+        /** RedirectResult */
+        RedirectResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "rejected";
+        };
         /** Reminder */
         Reminder: {
             /** Done At */
@@ -2779,6 +2877,84 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unconfigured" | "error";
+        };
+        /**
+         * Subagent
+         * @description A child that Hermes is running for a conversation.
+         */
+        Subagent: {
+            /**
+             * Can Redirect
+             * @default false
+             */
+            can_redirect: boolean;
+            /**
+             * Controllable
+             * @default false
+             */
+            controllable: boolean;
+            /**
+             * Depth
+             * @default 0
+             */
+            depth: number;
+            /** Goal */
+            goal: string;
+            /** Id */
+            id: string;
+            /** Last Tool */
+            last_tool?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Session Id */
+            session_id?: string | null;
+            /** Session Title */
+            session_title?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Tool Count
+             * @default 0
+             */
+            tool_count: number;
+        };
+        /** SubagentOutput */
+        SubagentOutput: {
+            /**
+             * Available
+             * @default false
+             */
+            available: boolean;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /** SubagentRedirect */
+        SubagentRedirect: {
+            /** Text */
+            text: string;
+        };
+        /** SubagentsData */
+        SubagentsData: {
+            /** Max Concurrent */
+            max_concurrent: number;
+            /** Max Depth */
+            max_depth: number;
+            /** Paused */
+            paused: boolean;
+            /** Subagents */
+            subagents: components["schemas"]["Subagent"][];
         };
         /** SystemData */
         SystemData: {
@@ -4898,6 +5074,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Stats"];
+                };
+            };
+        };
+    };
+    subagents_api_subagents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubagentsData"];
+                };
+            };
+        };
+    };
+    pause_api_subagents_pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelegationPause"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationPause"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    output_api_subagents__subagent_id__output_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subagent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubagentOutput"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redirect_api_subagents__subagent_id__redirect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subagent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubagentRedirect"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_api_subagents__subagent_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subagent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

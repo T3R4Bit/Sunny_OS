@@ -13,6 +13,8 @@ from ..schemas import (
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
+    SubagentOutput,
+    SubagentsData,
     Workspaces,
 )
 from .base import HermesAdapter, HermesUnavailable, ScheduledJob, Status, Usage
@@ -35,6 +37,21 @@ class UnconfiguredHermes(HermesAdapter):
         _refuse()
 
     async def respond_approval(self, approval_id: str, choice: str) -> None:
+        _refuse()
+
+    async def subagents(self) -> SubagentsData:
+        _refuse()
+
+    async def subagent_output(self, subagent_id: str) -> SubagentOutput:
+        _refuse()
+
+    async def stop_subagent(self, subagent_id: str) -> None:
+        _refuse()
+
+    async def redirect_subagent(self, subagent_id: str, text: str) -> str:
+        _refuse()
+
+    async def pause_delegation(self, paused: bool) -> bool:
         _refuse()
 
     async def projects(self, profile: str) -> list[ProjectSummary]:

@@ -6,6 +6,7 @@ test("command palette reaches every page", async ({ page }) => {
     ["Debrief", "/debrief"],
     ["Observer", "/observer"],
     ["Alarms", "/alarms"],
+    ["Subagents", "/agents"],
     ["Projects", "/projects"],
     ["Money", "/money"],
     ["Health", "/health"],
@@ -184,6 +185,28 @@ test("notification tests send on fixtures and routing is saved", async ({ page }
   const restored = page.waitForResponse((r) => r.url().endsWith("/api/notify/routes"));
   await discord.uncheck();
   await restored;
+});
+
+test("subagents: read output, redirect, stop and pause", async ({ page }) => {
+  await open(page, "/agents");
+  const rows = page.locator(".subagent");
+  await expect(rows).toHaveCount(2);
+  await page.screenshot({ path: "docs/screenshots/subagents.png" });
+  const dialog = page.getByRole("dialog");
+  await rows.first().getByRole("button", { name: "Output" }).click();
+  await expect(dialog).toContainText("goal:");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await rows.first().getByRole("button", { name: "Redirect" }).click();
+  await dialog.getByRole("textbox", { name: "New instruction" }).fill("Only the unit tests");
+  await dialog.getByRole("button", { name: "Send" }).click();
+  await expect(page.locator(".notice").filter({ hasText: "Queued" })).toBeVisible();
+  await page.getByRole("button", { name: "Pause new subagents" }).click();
+  await expect(page.getByText("new subagents paused")).toBeVisible();
+  await page.getByRole("button", { name: "Allow new subagents" }).click();
+  await expect(page.getByRole("button", { name: "Pause new subagents" })).toBeVisible();
+  await rows.first().getByRole("button", { name: "Stop" }).click();
+  await dialog.getByRole("button", { name: "Stop" }).click();
+  await expect(rows).toHaveCount(1);
 });
 
 test("alarm: read the time, confirm, edit, snooze, finish and delete", async ({ page }) => {

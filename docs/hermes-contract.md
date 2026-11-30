@@ -145,3 +145,17 @@ in this file is still unexercised.
 
 Sunny OS also calls the `session.title` method (`session_id`, `title`) to name a chat that has no
 stored row yet (`tui_gateway/methods_session.py:1118` in 0.23.3 source; not tried live).
+
+## Subagents (read from v0.23.3 source, not tried live)
+
+| Method | Parameters | Used from the result |
+| --- | --- | --- |
+| `delegation.status` | none | `active[]`, `paused`, `max_concurrent_children`, `max_spawn_depth` |
+| `delegation.pause` | `paused` | `paused` |
+| `subagent.list` | `session_id` (live) | `subagents[]` with `accepting_steer`, `last_tool` |
+| `subagent.tail` | `session_id`, `subagent_id` | `available`, `text`, `truncated` |
+| `subagent.interrupt` | `session_id`, `subagent_id` | `found` |
+| `subagent.steer` | `session_id`, `subagent_id`, `text` | `status`: `queued` or `rejected` |
+
+Sources: `tui_gateway/methods_subagents.py`, `tui_gateway/methods_session.py`. Controls require the
+connection to be attached to the owning session.

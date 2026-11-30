@@ -614,6 +614,22 @@ div.approval.panel {
   background: var(--color-panel-raised);
 }
 
+/* ── subagents ──────────────────────────────────────────────────────────── */
+
+.subagent[data-depth="1"] {
+  padding-left: var(--space-5);
+}
+
+.subagent[data-depth="2"] {
+  padding-left: var(--space-6);
+}
+
+pre.wrapped {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ── overlays ───────────────────────────────────────────────────────────── */
 
 .banner {
