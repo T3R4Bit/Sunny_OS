@@ -91,6 +91,15 @@ it was last checked and when a declared key expires.
 | Connect the Obsidian vault | `SUNNY_OS_VAULT_DIR` |
 | Pair a phone, laptop or other device | `uv run core pair --name phone --preset phone` on the host |
 
+## Weekly check
+
+On Sundays at 04:00 core checks itself, and Settings has a Run now button. It lists the week's logged
+errors and warnings, connections that do not answer, keys that expire within 30 days
+(`SUNNY_OS_KEY_EXPIRY`), questions Sunny could not answer, notifications and night jobs that failed,
+and problems in the vault: empty notes, links to notes that do not exist and files that cannot be
+read. The report is saved in the vault's `Health checks` folder. No model is asked. If core was off
+on Sunday, the check runs when it next starts.
+
 ## Sample data
 
 With `SUNNY_OS_FIXTURES=1` the whole app runs on sample data with no credentials. The sidebar says
@@ -98,5 +107,4 @@ With `SUNNY_OS_FIXTURES=1` the whole app runs on sample data with no credentials
 
 ## Not connected
 
-Sunny OS has no mail or email, Spotify, Home Assistant presence or device control, photo calorie tracking, or microphone capture. The
-weekly health check is not built.
+Sunny OS has no mail or email, Spotify, Home Assistant presence or device control, photo calorie tracking, or microphone capture.

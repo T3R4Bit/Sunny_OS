@@ -25,6 +25,7 @@ import Integrations from "./Integrations";
 import { DefaultModel } from "./ModelPicker";
 import Notifications from "./Notifications";
 import QueuePanel from "./QueuePanel";
+import { WeeklyCheck } from "./WeeklyCheck";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
 type StateName = Schemas["Correction"]["state"];
@@ -84,6 +85,7 @@ export default function Settings() {
           onAlarm={info.set}
         />
         <NightPanel writable={chat} />
+        {admin && <WeeklyCheck />}
         {admin && <Devices />}
       </div>
     </div>

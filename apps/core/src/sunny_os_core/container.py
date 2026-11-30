@@ -63,6 +63,7 @@ from .spend import MODEL_LANE, Llm
 from .splits import ChatSplits
 from .stats import StatsService
 from .tasks import TaskStore
+from .weekly import ProblemLog, WeeklyCheck, note_unanswered
 from .widgets import Source, WidgetHub
 
 log = logging.getLogger(__name__)
@@ -230,8 +231,22 @@ class Core:
             settings.secret_values,
             settings.key_expiry_dates,
         )
+        self.weekly = WeeklyCheck(
+            self.db,
+            self.clock,
+            self.capabilities,
+            settings.vault_dir,
+            lambda text: self.sleep.alert(text, private=True, source="weekly"),
+        )
+        self.problems = ProblemLog(self.db, self.clock, self.capabilities.scrub)
         docs_root = settings.docs_root or Path(__file__).resolve().parents[4]
-        self.asker = Asker(self.llm, self.hermes, self.capabilities, DocSearch(docs_root))
+        self.asker = Asker(
+            self.llm,
+            self.hermes,
+            self.capabilities,
+            DocSearch(docs_root),
+            lambda question: note_unanswered(self.db, self.clock, question),
+        )
         self.hermes.on(self._on_hermes)
         self.sleep.on_transition(self._on_transition)
         self._background: set[asyncio.Task] = set()
@@ -599,6 +614,10 @@ class Core:
                     self.activity.prune()
                     self.notifier.prune()
                     self.db.run(
+                        "DELETE FROM problems WHERE day < ?",
+                        ((today - timedelta(days=30)).isoformat(),),
+                    )
+                    self.db.run(
                         "DELETE FROM metrics WHERE ts < ?",
                         (iso(self.clock.now() - timedelta(days=14)),),
                     )
@@ -631,10 +650,13 @@ class Core:
             await self.health.scheduled_sync()
             await self.debriefs.prewarm()
             await self.notes.sync_if_due()
+            # After the notes copy, so the vault it reads is up to date.
+            await self.weekly.run_if_due()
         finally:
             self._slow_running = False
 
     async def start(self) -> None:
+        logging.getLogger().addHandler(self.problems)
         if self.settings.fixtures:
             from .fixtures.seed import seed
 
@@ -652,4 +674,5 @@ class Core:
         # Running model calls record their spend, so this comes before the database closes.
         await self.queue.close()
         await self.hermes.stop()
+        logging.getLogger().removeHandler(self.problems)
         self.db.close()

@@ -27,6 +27,7 @@ from ..schemas import (
     SleepToggle,
     Stats,
     TaskInput,
+    WeeklyStatus,
     WidgetState,
 )
 from ..sleep.service import parse_phrase
@@ -222,6 +223,21 @@ async def copy_notes(core: Core = Depends(get_core)) -> NotesStatus:
     if not core.check_limit.allow("notes"):
         raise HTTPException(429, "just copied; wait a minute")
     return await core.notes.sync()
+
+
+# ── weekly check ─────────────────────────────────────────────────────────────
+
+
+@router.get("/weekly-check", response_model=WeeklyStatus, dependencies=[Depends(require("admin"))])
+def weekly_status(core: Core = Depends(get_core)) -> WeeklyStatus:
+    return WeeklyStatus(report=core.weekly.latest())
+
+
+@router.post("/weekly-check", response_model=WeeklyStatus, dependencies=[Depends(require("admin"))])
+async def run_weekly_check(core: Core = Depends(get_core)) -> WeeklyStatus:
+    if not core.check_limit.allow("weekly"):
+        raise HTTPException(429, "just checked; wait a minute")
+    return WeeklyStatus(report=await core.weekly.run())
 
 
 # ── observer, health, settings ────────────────────────────────────────────────

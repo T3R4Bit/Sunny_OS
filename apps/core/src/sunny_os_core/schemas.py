@@ -848,6 +848,27 @@ class NotesStatus(Model):
     error: str | None = None
 
 
+class WeeklySection(Model):
+    title: str
+    ok: bool
+    summary: str
+    items: list[str]
+
+
+class WeeklyReport(Model):
+    """The Sunday check of core and the vault."""
+
+    created_at: str
+    to_look_at: int
+    sections: list[WeeklySection]
+    #: Where it was saved in the vault, if it could be.
+    file: str | None = None
+
+
+class WeeklyStatus(Model):
+    report: WeeklyReport | None = None
+
+
 class MigraineSpan(Model):
     """A run of days. ``answered`` is how many of them have a check-in answer."""
 

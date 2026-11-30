@@ -25,6 +25,16 @@ test("ask: the command palette hands over a question", async ({ page }) => {
   await page.screenshot({ path: "docs/screenshots/ask.png" });
 });
 
+test("weekly check: run now, and read what it found", async ({ page }) => {
+  await open(page, "/settings");
+  await page.getByRole("button", { name: "Run now" }).click();
+  const vault = page.getByRole("region", { name: "Vault" });
+  await expect(vault).toBeVisible();
+  await expect(page.getByText(/Saved in the vault as Health checks/)).toBeVisible();
+  await vault.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "docs/screenshots/weekly-check.png" });
+});
+
 test("network map: hosts and their services, from settings", async ({ page }) => {
   await open(page, "/network");
   await expect(page.getByRole("img", { name: /Core connected to/ })).toBeVisible();

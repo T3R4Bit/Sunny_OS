@@ -5238,6 +5238,91 @@
         "title": "WeatherData",
         "type": "object"
       },
+      "WeeklyReport": {
+        "description": "The Sunday check of core and the vault.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklySection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "to_look_at": {
+            "title": "To Look At",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created_at",
+          "to_look_at",
+          "sections"
+        ],
+        "title": "WeeklyReport",
+        "type": "object"
+      },
+      "WeeklySection": {
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "ok",
+          "summary",
+          "items"
+        ],
+        "title": "WeeklySection",
+        "type": "object"
+      },
+      "WeeklyStatus": {
+        "properties": {
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeeklyReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "WeeklyStatus",
+        "type": "object"
+      },
       "WhenText": {
         "properties": {
           "text": {
@@ -8625,6 +8710,46 @@
         "summary": "Transcribe",
         "tags": [
           "foundation"
+        ]
+      }
+    },
+    "/api/weekly-check": {
+      "get": {
+        "operationId": "weekly_status_api_weekly_check_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Weekly Status",
+        "tags": [
+          "dashboard"
+        ]
+      },
+      "post": {
+        "operationId": "run_weekly_check_api_weekly_check_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run Weekly Check",
+        "tags": [
+          "dashboard"
         ]
       }
     },
