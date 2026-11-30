@@ -193,7 +193,8 @@ function icns(images) {
 
 /** Copies the built icons to where the web app and the desktop shell read them. */
 function installAppIcons() {
-  const png = (n) => fs.readFileSync(path.join(here, "png", `icon-${n}.png`));
+  // The desktop shell cannot switch with the system setting, so it always takes the navy version.
+  const png = (n) => fs.readFileSync(path.join(here, "png", `icon-dark-${n}.png`));
   const app = (...p) => path.join(here, "..", "apps", ...p);
   const desktop = (name) => app("desktop", "src-tauri", "icons", name);
   // The web mark is the favicon and the 20 px sidebar logo, so it takes the small drawing.
@@ -214,7 +215,7 @@ function installAppIcons() {
   ]) {
     fs.writeFileSync(desktop(name), png(size));
   }
-  fs.copyFileSync(path.join(here, "png", "sunny.ico"), desktop("icon.ico"));
+  fs.copyFileSync(path.join(here, "png", "sunny-dark.ico"), desktop("icon.ico"));
   const entries = [
     ["icp4", 16],
     ["icp5", 32],

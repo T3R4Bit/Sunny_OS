@@ -42,7 +42,8 @@ On a 1024 grid:
 | Dark mode | Navy | Paper | Orange |
 
 The web mark follows the setting by itself: the browser tab follows the system, and the sidebar logo
-follows the app, which is dark. The desktop app icon stays orange, because it does not switch.
+follows the app, which is dark. The desktop app icon and its tray icon do not switch, so they are
+always navy.
 
 ### Use
 
