@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import abc
+import logging
 from datetime import date, datetime, time, timedelta
 
 import httpx
@@ -13,12 +14,18 @@ from ..clock import Clock, iso
 from ..schemas import CalendarEvent
 from . import SourceError, Unconfigured
 
+log = logging.getLogger(__name__)
+
 
 class CalendarAdapter(abc.ABC):
     mode = "real"
 
     @abc.abstractmethod
     async def events(self, start: datetime, end: datetime) -> list[CalendarEvent]: ...
+
+    async def check(self, start: datetime, end: datetime) -> None:
+        """Reads only."""
+        await self.events(start, end)
 
 
 class UnconfiguredCalendar(CalendarAdapter):
@@ -29,9 +36,12 @@ class UnconfiguredCalendar(CalendarAdapter):
 
 
 class IcsCalendar(CalendarAdapter):
-    def __init__(self, urls: list[str], clock: Clock) -> None:
+    def __init__(
+        self, urls: list[str], clock: Clock, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
         self.urls = urls
         self.clock = clock
+        self.transport = transport
 
     def parse(self, text: str, start: datetime, end: datetime) -> list[CalendarEvent]:
         calendar = icalendar.Calendar.from_ical(text)
@@ -60,17 +70,41 @@ class IcsCalendar(CalendarAdapter):
         return datetime.combine(value, time(0), self.clock.tz)
 
     async def events(self, start: datetime, end: datetime) -> list[CalendarEvent]:
-        out: list[CalendarEvent] = []
-        try:
-            async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
-                for url in self.urls:
+        """Events from every link that answers. Raises only when none does."""
+        found, failed = await self._fetch(start, end)
+        if failed and len(failed) == len(self.urls):
+            raise self._error(failed)
+        if failed:
+            log.warning("%s", self._error(failed))
+        return found
+
+    async def check(self, start: datetime, end: datetime) -> None:
+        """Raises when any link fails, so a missing calendar shows in Settings."""
+        _, failed = await self._fetch(start, end)
+        if failed:
+            raise self._error(failed)
+
+    async def _fetch(self, start: datetime, end: datetime) -> tuple[list[CalendarEvent], list[str]]:
+        found: list[CalendarEvent] = []
+        failed: list[str] = []
+        async with httpx.AsyncClient(
+            timeout=20, follow_redirects=True, transport=self.transport
+        ) as client:
+            for number, url in enumerate(self.urls, 1):
+                try:
                     response = await client.get(url)
                     response.raise_for_status()
-                    out.extend(self.parse(response.text, start, end))
-        except (httpx.HTTPError, ValueError) as error:
-            # Never include the URL: it is the credential.
-            raise SourceError(f"calendar fetch failed: {type(error).__name__}") from None
-        return sorted(out, key=lambda e: e.start)
+                    found.extend(self.parse(response.text, start, end))
+                # Never include the URL or the error's text: the URL is the credential.
+                except httpx.HTTPStatusError as error:
+                    failed.append(f"link {number}: HTTP {error.response.status_code}")
+                except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError) as error:
+                    failed.append(f"link {number}: {type(error).__name__}")
+        return sorted(found, key=lambda e: e.start), failed
+
+    def _error(self, failed: list[str]) -> SourceError:
+        count = f"{len(failed)} of {len(self.urls)}"
+        return SourceError(f"calendar fetch failed for {count} ({', '.join(failed)})")
 
 
 class FixtureCalendar(CalendarAdapter):
