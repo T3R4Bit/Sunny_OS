@@ -30,8 +30,12 @@ async def test_cant_sleep_prerunns_only_cheap_jobs(core):
 async def test_night_spend_cannot_eat_the_day_budget(core):
     core.llm.budgets["night"] = 0.000001
     with pytest.raises(BudgetExceeded):
-        await core.llm.ask("TASK: research", "x" * 100, bucket="night")
-    assert await core.llm.ask("TASK: research", "x" * 100, bucket="day")
+        await core.llm.ask(
+            "TASK: research", "x" * 100, priority="later", kind="test", bucket="night"
+        )
+    assert await core.llm.ask(
+        "TASK: research", "x" * 100, priority="now", kind="test", bucket="day"
+    )
     assert core.llm.spent("night") == 0 and core.llm.spent("day") > 0
 
 

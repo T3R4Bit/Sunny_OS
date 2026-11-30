@@ -1,4 +1,4 @@
-"""The network map and the local speech services.
+"""The network map, the compute queue and the local speech services.
 
 None of these routes opts in to the kiosk.
 """
@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from ..adapters import SourceError, Unconfigured
 from ..adapters.voice import AUDIO_LIMIT, AUDIO_TYPES
 from ..auth import Device
-from ..schemas import NetworkMap, SpeakIn, Transcript
+from ..compute import QueueFull
+from ..schemas import ComputeQueueData, NetworkMap, SpeakIn, Transcript
 from .deps import Core, get_core, require
 
 router = APIRouter(prefix="/api", tags=["foundation"])
@@ -21,6 +22,12 @@ write = require("chat")
 @router.get("/network", response_model=NetworkMap, dependencies=[Depends(read)])
 async def network(core: Core = Depends(get_core)) -> NetworkMap:
     return core.network_map()
+
+
+@router.get("/queue", response_model=ComputeQueueData, dependencies=[Depends(read)])
+async def compute_queue(core: Core = Depends(get_core)) -> ComputeQueueData:
+    """What is running and waiting, by class. Never any of its text."""
+    return core.queue_data()
 
 
 # ── voice ─────────────────────────────────────────────────────────────────────
@@ -66,7 +73,9 @@ async def transcribe(request: Request, core: Core = Depends(get_core)) -> Transc
         raise HTTPException(415, f"send one of: {', '.join(AUDIO_TYPES)}")
     audio = await _recording(request)
     try:
-        return Transcript(text=await core.stt.transcribe(audio, kind))
+        return Transcript(text=await core.transcribe(audio, kind, "now"))
+    except QueueFull as error:
+        raise HTTPException(429, str(error)) from error
     except Unconfigured as error:
         raise HTTPException(503, f"Speech to text is not configured. {error}") from error
     except SourceError as error:
@@ -81,7 +90,9 @@ async def transcribe(request: Request, core: Core = Depends(get_core)) -> Transc
 )
 async def speak(body: SpeakIn, core: Core = Depends(get_core)) -> Response:
     try:
-        speech = await core.tts.synthesize(body.text)
+        speech = await core.speak(body.text, "now")
+    except QueueFull as error:
+        raise HTTPException(429, str(error)) from error
     except Unconfigured as error:
         raise HTTPException(503, f"Text to speech is not configured. {error}") from error
     except SourceError as error:

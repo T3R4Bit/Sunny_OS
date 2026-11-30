@@ -720,6 +720,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compute Queue
+         * @description What is running and waiting, by class. Never any of its text.
+         */
+        get: operations["compute_queue_api_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reminders": {
         parameters: {
             query?: never;
@@ -1555,6 +1575,11 @@ export interface components {
             day: string;
             /** Questions */
             questions: components["schemas"]["Question"][];
+        };
+        /** ComputeQueueData */
+        ComputeQueueData: {
+            /** Lanes */
+            lanes: components["schemas"]["QueueLane"][];
         };
         /**
          * Connection
@@ -2434,6 +2459,32 @@ export interface components {
             /** Prompt */
             prompt: string;
         };
+        /** QueueItem */
+        QueueItem: {
+            /** Kind */
+            kind: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "now" | "soon" | "later";
+            /** Since */
+            since: string;
+        };
+        /**
+         * QueueLane
+         * @description One server's queue. ``waiting`` is in class order, then arrival.
+         */
+        QueueLane: {
+            /** Name */
+            name: string;
+            /** Running */
+            running: components["schemas"]["QueueItem"][];
+            /** Slots */
+            slots: number;
+            /** Waiting */
+            waiting: components["schemas"]["QueueItem"][];
+        };
         /** ReadinessComponent */
         ReadinessComponent: {
             /** Name */
@@ -2996,7 +3047,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "reminders" | "pong";
+            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "reminders" | "queue" | "pong";
         };
     };
     responses: never;
@@ -4262,6 +4313,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compute_queue_api_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComputeQueueData"];
                 };
             };
         };
