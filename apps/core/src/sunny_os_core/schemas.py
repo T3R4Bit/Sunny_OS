@@ -238,22 +238,6 @@ class MoneySnapshot(Model):
     flags: int
 
 
-class WarrenPosition(Model):
-    symbol: str
-    quantity: float
-    market_value: float
-    unrealized_pnl: float
-
-
-class WarrenData(Model):
-    as_of: str
-    day_pnl: float
-    total_pnl: float
-    equity: float
-    curve: list[float]
-    positions: list[WarrenPosition]
-
-
 class HostStat(Model):
     name: str
     online: bool
@@ -782,7 +766,6 @@ class Money(Model):
     bills: list[Bill] = Field(default_factory=list)
     flags: list[Flag] = Field(default_factory=list)
     holdings: list[Holding] = Field(default_factory=list)
-    warren: WarrenData | None = None
 
 
 # ── health ────────────────────────────────────────────────────────────────────
@@ -991,7 +974,7 @@ class CapabilityList(Model):
 # ── notifications ─────────────────────────────────────────────────────────────
 
 Tier = Literal["info", "important", "wake"]
-ChannelId = Literal["discord", "ntfy", "homeassistant"]
+ChannelId = Literal["homeassistant"]
 DeliveryStatus = Literal[
     "queued",
     "pending",
@@ -1182,7 +1165,6 @@ WS_MODELS: list[type[BaseModel]] = [
     ReadinessData,
     WeatherData,
     MoneySnapshot,
-    WarrenData,
     SystemData,
     ActivityData,
     SleepState,

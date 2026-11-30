@@ -25,6 +25,10 @@ zustand, react-grid-layout, a chart library.
 
 ## Core
 
+**Warren, ntfy and Discord are removed** (2026-11-30), at the owner's request. Home Assistant is the
+one notification channel. Saved routes that name a removed channel ignore it, and old settings in
+`.env` are ignored. The spec still describes them.
+
 **An `admin` scope.** The spec lists five data scopes plus `kiosk`. Device management and settings
 need a gate of their own, otherwise any leaked `chat` token could mint tokens. Alternative: reuse
 `approve`.

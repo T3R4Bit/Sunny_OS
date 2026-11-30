@@ -21,10 +21,10 @@ log = logging.getLogger(__name__)
 
 TIERS: tuple[str, ...] = get_args(Tier)
 CHANNELS: tuple[str, ...] = get_args(ChannelId)
-#: What each tier may be routed to. Only Home Assistant serves the wake tier.
+#: What each tier may be routed to.
 ALLOWED: dict[str, tuple[str, ...]] = {
-    "info": ("discord", "ntfy", "homeassistant"),
-    "important": ("discord", "ntfy", "homeassistant"),
+    "info": ("homeassistant",),
+    "important": ("homeassistant",),
     "wake": ("homeassistant",),
 }
 PRIORITY = {"info": 3, "important": 4, "wake": 5}
@@ -37,7 +37,7 @@ HISTORY_DAYS = 30
 
 
 def parse_routes(text: str) -> dict[str, list[str]]:
-    """``info=discord,important=ntfy+discord``. A tier that is not named goes nowhere."""
+    """``info=homeassistant,wake=homeassistant``. A tier that is not named goes nowhere."""
     routes: dict[str, list[str]] = {tier: [] for tier in TIERS}
     for item in text.split(","):
         tier, sep, targets = item.partition("=")
@@ -52,7 +52,7 @@ def parse_routes(text: str) -> dict[str, list[str]]:
 
 
 def parse_limits(text: str) -> dict[str, tuple[int, int]]:
-    """``discord=20/600``: twenty messages in any ten minutes."""
+    """``homeassistant=20/600``: twenty messages in any ten minutes."""
     limits: dict[str, tuple[int, int]] = {}
     for item in text.split(","):
         name, sep, rate = item.partition("=")
@@ -84,8 +84,11 @@ class Notifier:
     # ── routing ───────────────────────────────────────────────────────────────
 
     def routes(self) -> NotifyRoutes:
-        saved = self.db.get(ROUTES_KEY)
-        return NotifyRoutes.model_validate(saved or self.defaults)
+        saved = self.db.get(ROUTES_KEY) or self.defaults
+        # Saved choices can name a channel that has since been removed.
+        return NotifyRoutes.model_validate(
+            {tier: [c for c in saved.get(tier, []) if c in ALLOWED[tier]] for tier in TIERS}
+        )
 
     def set_routes(self, routes: NotifyRoutes) -> NotifyRoutes:
         body = routes.model_dump()

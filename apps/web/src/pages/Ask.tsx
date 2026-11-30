@@ -112,7 +112,7 @@ export default function Ask() {
                 type="text"
                 value={text}
                 maxLength={500}
-                placeholder="How do I connect ntfy?"
+                placeholder="How do I connect the calendar?"
                 onChange={(e) => setText(e.target.value)}
               />
             </label>

@@ -10,7 +10,6 @@ from sunny_os_core.adapters.system import PrometheusSystem
 from sunny_os_core.adapters.weather import OpenWeather
 from sunny_os_core.health.adapter import parse_garmin
 from sunny_os_core.money.csv_import import CsvMoney
-from sunny_os_core.money.warren import HttpWarren
 
 from .conftest import at
 
@@ -106,19 +105,6 @@ async def test_csv_import_dedupes_overlapping_exports(tmp_path):
     (tmp_path / "transactions-c.csv").write_text(header + "bad,chk,x,y,1\n", "utf-8")
     with pytest.raises(SourceError, match="line 2"):
         await money.transactions(date(2026, 1, 1))
-
-
-async def test_warren_sends_one_get_and_validates():
-    seen = []
-
-    def handler(request):
-        seen.append(request.method)
-        return httpx.Response(200, json={"as_of": "x"})
-
-    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    with pytest.raises(SourceError):
-        await HttpWarren("https://warren.test/pnl", "", http).snapshot()
-    assert seen == ["GET"]
 
 
 def _calendar(clock, urls):

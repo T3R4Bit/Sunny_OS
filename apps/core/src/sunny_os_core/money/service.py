@@ -7,33 +7,23 @@ from ..clock import Clock
 from ..schemas import Money, MoneySnapshot
 from . import analysis
 from .adapter import MoneyAdapter
-from .warren import WarrenAdapter
 
 
 class MoneyService:
-    def __init__(self, adapter: MoneyAdapter, warren: WarrenAdapter, clock: Clock) -> None:
+    def __init__(self, adapter: MoneyAdapter, clock: Clock) -> None:
         self.adapter = adapter
-        self.warren = warren
         self.clock = clock
 
     async def overview(self) -> Money:
         today = self.clock.now().date()
         try:
-            warren = await self.warren.snapshot()
-        except (Unconfigured, SourceError):
-            warren = None
-        try:
             accounts = await self.adapter.accounts()
             rows = await self.adapter.transactions(today - timedelta(days=150))
             holdings = await self.adapter.holdings()
         except Unconfigured as error:
-            return Money(
-                status="unconfigured", source=self.adapter.source, error=str(error), warren=warren
-            )
+            return Money(status="unconfigured", source=self.adapter.source, error=str(error))
         except SourceError as error:
-            return Money(
-                status="error", source=self.adapter.source, error=str(error), warren=warren
-            )
+            return Money(status="error", source=self.adapter.source, error=str(error))
         repeated = analysis.recurring(rows, today)
         return Money(
             status="ok",
@@ -44,7 +34,6 @@ class MoneyService:
             bills=analysis.upcoming(repeated, today),
             flags=analysis.flags(rows, today),
             holdings=holdings,
-            warren=warren,
         )
 
     async def snapshot(self) -> MoneySnapshot:

@@ -80,11 +80,10 @@ def test_kiosk_never_receives_money(client, tokens, core):
     import asyncio
 
     asyncio.run(core.widgets.refresh("money"))
-    asyncio.run(core.widgets.refresh("warren"))
     kiosk = client.get("/api/widgets", headers=tokens("kiosk")).json()
-    assert "money" not in kiosk and "warren" not in kiosk
+    assert "money" not in kiosk
     full = client.get("/api/widgets", headers=tokens("web")).json()
-    assert "money" in full and "warren" in full
+    assert "money" in full
 
 
 def test_kiosk_cannot_be_granted_finance(core):

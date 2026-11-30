@@ -45,7 +45,7 @@ PROJECTS = {
     "homelab": ("default", 23, 4.10),
     "fsae-cad": ("school", 18, 6.55),
     "acct-2100": ("school", 9, 1.20),
-    "warren": ("finance", 31, 9.72),
+    "ledger": ("finance", 31, 9.72),
 }
 
 PROJECT_SESSIONS = {
@@ -53,7 +53,7 @@ PROJECT_SESSIONS = {
     "homelab": [("s-home-1", "Add GPU metrics exporter"), ("s-home-2", "ZFS scrub report")],
     "fsae-cad": [("s-fsae-1", "Front upright load cases")],
     "acct-2100": [("s-acct-1", "Chapter 9 review sheet")],
-    "warren": [("s-war-1", "Drawdown guard review"), ("s-war-2", "Nightly reconciliation")],
+    "ledger": [("s-led-1", "Budget review"), ("s-led-2", "Nightly reconciliation")],
 }
 
 CHATS = [
@@ -532,7 +532,7 @@ class FixtureHermes(HermesAdapter):
         now = self.clock.now()
         return [
             ScheduledJob(
-                "job-1", "nightly reconciliation", iso(now + timedelta(minutes=18)), "warren"
+                "job-1", "nightly reconciliation", iso(now + timedelta(minutes=18)), "ledger"
             ),
             ScheduledJob("job-2", "scrub report", iso(now + timedelta(hours=5)), "homelab"),
         ]

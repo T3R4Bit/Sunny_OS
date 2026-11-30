@@ -8,7 +8,7 @@
   {"t": 12, "type": "tool_end", "project": "sunny-os", "session": "s-par-1", "tool": "patch", "ref": "c3", "duration_ms": 1600, "action": "patch +48 -9"},
   {"t": 12.2, "type": "file_write", "project": "sunny-os", "session": "s-par-1", "tool": "patch", "action": "wrote apps/web/src/observer/pixi.ts"},
   {"t": 16, "type": "tool_end", "project": "fsae-cad", "session": "s-fsae-1", "tool": "terminal", "ref": "c2", "duration_ms": 9100, "action": "terminal 6 load cases solved"},
-  {"t": 18, "type": "job_scheduled", "project": "warren", "profile": "finance", "action": "nightly reconciliation", "run_in": 40},
+  {"t": 18, "type": "job_scheduled", "project": "ledger", "profile": "finance", "action": "nightly reconciliation", "run_in": 40},
   {"t": 21, "type": "approval", "project": "homelab", "session": "s-home-1", "ref": "replay-approval", "action": "docker compose up -d prometheus"},
   {"t": 24, "type": "tool_start", "project": "sunny-os", "session": "s-par-1", "tool": "terminal", "ref": "c4", "action": "terminal pnpm test"},
   {"t": 29, "type": "tool_end", "project": "sunny-os", "session": "s-par-1", "tool": "terminal", "ref": "c4", "duration_ms": 4800, "action": "terminal 37 passed"},
@@ -19,6 +19,6 @@
   {"t": 44, "type": "tool_start", "project": "homelab", "session": "s-home-1", "tool": "terminal", "ref": "c5", "action": "terminal docker compose up -d prometheus"},
   {"t": 47, "type": "tool_end", "project": "homelab", "session": "s-home-1", "tool": "terminal", "ref": "c5", "duration_ms": 2900, "action": "terminal container started"},
   {"t": 51, "type": "session_end", "project": "homelab", "session": "s-home-1", "action": "turn complete"},
-  {"t": 58, "type": "job_run", "project": "warren", "profile": "finance", "action": "nightly reconciliation"},
+  {"t": 58, "type": "job_run", "project": "ledger", "profile": "finance", "action": "nightly reconciliation"},
   {"t": 63, "type": "session_end", "project": "sunny-os", "session": "s-par-1", "action": "turn complete"}
 ]

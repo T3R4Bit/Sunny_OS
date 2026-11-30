@@ -24,7 +24,7 @@ def due(core: Core, **ahead: float):
     return core.clock.now() + timedelta(**ahead)
 
 
-def sent(core: Core, channel: str = "ntfy") -> list[str]:
+def sent(core: Core, channel: str = "homeassistant") -> list[str]:
     return [m.title for m in core.notifier.channels[channel].sent]
 
 
@@ -77,7 +77,11 @@ async def test_survives_a_restart_and_never_fires_twice(settings, tmp_path):
     assert second.reminders.get(made.id).phrase == "in 1 hour"
     await run(second)
     assert sent(second) == ["Alarm: Wake"]
-    assert second.notifier.channels["ntfy"].sent[0].body.startswith("Late: due Tue Nov 10, 1:00 PM")
+    assert (
+        second.notifier.channels["homeassistant"]
+        .sent[0]
+        .body.startswith("Late: due Tue Nov 10, 1:00 PM")
+    )
     second.db.close()
 
     third = reopen(settings, clock, path)

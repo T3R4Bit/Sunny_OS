@@ -15,36 +15,18 @@ the rest of the app keeps working.
 | 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT`, `SUNNY_OS_LON`. Do this early: a missed day of pressure cannot be backfilled. |
 | 4 | Garmin | `GARMIN_EMAIL`, `GARMIN_PASSWORD`, `SUNNY_OS_GARMIN_TOKENSTORE` (a writable folder). If the account uses two-factor sign-in, the first login has to be done by hand once to fill the token store. The 365-day backfill runs once on the first sync. |
 | 5 | Money | **Choose a source** (below). Until then: `SUNNY_OS_MONEY_CSV_DIR` with `accounts.csv` (name, kind, balance, as_of), `transactions*.csv` (date, account, merchant, category, amount; negative is money out) and optionally `holdings.csv` (symbol, name, quantity, value, cost_basis). |
-| 6 | Warren | How Warren exposes its figures. Either give its API so I can write the adapter, or serve the JSON below and set `SUNNY_OS_WARREN_URL` (and `SUNNY_OS_WARREN_TOKEN` if it needs a bearer token). |
-| 7 | System metrics | `SUNNY_OS_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server. |
-| 8 | Research | `SUNNY_OS_RESEARCH_ALLOWLIST`: the hosts night research may fetch. Empty means nothing is fetched. |
-| 9 | Vault | `SUNNY_OS_VAULT_PATH`: the Obsidian folder on the Docker host, writable by uid 10001. |
+| 6 | System metrics | `SUNNY_OS_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server. |
+| 7 | Research | `SUNNY_OS_RESEARCH_ALLOWLIST`: the hosts night research may fetch. Empty means nothing is fetched. |
+| 8 | Vault | `SUNNY_OS_VAULT_PATH`: the Obsidian folder on the Docker host, writable by uid 10001. |
 
 ## Notifications
 
 | What | Exactly what to provide |
 | --- | --- |
-| ntfy (important tier, alarms) | `SUNNY_OS_NTFY_URL` (`https://ntfy.sh` or your server), `SUNNY_OS_NTFY_TOPIC` (hard to guess), and `SUNNY_OS_NTFY_TOKEN` if the topic is protected. Subscribe to the topic in the phone app and allow priority 5 to break through Do Not Disturb. |
-| Discord (information tier) | `SUNNY_OS_DISCORD_WEBHOOK_URL`: a channel's webhook address. |
 | Key expiry dates (optional) | `SUNNY_OS_KEY_EXPIRY`, for example `weather=2027-01-31,hermes=2027-06-01`. |
 | Home Assistant companion app | `SUNNY_OS_HOMEASSISTANT_URL`, `SUNNY_OS_HOMEASSISTANT_TOKEN` (a long-lived access token from your profile; it can do what that user can) and `SUNNY_OS_HOMEASSISTANT_NOTIFY` (the phone's `mobile_app_...` action). To send everything there set `SUNNY_OS_NOTIFY_ROUTES=info=homeassistant,important=homeassistant,wake=homeassistant`, or tick it in Settings. Allow critical alerts for the app on the phone. Not tried against a real server. |
 
 Then restart core and use **Send test** in Settings.
-
-Warren JSON (one `GET`):
-
-```json
-{
-  "as_of": "2026-11-27T09:30:00-05:00",
-  "day_pnl": 12.5,
-  "total_pnl": 340.0,
-  "equity": 5340.0,
-  "curve": [5300.0, 5327.5, 5340.0],
-  "positions": [
-    { "symbol": "SPY", "quantity": 4, "market_value": 2391.2, "unrealized_pnl": 44.1 }
-  ]
-}
-```
 
 ## Speech and projects
 

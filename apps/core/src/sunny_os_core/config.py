@@ -13,8 +13,8 @@ DEFAULT_WEIGHTS = (
     "sleep_duration=0.30,sleep_quality=0.25,body_battery=0.15,"
     "stress=0.10,resting_hr=0.10,training_load=0.10"
 )
-DEFAULT_ROUTES = "info=discord,important=ntfy,wake=homeassistant"
-DEFAULT_LIMITS = "discord=20/600,ntfy=10/600,homeassistant=10/600"
+DEFAULT_ROUTES = "info=homeassistant,important=homeassistant,wake=homeassistant"
+DEFAULT_LIMITS = "homeassistant=10/600"
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
@@ -60,14 +60,8 @@ class Settings(BaseSettings):
     garmin_password: SecretStr = Field(default=SecretStr(""), alias="GARMIN_PASSWORD")
     garmin_tokenstore: str = Field(default="", alias="SUNNY_OS_GARMIN_TOKENSTORE")
     money_csv_dir: str = Field(default="", alias="SUNNY_OS_MONEY_CSV_DIR")
-    warren_url: str = Field(default="", alias="SUNNY_OS_WARREN_URL")
-    warren_token: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_WARREN_TOKEN")
     metrics_targets: str = Field(default="", alias="SUNNY_OS_METRICS_TARGETS")
 
-    ntfy_url: str = Field(default="", alias="SUNNY_OS_NTFY_URL")
-    ntfy_topic: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_NTFY_TOPIC")
-    ntfy_token: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_NTFY_TOKEN")
-    discord_webhook: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_DISCORD_WEBHOOK_URL")
     homeassistant_url: str = Field(default="", alias="SUNNY_OS_HOMEASSISTANT_URL")
     homeassistant_token: SecretStr = Field(
         default=SecretStr(""), alias="SUNNY_OS_HOMEASSISTANT_TOKEN"
@@ -132,7 +126,7 @@ class Settings(BaseSettings):
             if isinstance(value := getattr(self, name), SecretStr)
         ]
         # Addresses can carry credentials, and a calendar list is several secrets in one.
-        secret += [*self.calendar_urls, self.warren_url, self.hermes_url, self.ntfy_url]
+        secret += [*self.calendar_urls, self.hermes_url]
         secret += [self.homeassistant_url, self.stt_url, self.tts_url]
         secret += [self.garmin_email, *self.metric_endpoints.values()]
         return sorted({s for s in secret if len(s) >= 4}, key=len, reverse=True)

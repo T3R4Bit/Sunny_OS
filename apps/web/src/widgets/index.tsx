@@ -3,13 +3,11 @@ import type { WidgetData, WidgetKey } from "@sunny-os/api";
 import {
   Button,
   clockTime,
-  compact,
   duration,
   Empty,
   Meter,
   money,
   shortDate,
-  signed,
   Tag,
   Tick,
   type WidgetDefinition,
@@ -254,31 +252,6 @@ const MoneyWidget: View<"money"> = ({ data, size }) => (
   </div>
 );
 
-const WarrenWidget: View<"warren"> = ({ data, size }) => (
-  <div className="stack">
-    <div>
-      <Tick
-        value={signed(data.day_pnl)}
-        className={`headline mono ${data.day_pnl < 0 ? "tone-alert tinted" : ""}`}
-      />
-      <div className="mono faint">today · total {signed(data.total_pnl)}</div>
-    </div>
-    <Sparkline label="Warren equity, last 30 days" values={data.curve} tone="alert" />
-    {size === "L" && (
-      <ul className="list">
-        {data.positions.map((p) => (
-          <li key={p.symbol} className="mono">
-            <span className="grow">
-              {p.symbol} × {compact(p.quantity)}
-            </span>
-            <span>{signed(p.unrealized_pnl)}</span>
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-);
-
 const SystemWidget: View<"system"> = ({ data, size }) => (
   <div className="stack">
     {data.hosts.slice(0, size === "L" ? 4 : 3).map((host) =>
@@ -373,10 +346,6 @@ export const registry: Widget[] = [
   ),
   define("weather", "Weather", "weather", 45 * MINUTE, WeatherWidget as ComponentType<never>),
   define("money", "Money", "money", 60 * MINUTE, MoneyWidget as ComponentType<never>, {
-    lite: false,
-    scope: "finance:read",
-  }),
-  define("warren", "Warren P&L", "warren", 10 * MINUTE, WarrenWidget as ComponentType<never>, {
     lite: false,
     scope: "finance:read",
   }),

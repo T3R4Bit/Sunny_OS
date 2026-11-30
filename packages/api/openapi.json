@@ -2505,16 +2505,6 @@
             ],
             "title": "Status",
             "type": "string"
-          },
-          "warren": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WarrenData"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -2761,11 +2751,7 @@
       "NotifyChannel": {
         "properties": {
           "id": {
-            "enum": [
-              "discord",
-              "ntfy",
-              "homeassistant"
-            ],
+            "const": "homeassistant",
             "title": "Id",
             "type": "string"
           },
@@ -2845,11 +2831,7 @@
         "properties": {
           "important": {
             "items": {
-              "enum": [
-                "discord",
-                "ntfy",
-                "homeassistant"
-              ],
+              "const": "homeassistant",
               "type": "string"
             },
             "title": "Important",
@@ -2857,11 +2839,7 @@
           },
           "info": {
             "items": {
-              "enum": [
-                "discord",
-                "ntfy",
-                "homeassistant"
-              ],
+              "const": "homeassistant",
               "type": "string"
             },
             "title": "Info",
@@ -2869,11 +2847,7 @@
           },
           "wake": {
             "items": {
-              "enum": [
-                "discord",
-                "ntfy",
-                "homeassistant"
-              ],
+              "const": "homeassistant",
               "type": "string"
             },
             "title": "Wake",
@@ -4944,78 +4918,6 @@
           "type"
         ],
         "title": "ValidationError",
-        "type": "object"
-      },
-      "WarrenData": {
-        "properties": {
-          "as_of": {
-            "title": "As Of",
-            "type": "string"
-          },
-          "curve": {
-            "items": {
-              "type": "number"
-            },
-            "title": "Curve",
-            "type": "array"
-          },
-          "day_pnl": {
-            "title": "Day Pnl",
-            "type": "number"
-          },
-          "equity": {
-            "title": "Equity",
-            "type": "number"
-          },
-          "positions": {
-            "items": {
-              "$ref": "#/components/schemas/WarrenPosition"
-            },
-            "title": "Positions",
-            "type": "array"
-          },
-          "total_pnl": {
-            "title": "Total Pnl",
-            "type": "number"
-          }
-        },
-        "required": [
-          "as_of",
-          "day_pnl",
-          "total_pnl",
-          "equity",
-          "curve",
-          "positions"
-        ],
-        "title": "WarrenData",
-        "type": "object"
-      },
-      "WarrenPosition": {
-        "properties": {
-          "market_value": {
-            "title": "Market Value",
-            "type": "number"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "number"
-          },
-          "symbol": {
-            "title": "Symbol",
-            "type": "string"
-          },
-          "unrealized_pnl": {
-            "title": "Unrealized Pnl",
-            "type": "number"
-          }
-        },
-        "required": [
-          "symbol",
-          "quantity",
-          "market_value",
-          "unrealized_pnl"
-        ],
-        "title": "WarrenPosition",
         "type": "object"
       },
       "WeatherData": {

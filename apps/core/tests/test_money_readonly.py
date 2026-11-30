@@ -7,7 +7,6 @@ from pathlib import Path
 import sunny_os_core.money
 from sunny_os_core.money.adapter import MoneyAdapter
 from sunny_os_core.money.router import router
-from sunny_os_core.money.warren import WarrenAdapter
 
 PACKAGE = Path(sunny_os_core.money.__file__).parent
 
@@ -129,7 +128,7 @@ def test_app_exposes_no_money_writes(core):
     from sunny_os_core.app import create_app
 
     paths = create_app(core=core).openapi()["paths"]
-    money = {p: set(ops) for p, ops in paths.items() if "money" in p or "warren" in p}
+    money = {p: set(ops) for p, ops in paths.items() if "money" in p}
     assert money and all(ops == {"get"} for ops in money.values())
 
 
@@ -138,7 +137,5 @@ def test_adapters_expose_only_reads():
         return {n for n, _ in inspect.getmembers(cls, inspect.isfunction) if not n.startswith("_")}
 
     assert public(MoneyAdapter) == {"accounts", "transactions", "holdings"}
-    assert public(WarrenAdapter) == {"snapshot"}
-    for base in (MoneyAdapter, WarrenAdapter):
-        for subclass in base.__subclasses__():
-            assert public(subclass) <= public(base), subclass.__name__
+    for subclass in MoneyAdapter.__subclasses__():
+        assert public(subclass) <= public(MoneyAdapter), subclass.__name__

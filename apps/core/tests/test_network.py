@@ -23,7 +23,7 @@ from sunny_os_core.network import address, host_scope
         ("truenas", "lan"),
         ("nas.local", "lan"),
         ("8.8.8.8", "internet"),
-        ("ntfy.sh", "internet"),
+        ("example.com", "internet"),
         ("evil.ts.net.example.com", "internet"),
         ("2130706433", "internet"),
         ("0x7f000001", "internet"),
@@ -49,7 +49,6 @@ async def test_fixtures_draw_a_homelab(core):
     nas = next(h for h in found.hosts if h.name == "TrueNAS")
     assert nas.online and {s.id for s in nas.services} == {
         "hermes",
-        "warren",
         "metrics",
         "stt",
         "tts",
@@ -60,9 +59,8 @@ SECRETS = {
     "HERMES_URL": "http://hermes-box:9119",
     "HERMES_DASHBOARD_SESSION_TOKEN": "hermes-token-value-0123456789abcdef",
     "SUNNY_OS_ICS_URLS": "https://cal.example/private-abc123/basic.ics",
-    "SUNNY_OS_NTFY_URL": "https://admin:hunter22@ntfy.home.arpa/base",
-    "SUNNY_OS_NTFY_TOPIC": "ntfy-topic-value",
-    "SUNNY_OS_DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/9/discord-hook-value",
+    "SUNNY_OS_HOMEASSISTANT_URL": "https://admin:hunter22@ha.home.arpa/base",
+    "SUNNY_OS_HOMEASSISTANT_TOKEN": "topic-value-and-hook-value",
     "SUNNY_OS_METRICS_TARGETS": "NAS=http://hermes-box:9100/metrics,NAS/gpu=http://hermes-box:9835/m",
 }
 

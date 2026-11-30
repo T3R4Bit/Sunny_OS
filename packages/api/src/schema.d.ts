@@ -2220,7 +2220,6 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unconfigured" | "error";
-            warren?: components["schemas"]["WarrenData"] | null;
         };
         /** MoneySnapshot */
         MoneySnapshot: {
@@ -2311,9 +2310,9 @@ export interface components {
         NotifyChannel: {
             /**
              * Id
-             * @enum {string}
+             * @constant
              */
-            id: "discord" | "ntfy" | "homeassistant";
+            id: "homeassistant";
             /** Limit */
             limit?: number | null;
             /**
@@ -2337,11 +2336,11 @@ export interface components {
         /** NotifyRoutes */
         NotifyRoutes: {
             /** Important */
-            important: ("discord" | "ntfy" | "homeassistant")[];
+            important: "homeassistant"[];
             /** Info */
-            info: ("discord" | "ntfy" | "homeassistant")[];
+            info: "homeassistant"[];
             /** Wake */
-            wake: ("discord" | "ntfy" | "homeassistant")[];
+            wake: "homeassistant"[];
         };
         /** NotifyTest */
         NotifyTest: {
@@ -3105,32 +3104,6 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
-        };
-        /** WarrenData */
-        WarrenData: {
-            /** As Of */
-            as_of: string;
-            /** Curve */
-            curve: number[];
-            /** Day Pnl */
-            day_pnl: number;
-            /** Equity */
-            equity: number;
-            /** Positions */
-            positions: components["schemas"]["WarrenPosition"][];
-            /** Total Pnl */
-            total_pnl: number;
-        };
-        /** WarrenPosition */
-        WarrenPosition: {
-            /** Market Value */
-            market_value: number;
-            /** Quantity */
-            quantity: number;
-            /** Symbol */
-            symbol: string;
-            /** Unrealized Pnl */
-            unrealized_pnl: number;
         };
         /** WeatherData */
         WeatherData: {

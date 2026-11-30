@@ -53,7 +53,6 @@ export interface WidgetData {
   readiness: S["ReadinessData"];
   weather: S["WeatherData"];
   money: S["MoneySnapshot"];
-  warren: S["WarrenData"];
   system: S["SystemData"];
   activity: S["ActivityData"];
 }

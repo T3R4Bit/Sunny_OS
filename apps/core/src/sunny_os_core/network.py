@@ -77,15 +77,12 @@ def endpoints_for(settings: Settings) -> list[Endpoint]:
         nas = "http://nas.example.ts.net"
         return [
             Endpoint("hermes", f"{nas}:9119"),
-            Endpoint("warren", f"{nas}:8800"),
             Endpoint("metrics", f"{nas}:9100", "TrueNAS"),
             Endpoint("metrics", "http://m700.example.ts.net:9100", "M-700"),
             Endpoint("metrics", "http://llm.example.ts.net:9100", "LLM server"),
             Endpoint("calendar", "https://calendar.example.com"),
             Endpoint("weather", "https://api.openweathermap.org"),
             Endpoint("garmin", "https://connect.garmin.com"),
-            Endpoint("ntfy", "https://ntfy.sh"),
-            Endpoint("discord", "https://discord.com"),
             Endpoint("homeassistant", "http://homeassistant.example.ts.net:8123"),
             Endpoint("stt", f"{nas}:8000"),
             Endpoint("tts", f"{nas}:8880"),
@@ -93,10 +90,7 @@ def endpoints_for(settings: Settings) -> list[Endpoint]:
     s = settings
     found = [
         Endpoint("hermes", s.hermes_url),
-        Endpoint("warren", s.warren_url),
-        Endpoint("ntfy", s.ntfy_url),
         Endpoint("homeassistant", s.homeassistant_url),
-        Endpoint("discord", s.discord_webhook.get_secret_value()),
         *(Endpoint("calendar", url) for url in s.calendar_urls),
         Endpoint("stt", s.stt_url),
         Endpoint("tts", s.tts_url),

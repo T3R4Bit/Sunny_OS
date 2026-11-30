@@ -111,7 +111,7 @@ async def seed(core: Core) -> bool:
         ("Submit ACCT 2100 chapter 9 homework", 1, "school", False),
         ("Order upright bearing spacers", 3, "fsae", False),
         ("Renew parking permit", 5, "admin", False),
-        ("Review Warren drawdown guard", 2, "finance", False),
+        ("Review the monthly budget", 2, "finance", False),
         ("Back up the Pi image", None, "homelab", False),
         ("Email advisor about spring schedule", 0, "school", True),
         ("Replace M-700 case fan", 0, "homelab", True),

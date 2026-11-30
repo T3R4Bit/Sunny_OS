@@ -144,45 +144,6 @@ function Overview() {
               <Empty>No holdings.</Empty>
             )}
           </Panel>
-          <Panel title="Warren trading bot">
-            {data.warren ? (
-              <div className="stack">
-                <div className="stats">
-                  <Stat
-                    label="Today"
-                    value={signed(data.warren.day_pnl)}
-                    tone={data.warren.day_pnl < 0 ? "alert" : "neutral"}
-                  />
-                  <Stat label="Total" value={signed(data.warren.total_pnl)} />
-                  <Stat label="Equity" value={money(data.warren.equity)} />
-                </div>
-                <LineChart
-                  title="Equity"
-                  tone="alert"
-                  format={(v) => money(v, false)}
-                  points={data.warren.curve.map((value, i, all) => ({
-                    label: i === all.length - 1 ? "latest" : `${all.length - 1 - i} back`,
-                    value,
-                  }))}
-                />
-                <ul className="list">
-                  {data.warren.positions.map((p) => (
-                    <li key={p.symbol} className="mono">
-                      <span className="grow">
-                        {p.symbol} × {p.quantity}
-                      </span>
-                      <span>{money(p.market_value)}</span>
-                      <span className={p.unrealized_pnl < 0 ? "tone-alert tinted" : "dim"}>
-                        {signed(p.unrealized_pnl)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <Empty>Warren is not connected.</Empty>
-            )}
-          </Panel>
         </div>
       )}
     </div>

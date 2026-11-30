@@ -129,7 +129,7 @@ test.describe("kiosk", () => {
   test("dashboard and observer only, without money", async ({ page }) => {
     await open(page, "/kiosk");
     await expect(page.locator("[data-widget]")).toHaveCount(9);
-    await expect(page.locator('[data-widget="money"], [data-widget="warren"]')).toHaveCount(0);
+    await expect(page.locator('[data-widget="money"]')).toHaveCount(0);
     await expect(page.getByText(/\$\d/)).toHaveCount(0);
     expect(await blurLayers(page)).toBe(0);
     const response = await page.request.get("/api/money");
