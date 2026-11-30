@@ -26,7 +26,7 @@ function point(t: number) {
 }
 
 export function Avatar() {
-  const state = useApp((s) => avatarState(s.link, s.sleep?.state ?? "awake", s.widgets));
+  const state = useApp((s) => avatarState(s.link, s.sleep?.state ?? "awake", s.widgets, s.events));
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const front = useRef<SVGCircleElement>(null);
   const behind = useRef<SVGCircleElement>(null);

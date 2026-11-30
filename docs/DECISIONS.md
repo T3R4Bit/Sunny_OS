@@ -335,7 +335,8 @@ The animated avatar came later (next).
 
 **The sidebar mark shows state** (2026-11-30). It follows `brand/avatar.html` with the heavier lines of
 the small mark: grey when offline, gold and pulsing while an approval waits, red after an agent
-error, the letter alone while sleeping, and the dot circling while an agent works. Listening and
+error until something newer happens, the letter alone while sleeping, and the dot circling while an
+agent works or writes a reply. Listening and
 speaking are left out, since the app has no microphone capture. Reduced motion shows still poses.
 It is not shown on phones, where the sidebar logo is hidden, or on the kiosk.
 
