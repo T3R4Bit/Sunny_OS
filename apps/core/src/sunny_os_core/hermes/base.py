@@ -31,6 +31,10 @@ class HermesProfileMissing(HermesUnavailable):
     """Hermes answered that the named profile does not exist."""
 
 
+class HermesNotFound(HermesUnavailable):
+    """Hermes answered 404 for something other than a profile."""
+
+
 @dataclass
 class UsageDay:
     day: str

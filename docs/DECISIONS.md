@@ -308,3 +308,8 @@ which never pass through core. Ordering those needs support in Hermes.
 answers; the fetch fails only when none does. The Settings check still reports an error if any link
 fails, naming it by its position and never by address. The Today and debrief views do not mark that
 a calendar is missing.
+
+**A chat with no message yet is served from the live session** (2026-11-29). Hermes stores a new
+chat with its first message, so until then Sunny OS shows it empty and renames it with
+`session.title`. It cannot be pinned yet. Stored chats are renamed and pinned with the revision
+from `mutation-snapshot`; a refused write is reported, not retried.

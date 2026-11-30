@@ -9,6 +9,7 @@ import json
 import logging
 import re
 import time
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
@@ -39,6 +40,7 @@ from ..schemas import (
 )
 from .base import (
     HermesAdapter,
+    HermesNotFound,
     HermesProfileMissing,
     HermesUnavailable,
     ScheduledJob,
@@ -56,12 +58,24 @@ CHOICES = ["once", "session", "always", "deny"]
 _NOT_SHOWN = 4404
 _PROFILE_UNAVAILABLE = 4064
 _NO_SUCH_PROFILE = re.compile(r"^Profile '.*' does not exist\.$")
+_REASON = re.compile(r"^[a-z_]{1,40}$")
 
 
 def _when(value: Any) -> str | None:
     if isinstance(value, int | float) and value > 0:
         return datetime.fromtimestamp(value, UTC).isoformat(timespec="seconds")
     return str(value) if value else None
+
+
+def _refusal(response: httpx.Response) -> str:
+    """Hermes's short reason code if it sent one, otherwise the status. Never free text."""
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    if isinstance(detail, str) and _REASON.match(detail):
+        return f"HTTP {response.status_code}, {detail}"
+    return f"HTTP {response.status_code}"
 
 
 def _rows(payload: Any, *keys: str) -> list[dict]:
@@ -363,6 +377,8 @@ class RealHermes(HermesAdapter):
                 detail = str(body.get("detail")) if isinstance(body, dict) else ""
                 if _NO_SUCH_PROFILE.match(detail):
                     raise HermesProfileMissing(detail)
+            if response.status_code == 404:
+                raise HermesNotFound(f"GET {endpoint} failed: not found")
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as error:
@@ -543,7 +559,20 @@ class RealHermes(HermesAdapter):
 
     async def thread(self, profile: str, chat_id: str) -> ChatThread:
         safe = quote(chat_id, safe="")
-        info = await self._get(f"/api/sessions/{safe}", profile=profile)
+        try:
+            info = await self._get(f"/api/sessions/{safe}", profile=profile)
+        except HermesNotFound:
+            # Hermes stores a new chat only once it has a message. Until then it is only live.
+            draft = self._live_meta(chat_id)
+            if draft is None:
+                raise KeyError(chat_id) from None
+            row = {"id": chat_id, "title": draft.title, "source": "sunny-os"}
+            return ChatThread(
+                chat=self._chat_row(profile, row),
+                messages=[],
+                running=draft.status in ("working", "streaming", "waiting"),
+                live_id=draft.live_id,
+            )
         body = await self._get(
             f"/api/sessions/{safe}/messages", profile=profile, inline_images="false"
         )
@@ -576,7 +605,7 @@ class RealHermes(HermesAdapter):
                     ts=_when(row.get("timestamp")),
                 )
             )
-        live = next((m for m in self._sessions.values() if m.stored_id == chat_id), None)
+        live = self._live_meta(chat_id)
         return ChatThread(
             chat=self._chat_row(
                 profile, {**(info if isinstance(info, dict) else {}), "id": chat_id}
@@ -606,10 +635,12 @@ class RealHermes(HermesAdapter):
         self._sessions[live_id] = SessionMeta(live_id, stored, profile, title or "")
         return SessionCreated(id=stored, live_id=live_id)
 
+    def _live_meta(self, chat_id: str) -> SessionMeta | None:
+        return next((m for m in self._sessions.values() if m.stored_id == chat_id), None)
+
     async def _live(self, profile: str, chat_id: str) -> str:
-        for meta in self._sessions.values():
-            if meta.stored_id == chat_id:
-                return meta.live_id
+        if meta := self._live_meta(chat_id):
+            return meta.live_id
         result = await self.rpc(
             "session.resume",
             {"session_id": chat_id, "profile": profile, "inline_images": False},
@@ -632,16 +663,42 @@ class RealHermes(HermesAdapter):
     async def update_chat(
         self, profile: str, chat_id: str, title: str | None, pinned: bool | None
     ) -> None:
-        body: dict[str, Any] = {"profile": profile}
+        safe = quote(chat_id, safe="")
+        # Hermes refuses a write that does not name the revision it was made against.
+        snapshot = await self._get(f"/api/sessions/{safe}/mutation-snapshot", profile=profile)
+        if not isinstance(snapshot, dict) or "runtime_revision" not in snapshot:
+            raise HermesUnavailable("session update failed: no revision from Hermes")
+        if snapshot.get("exists") is False:
+            await self._update_draft(chat_id, title, pinned)
+            return
+        body: dict[str, Any] = {
+            "profile": profile,
+            "request_id": str(uuid.uuid4()),
+            "expected_revision": snapshot["runtime_revision"],
+        }
         if title is not None:
             body["title"] = title
         if pinned is not None:
             body["pinned"] = pinned
         try:
-            response = await self.http.patch(f"/api/sessions/{quote(chat_id, safe='')}", json=body)
+            response = await self.http.patch(f"/api/sessions/{safe}", json=body)
             response.raise_for_status()
+        except httpx.HTTPStatusError as error:
+            reason = _refusal(error.response)
+            raise HermesUnavailable(f"session update failed: {reason}") from error
         except httpx.HTTPError as error:
             raise HermesUnavailable(f"session update failed: {type(error).__name__}") from error
+
+    async def _update_draft(self, chat_id: str, title: str | None, pinned: bool | None) -> None:
+        """A chat with no message has no stored row: only its live title can be set."""
+        meta = self._live_meta(chat_id)
+        if meta is None:
+            raise KeyError(chat_id)
+        if pinned is not None:
+            raise HermesUnavailable("send a message before pinning this chat")
+        if title is not None:
+            await self.rpc("session.title", {"session_id": meta.live_id, "title": title})
+            meta.title = title
 
     async def move_chat(self, profile: str, chat_id: str, cwd: str) -> None:
         await self.rpc(
