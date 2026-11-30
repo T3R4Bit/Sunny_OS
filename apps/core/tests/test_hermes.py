@@ -169,6 +169,68 @@ async def test_profiles_hermes_lacks_are_skipped(monkeypatch):
             await adapter.stop()
 
 
+def _stand_in(rest):
+    """An adapter whose REST calls are answered by ``rest`` and whose RPC calls are recorded."""
+    url = "http://hermes.test"
+    http = httpx.AsyncClient(base_url=url, transport=httpx.MockTransport(rest))
+    adapter = RealHermes(url, "token", ["default"], Clock(), http)
+    calls: list[tuple[str, dict]] = []
+
+    async def rpc(method, params, **_):
+        calls.append((method, params))
+        if method == "session.create":
+            return {"session_id": "live", "stored_session_id": "new"}
+        return {}
+
+    adapter.rpc = rpc
+    return adapter, calls
+
+
+def _no_rows(request):
+    if request.url.path.endswith("/mutation-snapshot"):
+        return httpx.Response(200, json={"exists": False, "runtime_revision": 0})
+    return httpx.Response(404, json={"detail": "Session not found"})
+
+
+async def test_a_new_chat_with_no_message_opens_empty_and_can_be_named():
+    adapter, calls = _stand_in(_no_rows)
+    await adapter.create_session("default", None, None, "request")
+    thread = await adapter.thread("default", "new")
+    assert (thread.chat.id, thread.messages, thread.live_id) == ("new", [], "live")
+
+    await adapter.update_chat("default", "new", "Plans", None)
+    assert calls[-1] == ("session.title", {"session_id": "live", "title": "Plans"})
+    assert (await adapter.thread("default", "new")).chat.title == "Plans"
+    with pytest.raises(HermesUnavailable, match="send a message"):
+        await adapter.update_chat("default", "new", None, True)
+
+    with pytest.raises(KeyError):
+        await adapter.thread("default", "gone")
+    with pytest.raises(KeyError):
+        await adapter.update_chat("default", "gone", "Plans", None)
+
+
+async def test_renaming_names_the_revision_it_was_made_against():
+    sent: list[dict] = []
+
+    def rest(request):
+        if request.url.path == "/api/sessions/stored/mutation-snapshot":
+            return httpx.Response(200, json={"exists": True, "runtime_revision": 7})
+        sent.append(json.loads(request.content))
+        if len(sent) == 1:
+            return httpx.Response(200, json={"ok": True})
+        return httpx.Response(409, json={"detail": "session_busy"})
+
+    adapter, _ = _stand_in(rest)
+    await adapter.update_chat("default", "stored", "Plans", None)
+    with pytest.raises(HermesUnavailable, match="HTTP 409, session_busy"):
+        await adapter.update_chat("default", "stored", None, True)
+    first, second = sent
+    assert (first["title"], first["expected_revision"]) == ("Plans", 7)
+    assert second["pinned"] is True
+    assert first["request_id"] != second["request_id"]
+
+
 async def test_unconfigured_hermes_degrades_without_crashing(tmp_path):
     from sunny_os_core.config import Settings
     from sunny_os_core.container import Core

@@ -109,7 +109,8 @@ All from `tui_gateway/contracts/events.py` unless noted.
 | `GET /api/sessions/search?q=&profile=`                   | `results[]`                                                                                                         | `sessions.py:314`                                                                                  |
 | `GET /api/sessions/{id}?profile=` | one session row: `title, last_active, message_count, pinned, source` | `sessions.py:613` |
 | `GET /api/sessions/{id}/messages?profile=`               | `session_id, messages[]` (`TranscriptMessage`, `contracts/common.py:168`)                                           | `sessions.py:803`                                                                                  |
-| `PATCH /api/sessions/{id}`                               | body `title`, `pinned`, `profile`                                                                                   | `sessions.py:996`, body `hermes_cli/web_models.py:283`                                             |
+| `GET /api/sessions/{id}/mutation-snapshot` | reads `exists`, `runtime_revision` | `sessions.py:640` (0.23.3 source) |
+| `PATCH /api/sessions/{id}`                               | body `title`, `pinned`, `profile`, `request_id`, `expected_revision` | `sessions.py:996`, body `hermes_cli/web_models.py:283`                                             |
 | `GET /api/chat/workspaces?profile=`                      | `projects[], repos[], default_cwd, home`                                                                            | `chat_workspaces.py:72`                                                                            |
 | `GET /api/git/status?path=`                              | `branch, ahead, behind, changed, added, removed, files[]`                                                           | `git.py:50`, shape `hermes_cli/web_git.py:233`                                                     |
 | `GET /api/git/worktrees?path=`                           | `worktrees[]`: `path, branch, isMain, detached, locked`                                                             | `git.py:110`, shape `web_git.py:609`                                                               |
@@ -141,3 +142,6 @@ On 2026-11-28 these passed against 0.23.3, signed in with the session token: `/a
 `/api/system/stats`, the `projects.tree` RPC, `/api/sessions`, `/api/sessions/search`,
 `/api/chat/workspaces`, `/api/fs/list`, `/api/analytics/usage` and `/api/cron/jobs`. Everything else
 in this file is still unexercised.
+
+Sunny OS also calls the `session.title` method (`session_id`, `title`) to name a chat that has no
+stored row yet (`tui_gateway/methods_session.py:1118` in 0.23.3 source; not tried live).
