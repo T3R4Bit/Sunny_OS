@@ -3,6 +3,7 @@ import { type ComponentType, lazy, Suspense, useEffect, useState } from "react";
 import { socket, useApp } from "../lib/core";
 import { Link, useLocation } from "../lib/router";
 import Dashboard from "../pages/Dashboard";
+import { Avatar } from "./Avatar";
 import Overlays from "./Overlays";
 import SignIn from "./SignIn";
 
@@ -136,7 +137,7 @@ function Shell({ path }: { path: string }) {
     <div className="shell">
       <nav className="sidebar glass" aria-label="Pages">
         <div className="brand">
-          <img src="/logo-mark.svg" alt="" width="40" height="30" />
+          <Avatar />
           <img src="/logo-word.svg" alt="Sunny OS" width="85" height="20" />
         </div>
         {PRIMARY.map(item)}

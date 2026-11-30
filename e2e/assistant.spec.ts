@@ -75,3 +75,11 @@ test("project wizard: three questions make one folder", async ({ page }) => {
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/projects$/);
 });
+
+test("sidebar mark: says what Sunny is doing", async ({ page }) => {
+  await open(page, "/");
+  const mark = page.getByRole("img", { name: /^Sunny: / });
+  // The sample data has an approval waiting.
+  await expect(mark).toHaveAttribute("data-state", "approval");
+  await expect(mark).toHaveAccessibleName("Sunny: waiting for you");
+});

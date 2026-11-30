@@ -25,6 +25,12 @@ zustand, react-grid-layout, a chart library.
 
 ## Core
 
+**The sidebar mark shows state** (2026-11-30). It follows `brand/avatar.html` with the heavier lines of
+the small mark: grey when offline, gold and pulsing while an approval waits, red after an agent
+error, the letter alone while sleeping, and the dot circling while an agent works. Listening and
+speaking are left out, since the app has no microphone capture. Reduced motion shows still poses.
+It is not shown on phones, where the sidebar logo is hidden, or on the kiosk.
+
 **Two metrics targets need nothing installed** (2026-11-30). `local` reads the computer core runs on
 (with `psutil`), and `hermes` asks Hermes for the machine it runs on. Other machines still need an
 exporter. The network map has its own page, with a drawing, and left Settings.
@@ -331,7 +337,7 @@ which never pass through core. Ordering those needs support in Hermes.
 request: deep navy grounds, paper text, gold for what waits on you, orange for Sunny, red for alerts.
 The iridescent seam, grain and vignette are gone. Orange and gold sit closer together than the old
 yellow and blue, so state keeps its text label and is not told by colour alone. Still dark only.
-The animated avatar from `brand/avatar.html` is not in the app.
+The animated avatar came later (below).
 
 **Split chats are started by the owner and linked by Sunny OS** (2026-11-30). A chat can be
 split into up to four new chats, one per written task, only from a dialog the owner confirms. At

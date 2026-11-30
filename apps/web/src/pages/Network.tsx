@@ -104,7 +104,7 @@ function Machines() {
 export default function Network() {
   const [checks, setChecks] = useState(0);
   const [busy, setBusy] = useState(false);
-  const chat = useScope("chat");
+  const admin = useScope("admin");
   const map = useResource(() => unwrap(api.GET("/api/network")), "network-diagram");
   const { reload } = map;
   useEffect(() => {
@@ -114,7 +114,7 @@ export default function Network() {
     <div className="page">
       <header className="page-head">
         <h1>Network</h1>
-        {chat && (
+        {admin && (
           <Button
             disabled={busy}
             onClick={async () => {
