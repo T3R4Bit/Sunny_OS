@@ -100,3 +100,22 @@ test("compute queue widget: on the dashboard, not the kiosk", async ({ page }) =
   await expect(widget).toContainText("Compute queue");
   await expect(widget.getByRole("link", { name: "detail" })).toBeVisible();
 });
+
+test("compute queue widget: says when it could not refresh", async ({ page, problems }) => {
+  await open(page, "/");
+  const widget = page.locator('[data-widget="queue"]');
+  await expect(widget.getByRole("link", { name: "detail" })).toBeVisible();
+  await page.route("**/api/queue", (route) => route.fulfill({ status: 500, body: "{}" }));
+  // Any model call changes the queue, which makes the widget read it again.
+  await page.evaluate(() =>
+    fetch("/api/dump", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "Buy washers on Friday" }),
+    }),
+  );
+  await expect(widget).toContainText("not up to date");
+  await expect(widget.getByRole("link", { name: "detail" })).toBeVisible();
+  // The failed read is the point of the test.
+  problems.length = 0;
+});

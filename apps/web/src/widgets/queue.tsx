@@ -31,6 +31,12 @@ export function QueueWidget({ size }: { size: WidgetSize }) {
           detail
         </Link>
       </div>
+      {/* The last counts stay, so say when they could not be read again. */}
+      {queue.error && (
+        <div className="row" role="status" title={queue.error}>
+          <Tag tone="alert">not up to date</Tag>
+        </div>
+      )}
       {rows.map((row) => (
         <div key={row.key} className="row">
           <span className="grow truncate" title={`${row.lane}: ${row.kind}`}>
