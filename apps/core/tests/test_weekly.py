@@ -64,6 +64,28 @@ async def test_the_vault_is_checked_and_the_report_saved_there(core):
     assert section(await core.weekly.run(), "Vault").items == section(report, "Vault").items
 
 
+async def test_a_link_with_a_folder_must_match_where_the_note_is(core):
+    vault = core.weekly.vault
+    (vault / "Work" / "Plans").mkdir(parents=True)
+    (vault / "Real.md").write_text("here")
+    (vault / "Work" / "Plans" / "May.md").write_text("[[../../Real]] [[./May]] [[../Gone]]")
+    (vault / "Home.md").write_text(
+        "[[Work/Plans/May]] [[Plans/May.md]] [[/Real]] [[Missing/Real]] [[ans/May]]"
+    )
+    assert sorted(section(await core.weekly.run(), "Vault").items) == [
+        "Broken link in Home.md: Missing/Real",
+        "Broken link in Home.md: ans/May",
+        "Broken link in Work/Plans/May.md: ../Gone",
+    ]
+
+
+async def test_files_the_notes_copy_could_not_fetch_are_listed(core):
+    core.weekly.vault.mkdir(parents=True)
+    core.db.put("notes.state", {"failed": ["skills/one.md"], "error": None})
+    found = section(await core.weekly.run(), "Vault")
+    assert found.items == ["Not copied from Hermes: skills/one.md"]
+
+
 async def test_a_question_without_an_answer_is_kept(core):
     await core.asker.ask("zzzqx vvvbn qqqzz")
     found = section(await core.weekly.run(), "Questions with no answer")

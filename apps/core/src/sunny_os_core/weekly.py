@@ -10,6 +10,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import posixpath
 import re
 from collections.abc import Callable
 from datetime import datetime, timedelta
@@ -92,6 +93,21 @@ def last_slot(now: datetime) -> datetime:
         hour=HOUR, minute=0, second=0, microsecond=0
     )
     return slot if slot <= now else slot - timedelta(days=7)
+
+
+def _resolves(target: str, folder: str, names: set[str], paths: set[str]) -> bool:
+    """Whether a wiki link points at a note. ``folder`` is where the linking note sits."""
+    wanted = target.strip().replace("\\", "/").lower().removesuffix(".md")
+    # A link with another extension points at an attachment, not a note.
+    if not wanted or Path(wanted.rsplit("/", 1)[-1]).suffix:
+        return True
+    if "/" not in wanted:
+        return wanted in names
+    if wanted.startswith(("./", "../")):
+        return posixpath.normpath(posixpath.join(folder.lower(), wanted)) in paths
+    # With a folder: from the top of the vault, or the end of a longer path, as Obsidian reads it.
+    wanted = wanted.lstrip("/")
+    return any(path == wanted or path.endswith(f"/{wanted}") for path in paths)
 
 
 def _section(title: str, items: list[str], good: str, found: str) -> WeeklySection:
@@ -270,6 +286,7 @@ class WeeklyCheck:
                 notes = notes[:MAX_NOTES]
                 break
         known = {n.stem.lower() for n in notes}
+        paths = {n.relative_to(self.vault).with_suffix("").as_posix().lower() for n in notes}
         for note in notes:
             name = note.relative_to(self.vault)
             # Copied from Hermes: not the owner's to fix, and its shell snippets look like links.
@@ -285,14 +302,12 @@ class WeeklyCheck:
             if not text.strip():
                 problems.append(f"Empty note: {name.as_posix()}")
             for target in _LINK.findall(_CODE.sub("", text)):
-                stem = target.strip().replace("\\", "/").rsplit("/", 1)[-1]
-                stem = stem.removesuffix(".md").lower()
-                # A link with another extension points at an attachment, not a note.
-                if stem and not Path(stem).suffix and stem not in known:
+                if not _resolves(target, name.parent.as_posix(), known, paths):
                     problems.append(f"Broken link in {name.as_posix()}: {target.strip()}")
         copy = self.db.get(NOTES_KEY) or {}
         if copy.get("error"):
             problems.append(f"The Hermes notes copy failed: {copy['error']}")
+        problems += [f"Not copied from Hermes: {path}" for path in copy.get("failed", [])]
         return _section(
             title,
             problems,
