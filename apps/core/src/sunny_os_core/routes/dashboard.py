@@ -14,6 +14,7 @@ from ..schemas import (
     Correction,
     Health,
     Layout,
+    NotesStatus,
     ObserverSnapshot,
     Ok,
     Phrase,
@@ -206,6 +207,21 @@ def sleep_correct(transition_id: int, body: Correction, core: Core = Depends(get
     if not found:
         raise HTTPException(404, "no such transition")
     return core.sleep.log()
+
+
+# ── Hermes notes ─────────────────────────────────────────────────────────────
+
+
+@router.get("/hermes/notes", response_model=NotesStatus, dependencies=[Depends(require("admin"))])
+def notes_status(core: Core = Depends(get_core)) -> NotesStatus:
+    return core.notes.status()
+
+
+@router.post("/hermes/notes", response_model=NotesStatus, dependencies=[Depends(require("admin"))])
+async def copy_notes(core: Core = Depends(get_core)) -> NotesStatus:
+    if not core.check_limit.allow("notes"):
+        raise HTTPException(429, "just copied; wait a minute")
+    return await core.notes.sync()
 
 
 # ── observer, health, settings ────────────────────────────────────────────────

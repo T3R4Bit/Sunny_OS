@@ -46,6 +46,8 @@ from .base import (
     HermesNotFound,
     HermesProfileMissing,
     HermesUnavailable,
+    Note,
+    NotesRead,
     ScheduledJob,
     Status,
     Usage,
@@ -856,6 +858,67 @@ class RealHermes(HermesAdapter):
             for e in _rows(body, "entries")
         ]
         return FileList(path=path, entries=entries)
+
+    async def notes(self) -> NotesRead:
+        homes = {
+            str(row.get("name")): str(row.get("path") or "")
+            for row in _rows(await self._get("/api/profiles"), "profiles")
+        }
+        read = NotesRead()
+        gate = asyncio.Semaphore(4)
+
+        async def one(
+            profile: str, parts: tuple[str, ...], endpoint: str, key: str, query: dict[str, str]
+        ) -> None:
+            try:
+                async with gate:
+                    body = await self._get(endpoint, **query)
+            except HermesNotFound:
+                return  # a profile need not have this file
+            except HermesUnavailable:
+                read.failed.append("/".join((profile, *parts)))
+                return
+            text = body.get(key) if isinstance(body, dict) else None
+            if isinstance(text, str) and text.strip() and not body.get("binary"):
+                read.notes.append(Note(profile, parts, text))
+
+        for profile in self.profiles:
+            home = homes.get(profile, "").rstrip("/")
+            if profile not in homes:
+                continue
+            soul = f"/api/profiles/{quote(profile, safe='')}/soul"
+            wanted = [one(profile, ("SOUL",), soul, "content", {})]
+            if home:
+                wanted += [
+                    one(
+                        profile,
+                        (name,),
+                        "/api/fs/read-text",
+                        "text",
+                        {"path": f"{home}/memories/{name}.md"},
+                    )
+                    for name in ("MEMORY", "USER")
+                ]
+            try:
+                skills = await self._get("/api/skills", profile=profile)
+                if not isinstance(skills, list):
+                    raise HermesUnavailable("the skills list was not a list")
+            except HermesUnavailable:
+                read.failed.append(f"{profile}/Skills")
+                skills = []
+            wanted += [
+                one(
+                    profile,
+                    ("Skills", str(skill["name"])),
+                    "/api/skills/content",
+                    "content",
+                    {"name": str(skill["name"]), "profile": profile},
+                )
+                for skill in skills
+                if isinstance(skill, dict) and skill.get("name")
+            ]
+            await asyncio.gather(*wanted)
+        return read
 
     async def usage(self, days: int) -> Usage:
         usage = Usage()

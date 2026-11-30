@@ -543,6 +543,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hermes/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notes Status */
+        get: operations["notes_status_api_hermes_notes_get"];
+        put?: never;
+        /** Copy Notes */
+        post: operations["copy_notes_api_hermes_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/layout": {
         parameters: {
             query?: never;
@@ -2360,6 +2378,22 @@ export interface components {
             research: components["schemas"]["ResearchRow"][];
             /** Runs */
             runs: components["schemas"]["NightRun"][];
+        };
+        /**
+         * NotesStatus
+         * @description The copy of Hermes's notes kept in the vault.
+         */
+        NotesStatus: {
+            /** Error */
+            error?: string | null;
+            /** Failed */
+            failed: string[];
+            /** Files */
+            files: number;
+            /** Folder */
+            folder: string;
+            /** Last Copied */
+            last_copied?: string | null;
         };
         /** NotifyChannel */
         NotifyChannel: {
@@ -4310,6 +4344,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    notes_status_api_hermes_notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotesStatus"];
+                };
+            };
+        };
+    };
+    copy_notes_api_hermes_notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotesStatus"];
                 };
             };
         };

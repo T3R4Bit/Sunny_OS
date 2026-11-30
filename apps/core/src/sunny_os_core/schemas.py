@@ -799,6 +799,16 @@ class Correlation(Model):
     note: str
 
 
+class NotesStatus(Model):
+    """The copy of Hermes's notes kept in the vault."""
+
+    folder: str
+    last_copied: str | None = None
+    files: int
+    failed: list[str]
+    error: str | None = None
+
+
 class MigraineSpan(Model):
     """A run of days. ``answered`` is how many of them have a check-in answer."""
 

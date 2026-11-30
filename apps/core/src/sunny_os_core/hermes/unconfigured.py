@@ -17,7 +17,14 @@ from ..schemas import (
     SubagentsData,
     Workspaces,
 )
-from .base import HermesAdapter, HermesUnavailable, ScheduledJob, Status, Usage
+from .base import (
+    HermesAdapter,
+    HermesUnavailable,
+    NotesRead,
+    ScheduledJob,
+    Status,
+    Usage,
+)
 
 
 def _refuse() -> NoReturn:
@@ -97,6 +104,9 @@ class UnconfiguredHermes(HermesAdapter):
         _refuse()
 
     async def files(self, path: str) -> FileList:
+        _refuse()
+
+    async def notes(self) -> NotesRead:
         _refuse()
 
     async def usage(self, days: int) -> Usage:

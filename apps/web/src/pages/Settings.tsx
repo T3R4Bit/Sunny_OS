@@ -20,6 +20,7 @@ import { useState } from "react";
 import { api, report, signedOut, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
+import { HermesNotes } from "./HermesNotes";
 import Integrations from "./Integrations";
 import NetworkPanel from "./NetworkPanel";
 import Notifications from "./Notifications";
@@ -56,6 +57,7 @@ export default function Settings() {
         <NetworkPanel checks={checks} />
         <QueuePanel />
         <Notifications />
+        {admin && <HermesNotes />}
         <Panel title="This installation" className="span-all">
           {info.data ? (
             <dl className="facts mono">

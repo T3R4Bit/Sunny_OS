@@ -2800,6 +2800,55 @@
         "title": "NightRuns",
         "type": "object"
       },
+      "NotesStatus": {
+        "description": "The copy of Hermes's notes kept in the vault.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "last_copied": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Copied"
+          }
+        },
+        "required": [
+          "folder",
+          "files",
+          "failed"
+        ],
+        "title": "NotesStatus",
+        "type": "object"
+      },
       "NotifyChannel": {
         "properties": {
           "id": {
@@ -6745,6 +6794,46 @@
           }
         },
         "summary": "Health",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/hermes/notes": {
+      "get": {
+        "operationId": "notes_status_api_hermes_notes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotesStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Notes Status",
+        "tags": [
+          "dashboard"
+        ]
+      },
+      "post": {
+        "operationId": "copy_notes_api_hermes_notes_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotesStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Copy Notes",
         "tags": [
           "dashboard"
         ]

@@ -25,6 +25,11 @@ zustand, react-grid-layout, a chart library.
 
 ## Core
 
+**Hermes's notes are copied into the vault** (2026-11-30). Each profile's SOUL, MEMORY, USER and
+skills are written to `Hermes/` inside the vault about once an hour, using read-only requests, so
+they can be read in Obsidian. The copy is one way. Configured secret values are removed from the
+text.
+
 **Past air pressure comes from Open-Meteo** (2026-11-30). OpenWeatherMap sells history, so days
 with no reading are filled once a day from Open-Meteo, which needs no key. It is sent the location
 rounded to one decimal place and nothing else. The midday value is stored; today's reading still

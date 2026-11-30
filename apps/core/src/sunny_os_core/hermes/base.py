@@ -69,6 +69,22 @@ class Status:
 Listener = Callable[[str, object], None]
 
 
+@dataclass
+class Note:
+    """A Markdown file Hermes runs on. ``path`` is its place inside the profile."""
+
+    profile: str
+    path: tuple[str, ...]
+    text: str
+
+
+@dataclass
+class NotesRead:
+    notes: list[Note] = field(default_factory=list)
+    #: What could not be read, named for the owner.
+    failed: list[str] = field(default_factory=list)
+
+
 class HermesAdapter(abc.ABC):
     mode: str = "real"
 
@@ -173,6 +189,10 @@ class HermesAdapter(abc.ABC):
 
     @abc.abstractmethod
     async def files(self, path: str) -> FileList: ...
+
+    @abc.abstractmethod
+    async def notes(self) -> NotesRead:
+        """Each profile's SOUL, memory files and skills. Read only."""
 
     @abc.abstractmethod
     async def usage(self, days: int) -> Usage: ...

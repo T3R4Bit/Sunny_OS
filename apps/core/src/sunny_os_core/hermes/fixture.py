@@ -35,7 +35,15 @@ from ..schemas import (
     Workspaces,
     Worktree,
 )
-from .base import HermesAdapter, ScheduledJob, Status, Usage, UsageDay
+from .base import (
+    HermesAdapter,
+    Note,
+    NotesRead,
+    ScheduledJob,
+    Status,
+    Usage,
+    UsageDay,
+)
 from .fake_llm import respond
 
 ROOT = "/mnt/tank/projects/area/project"
@@ -514,6 +522,15 @@ class FixtureHermes(HermesAdapter):
         return FileList(
             path=path,
             entries=[FileEntry(name=n, path=f"{path}/{n}", directory=d) for n, d in names],
+        )
+
+    async def notes(self) -> NotesRead:
+        return NotesRead(
+            [
+                Note("default", ("SOUL",), "# Sample SOUL\n\nBe brief.\n"),
+                Note("default", ("MEMORY",), "# Sample memory\n\n- The lab is on Tuesdays.\n"),
+                Note("default", ("Skills", "zfs-report"), "# zfs-report\n\nSummarise a scrub.\n"),
+            ]
         )
 
     async def usage(self, days: int) -> Usage:

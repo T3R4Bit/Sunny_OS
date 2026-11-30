@@ -15,6 +15,7 @@ core.
 | --- | --- |
 | Dashboard | Widgets for sleep, readiness, weather, events, tasks, agents, approvals, money and system load. Press E to edit the layout |
 | Debrief | Morning and night debriefs, check-ins and the brain dump |
+| To-dos | Add, edit and finish to-dos, or let the brain dump find them in free text |
 | Observer | A live picture of agent activity |
 | Ask | Questions about Sunny OS |
 | Alarms | One-time alarms and reminders with typed times |
@@ -60,6 +61,13 @@ until you wake. Repeating alarms are not built.
 Sunny OS pushes through the Home Assistant companion app. Set the values listed in Setup needed,
 restart core and use Send test in Settings. Alarms are sent as critical alerts, which bypass silent
 and Do Not Disturb.
+
+## Hermes notes in Obsidian
+
+About once an hour Sunny OS copies each Hermes profile's SOUL, memory, notes about you and skills
+into a `Hermes` folder inside the vault. In Obsidian choose Open folder as vault and pick the vault
+folder; Settings shows where it is and has a Copy now button. The copy is one way: changes made in
+Obsidian are overwritten.
 
 ## Connecting things
 

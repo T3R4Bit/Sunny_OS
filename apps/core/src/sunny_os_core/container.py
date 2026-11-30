@@ -40,6 +40,7 @@ from .network import build as build_network
 from .network import endpoints_for
 from .night.jobs import NightRunner
 from .night.research import Fetcher
+from .notes import HermesNotes
 from .notify.channels import build_channels
 from .notify.service import Notifier
 from .reminders.service import ReminderService
@@ -193,6 +194,9 @@ class Core:
             self.health,
             settings.vault_dir,
             self._fetcher,
+        )
+        self.notes = HermesNotes(
+            self.db, self.clock, self.hermes, settings.vault_dir, settings.secret_values
         )
         self.debriefs = DebriefService(
             self.db,
@@ -626,6 +630,7 @@ class Core:
             await self.health.backfill_pressure()
             await self.health.scheduled_sync()
             await self.debriefs.prewarm()
+            await self.notes.sync_if_due()
         finally:
             self._slow_running = False
 
