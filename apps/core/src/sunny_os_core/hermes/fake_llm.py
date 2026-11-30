@@ -81,6 +81,10 @@ def respond(instructions: str, text: str) -> str:
                 )
         return json.dumps({"facts": facts, "tasks": tasks})
 
+    if "TASK: answer-from-docs" in instructions:
+        passage = _section(text, "PASSAGES").split("\n\n")[0].split("\n", 1)[-1]
+        return f"Fixture answer, quoting the docs: {passage.strip()[:300]}"
+
     if "TASK: research" in instructions:
         title = _sentences(text)[0][:100] if text else "topic"
         return f"Fixture summary. {title}."

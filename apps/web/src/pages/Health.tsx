@@ -1,10 +1,31 @@
 import { type Health as HealthData, type Schemas, unwrap } from "@sunny-os/api";
-import { ago, duration, Empty, Meter, Panel, Skeleton, Stat, shortDate } from "@sunny-os/ui";
+import {
+  ago,
+  duration,
+  Empty,
+  Meter,
+  Panel,
+  Skeleton,
+  Stat,
+  shortDate,
+  Tag,
+  type Tone,
+} from "@sunny-os/ui";
 import { Bars, LineChart } from "@sunny-os/ui/charts";
 import { api } from "../lib/core";
 import { useResource } from "../lib/hooks";
 
 type Day = Schemas["HealthDay"];
+type CheckState = Schemas["HealthCheck"]["state"];
+
+const CHECK_TONES: Record<CheckState, Tone> = {
+  complete: "sunny",
+  partial: "action",
+  waiting: "neutral",
+  missing: "alert",
+  failed: "alert",
+  unconfigured: "neutral",
+};
 
 const CHARTS: [string, (d: Day) => number | null | undefined, (v: number) => string][] = [
   ["Readiness", (d) => d.readiness, (v) => String(Math.round(v))],
@@ -45,6 +66,15 @@ export default function Health() {
       )}
       {data && (
         <div className="columns">
+          {data.check.state !== "unconfigured" && (
+            <Panel
+              title={`Daily check · night of ${shortDate(data.check.night)}`}
+              className="span-all"
+              actions={<Tag tone={CHECK_TONES[data.check.state]}>{data.check.state}</Tag>}
+            >
+              <p>{data.check.statement}</p>
+            </Panel>
+          )}
           <Panel title={`Sunny Readiness · night of ${shortDate(data.today.day)}`}>
             <div className="stats">
               <Stat label="Readiness" value={data.today.score ?? "—"} tone="sunny" />

@@ -38,14 +38,16 @@ what core depends on in [hermes-contract.md](hermes-contract.md).
 
 ## Build order
 
-1. **Foundation** (registry, notify channel and the alarms tab from step 2 built on 2026-11-29, on
-   fixtures only): capability registry (what is connected, key expiry), notify channel, local
-   STT and TTS, network map.
-2. **Core assistant:** open-ended Q&A fallback (an honest "not connected", grounded in Sunny's own
+1. **Foundation** (all built on 2026-11-29, on fixtures only; speech has no microphone capture):
+   capability registry (what is connected, key expiry), notify channel, local STT and TTS, network
+   map.
+2. **Core assistant** (built on 2026-11-29, on fixtures only; the wizard takes text, not voice):
+   open-ended Q&A fallback (an honest "not connected", grounded in Sunny's own
    docs); alarms and reminders tab with natural-language times; Project Wizard (3 questions produce
    a real folder, by voice or message).
-3. **Data ingest:** mail (pull over IMAP into Dovecot and notmuch; do not receive SMTP directly);
-   Garmin daily check (the unofficial `garminconnect` library or the Home Assistant HACS
+3. **Data ingest** (the Garmin check is built; mail is only designed, in
+   [mail-design.md](mail-design.md)): mail (pull over IMAP into Dovecot and notmuch; do not receive
+   SMTP directly); Garmin daily check (the unofficial `garminconnect` library or the Home Assistant HACS
    integration).
 4. **Later:** weekly health check (Sunday 04:00: logs, errors, unfulfilled requests, API-key expiry,
    vault health); Spotify voice control through Home Assistant (needs Premium); photo-to-calorie

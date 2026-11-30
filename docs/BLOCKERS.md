@@ -46,6 +46,15 @@ Warren JSON (one `GET`):
 }
 ```
 
+## Speech and projects
+
+| What | Exactly what to provide |
+| --- | --- |
+| Speech to text | A faster-whisper server with an OpenAI-style `/v1/audio/transcriptions` endpoint on this machine, the LAN or the tailnet. Set `SUNNY_OS_STT_URL`, and `SUNNY_OS_STT_MODEL` if it is not `Systran/faster-whisper-small`. |
+| Text to speech | Kokoro-FastAPI (CPU image) as a TrueNAS custom app. Set `SUNNY_OS_TTS_URL`, and `SUNNY_OS_TTS_VOICE` for your blended voice. A server that needs an API key is not supported yet. |
+| Project Wizard | `SUNNY_OS_PROJECTS_DIR`, an existing folder. On Docker set `SUNNY_OS_PROJECTS_PATH` to the host folder (writable by uid 10001) and `SUNNY_OS_PROJECTS_DIR=/projects`. For Hermes to open a new project, it must see the same folder. |
+| Mail | Not built. Answer the questions at the end of [mail-design.md](mail-design.md). |
+
 ## Decisions for you
 
 **Money source.** All are read-only for Sunny OS.

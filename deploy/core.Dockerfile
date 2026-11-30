@@ -21,14 +21,19 @@ RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.12-slim-bookworm
 RUN useradd --system --uid 10001 sunny-os \
-  && install -d -o sunny-os -g sunny-os /data /vault
+  && install -d -o sunny-os -g sunny-os /data /vault /projects
 WORKDIR /app
 COPY --from=python /app/.venv /app/.venv
 COPY --from=web /src/apps/web/dist /app/web
+# What Sunny answers questions from (see assistant/docs.py).
+COPY README.md /app/help/
+COPY docs/*.md /app/help/docs/
+COPY deploy/https.md /app/help/deploy/
 ENV PATH="/app/.venv/bin:$PATH" \
   SUNNY_OS_HOST=0.0.0.0 \
   SUNNY_OS_PORT=8787 \
   SUNNY_OS_WEB_DIST=/app/web \
+  SUNNY_OS_DOCS_ROOT=/app/help \
   SUNNY_OS_DATA_DIR=/data \
   SUNNY_OS_VAULT_DIR=/vault \
   PYTHONUNBUFFERED=1

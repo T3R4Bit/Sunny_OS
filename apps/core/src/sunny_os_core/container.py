@@ -8,9 +8,13 @@ import os
 import time
 from collections.abc import Coroutine
 from datetime import timedelta
+from pathlib import Path
 
 from .activity import ActivityLog
-from .adapters import SourceError, calendar, system, weather
+from .adapters import SourceError, calendar, system, voice, weather
+from .assistant.ask import Asker
+from .assistant.docs import DocSearch
+from .assistant.wizard import ProjectWizard, WizardError
 from .auth import AuthStore
 from .bus import EventBus
 from .capabilities import CapabilityRegistry, Integration, Pending
@@ -31,6 +35,8 @@ from .money.csv_import import CsvMoney
 from .money.fixture import FixtureMoney
 from .money.service import MoneyService
 from .money.warren import FixtureWarren, HttpWarren, UnconfiguredWarren, WarrenAdapter
+from .network import build as build_network
+from .network import endpoints_for
 from .night.jobs import NightRunner
 from .night.research import Fetcher
 from .notify.channels import build_channels
@@ -42,6 +48,7 @@ from .schemas import (
     ApprovalsData,
     ChatDelta,
     EventsData,
+    NetworkMap,
     SystemData,
     Tier,
     WeatherData,
@@ -80,6 +87,8 @@ class Core:
         self.login_limit = RateLimiter(10, 60)
         self.check_limit = RateLimiter(6, 60)
         self.test_limit = RateLimiter(10, 60)
+        self.ask_limit = RateLimiter(12, 60)
+        self.voice_limit = RateLimiter(30, 60)
 
         self.hermes = hermes or self._build_hermes()
         self.calendar: calendar.CalendarAdapter
@@ -125,6 +134,17 @@ class Core:
                 if s.warren_url
                 else UnconfiguredWarren()
             )
+
+        self.stt: voice.SpeechToText = (
+            voice.FixtureStt()
+            if fixtures
+            else voice.build_stt(settings.stt_url, settings.stt_model)
+        )
+        self.tts: voice.TextToSpeech = (
+            voice.FixtureTts()
+            if fixtures
+            else voice.build_tts(settings.tts_url, settings.tts_model, settings.tts_voice)
+        )
 
         self.sleep = SleepService(self.db, self.clock, self.bus)
         self.notifier = Notifier(
@@ -177,6 +197,13 @@ class Core:
         self.stats = StatsService(
             self.db, self.clock, self.health, self.money, self.hermes, self.activity
         )
+        # Fixtures keep to their own folder, whatever is configured.
+        projects = settings.data_dir / "projects" if fixtures else settings.projects_dir
+        self.wizard = ProjectWizard(
+            projects,
+            "fixture" if fixtures else "real" if projects else "unconfigured",
+            self.clock,
+        )
         self.widgets = WidgetHub(self.db, self.clock, self.bus, self._sources())
         self.capabilities = CapabilityRegistry(
             self.db,
@@ -185,6 +212,8 @@ class Core:
             settings.secret_values,
             settings.key_expiry_dates,
         )
+        docs_root = settings.docs_root or Path(__file__).resolve().parents[4]
+        self.asker = Asker(self.llm, self.hermes, self.capabilities, DocSearch(docs_root))
         self.hermes.on(self._on_hermes)
         self.sleep.on_transition(self._on_transition)
         self._background: set[asyncio.Task] = set()
@@ -354,6 +383,12 @@ class Core:
                 getattr(found, "missing", ""),
             )
 
+        async def projects() -> None:
+            try:
+                self.wizard.check()
+            except WizardError as error:
+                raise SourceError(str(error)) from error
+
         fixture_vault = "fixture" if self.settings.fixtures else "real"
         return [
             Integration(
@@ -413,6 +448,30 @@ class Core:
                 "Set SUNNY_OS_METRICS_TARGETS",
             ),
             Integration("vault", "Vault", lambda: fixture_vault, ("SUNNY_OS_VAULT_DIR",), vault),
+            Integration(
+                "projects",
+                "Projects folder",
+                lambda: self.wizard.mode,
+                ("SUNNY_OS_PROJECTS_DIR",),
+                projects,
+                "Set SUNNY_OS_PROJECTS_DIR",
+            ),
+            Integration(
+                "stt",
+                "Speech to text",
+                lambda: self.stt.mode,
+                ("SUNNY_OS_STT_URL", "SUNNY_OS_STT_MODEL"),
+                lambda: self.stt.check(),
+                self.stt.missing,
+            ),
+            Integration(
+                "tts",
+                "Text to speech",
+                lambda: self.tts.mode,
+                ("SUNNY_OS_TTS_URL", "SUNNY_OS_TTS_MODEL", "SUNNY_OS_TTS_VOICE"),
+                lambda: self.tts.check(),
+                self.tts.missing,
+            ),
             channel("ntfy", "SUNNY_OS_NTFY_URL", "SUNNY_OS_NTFY_TOPIC", "SUNNY_OS_NTFY_TOKEN"),
             channel("discord", "SUNNY_OS_DISCORD_WEBHOOK_URL"),
             channel(
@@ -422,6 +481,16 @@ class Core:
                 "SUNNY_OS_HOMEASSISTANT_NOTIFY",
             ),
         ]
+
+    def network_map(self) -> NetworkMap:
+        data = self.widgets.states["system"].data or {}
+        online = {h["name"]: h["online"] for h in data.get("hosts", [])}
+        return build_network(
+            endpoints_for(self.settings),
+            self.capabilities.list(),
+            online,
+            self.capabilities.scrub,
+        )
 
     # ── wiring ────────────────────────────────────────────────────────────────
 

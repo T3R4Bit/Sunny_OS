@@ -30,6 +30,8 @@ export interface AppState {
   alerts: (AlertData & { id: number })[];
   /** Counts changes to alarms and reminders, so their page knows to read them again. */
   reminderRevision: number;
+  /** A question typed into the command palette, waiting for the Ask page. */
+  question: string | null;
   notice: string | null;
   confirmUrl: string | null;
 }
@@ -43,6 +45,7 @@ export const store = createStore<AppState>({
   events: [],
   alerts: [],
   reminderRevision: 0,
+  question: null,
   notice: null,
   confirmUrl: null,
 });

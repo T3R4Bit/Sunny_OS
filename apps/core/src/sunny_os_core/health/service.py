@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from statistics import mean
 
 from ..adapters import SourceError, Unconfigured
 from ..adapters.weather import WeatherAdapter
-from ..clock import Clock, iso, logging_day
+from ..clock import Clock, iso, logging_day, parse_iso
 from ..db import Database
-from ..schemas import Bar, Correlation, Health, HealthDay, ReadinessData
+from ..schemas import Bar, Correlation, Health, HealthCheck, HealthDay, ReadinessData
 from ..sleep.service import SleepService
 from .adapter import HealthAdapter
-from .hints import hints
+from .hints import hints, hm
 from .readiness import readiness
 
 log = logging.getLogger(__name__)
@@ -20,6 +20,14 @@ log = logging.getLogger(__name__)
 BACKFILL_MARKER = "health.backfill_done"
 BACKFILL_DAYS = 365
 SYNC_HOURS = (9, 21)
+#: What the watch is expected to report for a night, as stored and as named to the owner.
+CHECKED = (
+    ("sleep_minutes", "sleep duration"),
+    ("sleep_quality", "sleep quality"),
+    ("resting_hr", "resting HR"),
+    ("body_battery", "body battery"),
+    ("stress", "stress"),
+)
 
 
 class HealthService:
@@ -202,6 +210,41 @@ class HealthService:
             ),
         ]
 
+    def daily_check(self) -> HealthCheck:
+        """Did last night arrive? Read from what is stored; Garmin is not called."""
+        now = self.clock.now()
+        night = logging_day(now) - timedelta(days=1)
+        row = self.db.one("SELECT body FROM health_days WHERE day = ?", (night.isoformat(),))
+        body = json.loads(row["body"]) if row else {}
+        missing = [name for key, name in CHECKED if body.get(key) is None]
+
+        def found(state: str, statement: str, names: list[str] | None = None) -> HealthCheck:
+            return HealthCheck.model_validate(
+                {
+                    "state": state,
+                    "night": night.isoformat(),
+                    "missing": names or [],
+                    "statement": statement,
+                }
+            )
+
+        if self.adapter.mode == "unconfigured":
+            return found("unconfigured", "No watch is connected.")
+        if self.error:
+            return found("failed", "The last Garmin sync failed.")
+        if not missing:
+            return found("complete", f"Last night arrived: {hm(body['sleep_minutes'])} of sleep.")
+        if len(missing) < len(CHECKED):
+            return found(
+                "partial", f"Last night is incomplete. Not reported: {', '.join(missing)}.", missing
+            )
+        # The first sync that can carry a night is the one on the morning it ends.
+        due = datetime.combine(night + timedelta(days=1), time(SYNC_HOURS[0]), self.clock.tz)
+        last = self.db.get("health.last_sync")
+        if now < due or not last or parse_iso(last) < due:
+            return found("waiting", f"Waiting for the {SYNC_HOURS[0]}:00 AM sync.", missing)
+        return found("missing", "The sync ran and last night is not in it.", missing)
+
     def overview(self) -> Health:
         days = self.days(90)
         status = "ok"
@@ -218,4 +261,5 @@ class HealthService:
             hints=hints(days),
             correlations=self.correlations(days),
             last_sync=self.db.get("health.last_sync"),
+            check=self.daily_check(),
         )

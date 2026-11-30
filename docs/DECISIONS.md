@@ -226,3 +226,44 @@ one of them, take it off the list in `ci.yml`. Alternative: `paths` on the workf
 would skip every job.
 
 **Playwright stays at one worker,** because the tests share one seeded database.
+
+## Asking Sunny
+
+**Answers come from a listed set of documents only** (`assistant/docs.py`), found by word matching
+with no index. A passage must hold half of the question's words. Without one, no model is called and
+the answer says it is not covered. Alternative: let a model answer anything.
+
+**Core states what is connected, from the capability registry,** and puts that above any model text.
+The model gets the question, passages and states, no tools and no user data. Without Hermes, within
+budget limits or on failure, the passages are shown instead. It needs `chat`, is limited to 12 a
+minute per device and is closed to the kiosk.
+
+## Project Wizard
+
+**Three answers: name, area, goal.** The folder and files are shown before anything is written.
+Names are reduced to `a-z`, `0-9` and hyphens; an existing area keeps its spelling. An existing
+project folder is never touched. The root is never created in real use, and fixtures always use
+their own folder under the data directory. Text only; voice and chat entry are not built. It does
+not register the project with Hermes, whose API for that has not been checked.
+
+## Network map
+
+**Drawn from core's own settings and last checks; nothing is scanned.** Only host names and ports
+are shown, never the rest of an address. Whether a host is on the tailnet, the LAN or the internet
+is judged from its name or address without a lookup. It needs `read` and is closed to the kiosk.
+Alternative: read the Tailscale and TrueNAS APIs, which is the later "live systems awareness" item.
+
+## Speech
+
+**Speech services are separate local servers** with OpenAI-style endpoints, so core runs no audio
+pipeline of its own. The spec's supervised child process still applies when microphone capture is
+built. **Audio only goes to this machine, the LAN or the tailnet:** any other address leaves the
+service off. Proxies from the environment are ignored and redirects are not followed. Recordings
+are passed on and not kept. These are not language model calls, so they do not go through Hermes.
+The routes need `chat` and are closed to the kiosk.
+
+## Garmin daily check
+
+**Read from stored data, never a new Garmin call,** so it adds no sign-ins. It says whether last
+night arrived and what is missing. **It sends no notification:** the spec keeps health data inside
+the homelab, and ntfy.sh or Discord would carry it out.

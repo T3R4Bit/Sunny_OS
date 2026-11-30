@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../lib/core", () => ({ api: {}, store: {}, useApp: () => undefined }));
 vi.mock("../lib/router", () => ({ navigate: () => {} }));
 
-const { baseCommands, matches } = await import("./Palette");
+const { askCommand, baseCommands, matches } = await import("./Palette");
 
 describe("command palette", () => {
   it("reaches every page and gives each command its own id", () => {
@@ -13,6 +13,7 @@ describe("command palette", () => {
       "Dashboard",
       "Debrief",
       "Observer",
+      "Ask",
       "Alarms",
       "Projects",
       "Money",
@@ -24,6 +25,13 @@ describe("command palette", () => {
       expect(titles).toContain(page);
     }
     expect(new Set(commands.map((c) => c.id)).size).toBe(commands.length);
+  });
+
+  it("offers to ask only with the chat scope", () => {
+    expect(askCommand("is mail connected")).toMatchObject({
+      title: "Ask Sunny: is mail connected",
+      scope: "chat",
+    });
   });
 
   it("matches every word in any order", () => {

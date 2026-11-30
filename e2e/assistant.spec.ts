@@ -1,0 +1,66 @@
+/** Asking Sunny, the network map and the Project Wizard, on fixtures. */
+import { expect, open, test } from "./helpers";
+
+test("ask: says what is not connected and quotes the docs", async ({ page }) => {
+  await open(page, "/ask");
+  const box = page.getByRole("textbox", { name: "Question about Sunny OS" });
+  await box.fill("Do I have new email?");
+  await box.press("Enter");
+  await expect(page.getByText("Mail is not connected").first()).toBeVisible();
+  await expect(page.getByText("not built", { exact: true })).toBeVisible();
+  await box.fill("Who won the 1966 World Cup?");
+  await box.press("Enter");
+  await expect(page.getByText("Sunny OS's docs do not cover that").first()).toBeVisible();
+});
+
+test("ask: the command palette hands over a question", async ({ page }) => {
+  await open(page, "/");
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("combobox", { name: "Search pages and actions" });
+  await search.fill("how do alarms work while sleeping");
+  await page.getByRole("option", { name: /^Ask Sunny:/ }).click();
+  await expect(page).toHaveURL(/\/ask$/);
+  await expect(page.getByText("Fixture answer").first()).toBeVisible();
+  await expect(page.getByText("written by a model")).toBeVisible();
+  await page.screenshot({ path: "docs/screenshots/ask.png" });
+});
+
+test("network map: hosts and their services, from settings", async ({ page }) => {
+  await open(page, "/settings");
+  const nas = page.locator('[data-host="TrueNAS"]');
+  await expect(nas).toContainText("Hermes");
+  await expect(page.locator('[data-host="This machine"]')).toContainText("Vault");
+  await nas.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "docs/screenshots/network-map.png" });
+});
+
+test("network map: read again after an integration check", async ({ page }) => {
+  await open(page, "/settings");
+  await expect(page.locator('[data-host="TrueNAS"]')).toBeVisible();
+  const again = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/network");
+  await page.getByRole("button", { name: "Check now" }).click();
+  expect((await again).ok()).toBe(true);
+});
+
+test("project wizard: three questions make one folder", async ({ page }) => {
+  await open(page, "/projects?new");
+  const dialog = page.getByRole("dialog");
+  // A new name each run, so the suite can run again against the same data.
+  const name = `Greenhouse ${Date.now()}`;
+  for (const [question, answer, button] of [
+    ["What is the project called?", name, "Next"],
+    ["Which area does it belong in?", "homelab", "Next"],
+    ["What is it for?", "Log the greenhouse temperature.", "Preview"],
+  ] as const) {
+    // The area field offers existing areas, so it is not a plain text box.
+    await dialog.getByLabel(question).fill(answer);
+    await dialog.getByRole("button", { name: button }).click();
+  }
+  await expect(dialog.getByText("This folder will be made:")).toBeVisible();
+  await page.screenshot({ path: "docs/screenshots/project-wizard.png" });
+  await dialog.getByRole("button", { name: "Create folder" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Created homelab/greenhouse-");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/projects$/);
+});

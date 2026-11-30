@@ -259,6 +259,24 @@
         "title": "Answer",
         "type": "object"
       },
+      "AnswerSource": {
+        "properties": {
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "excerpt"
+        ],
+        "title": "AnswerSource",
+        "type": "object"
+      },
       "ApprovalDecision": {
         "properties": {
           "choice": {
@@ -349,6 +367,72 @@
           "pending"
         ],
         "title": "ApprovalsData",
+        "type": "object"
+      },
+      "AskAnswer": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "by": {
+            "enum": [
+              "model",
+              "docs"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/Connection"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "covered": {
+            "title": "Covered",
+            "type": "boolean"
+          },
+          "fixture": {
+            "default": false,
+            "title": "Fixture",
+            "type": "boolean"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "covered",
+          "by",
+          "answer"
+        ],
+        "title": "AskAnswer",
+        "type": "object"
+      },
+      "AskIn": {
+        "properties": {
+          "question": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskIn",
         "type": "object"
       },
       "Bar": {
@@ -934,6 +1018,54 @@
           "questions"
         ],
         "title": "CheckinData",
+        "type": "object"
+      },
+      "Connection": {
+        "description": "One thing a question named, as the capability registry has it.",
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "fixture": {
+            "default": false,
+            "title": "Fixture",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "settings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Settings",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "connected",
+              "failing",
+              "not_configured",
+              "unchecked",
+              "not_built"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state"
+        ],
+        "title": "Connection",
         "type": "object"
       },
       "Correction": {
@@ -1666,6 +1798,9 @@
       },
       "Health": {
         "properties": {
+          "check": {
+            "$ref": "#/components/schemas/HealthCheck"
+          },
           "correlations": {
             "items": {
               "$ref": "#/components/schemas/Correlation"
@@ -1735,9 +1870,49 @@
           "weights",
           "days",
           "hints",
-          "correlations"
+          "correlations",
+          "check"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "HealthCheck": {
+        "description": "Whether last night's watch data arrived. Statements are facts.",
+        "properties": {
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "night": {
+            "title": "Night",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "complete",
+              "partial",
+              "missing",
+              "waiting",
+              "failed",
+              "unconfigured"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "night",
+          "statement"
+        ],
+        "title": "HealthCheck",
         "type": "object"
       },
       "HealthDay": {
@@ -2247,6 +2422,123 @@
         "title": "MoneySnapshot",
         "type": "object"
       },
+      "NetworkHost": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "online": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Online"
+          },
+          "scope": {
+            "enum": [
+              "core",
+              "tailnet",
+              "lan",
+              "internet"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkService"
+            },
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "scope",
+          "services"
+        ],
+        "title": "NetworkHost",
+        "type": "object"
+      },
+      "NetworkMap": {
+        "properties": {
+          "hosts": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkHost"
+            },
+            "title": "Hosts",
+            "type": "array"
+          },
+          "unplaced": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unplaced",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hosts",
+          "unplaced"
+        ],
+        "title": "NetworkMap",
+        "type": "object"
+      },
+      "NetworkService": {
+        "properties": {
+          "fixture": {
+            "default": false,
+            "title": "Fixture",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "status": {
+            "enum": [
+              "not_configured",
+              "connected",
+              "failing",
+              "unchecked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "title": "NetworkService",
+        "type": "object"
+      },
       "NightRun": {
         "properties": {
           "detail": {
@@ -2668,6 +2960,24 @@
         "title": "Phrase",
         "type": "object"
       },
+      "PlannedFile": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "title": "PlannedFile",
+        "type": "object"
+      },
       "Point": {
         "properties": {
           "day": {
@@ -2759,6 +3069,35 @@
         "title": "ProjectActivity",
         "type": "object"
       },
+      "ProjectAnswers": {
+        "properties": {
+          "area": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Area",
+            "type": "string"
+          },
+          "goal": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Goal",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "area",
+          "goal"
+        ],
+        "title": "ProjectAnswers",
+        "type": "object"
+      },
       "ProjectDetail": {
         "properties": {
           "agents_md": {
@@ -2842,6 +3181,46 @@
           "groups"
         ],
         "title": "ProjectList",
+        "type": "object"
+      },
+      "ProjectPlan": {
+        "properties": {
+          "created": {
+            "default": false,
+            "title": "Created",
+            "type": "boolean"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "folder": {
+            "default": "",
+            "title": "Folder",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "ProjectPlan",
         "type": "object"
       },
       "ProjectSummary": {
@@ -3830,6 +4209,21 @@
         "title": "Snooze",
         "type": "object"
       },
+      "SpeakIn": {
+        "properties": {
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SpeakIn",
+        "type": "object"
+      },
       "Stats": {
         "properties": {
           "sections": {
@@ -4016,6 +4410,19 @@
           "name"
         ],
         "title": "ToolCall",
+        "type": "object"
+      },
+      "Transcript": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Transcript",
         "type": "object"
       },
       "TransitionRow": {
@@ -4340,6 +4747,68 @@
         "title": "WidgetState",
         "type": "object"
       },
+      "Wizard": {
+        "properties": {
+          "areas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "fixture": {
+            "default": false,
+            "title": "Fixture",
+            "type": "boolean"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/WizardQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "questions",
+          "areas"
+        ],
+        "title": "Wizard",
+        "type": "object"
+      },
+      "WizardQuestion": {
+        "properties": {
+          "id": {
+            "enum": [
+              "name",
+              "area",
+              "goal"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "WizardQuestion",
+        "type": "object"
+      },
       "Workspace": {
         "properties": {
           "name": {
@@ -4611,6 +5080,48 @@
         "summary": "Decide",
         "tags": [
           "workspace"
+        ]
+      }
+    },
+    "/api/ask": {
+      "post": {
+        "description": "May call a model through Hermes, so it needs the chat scope and is limited.",
+        "operationId": "ask_api_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "assistant"
         ]
       }
     },
@@ -5889,6 +6400,27 @@
         ]
       }
     },
+    "/api/network": {
+      "get": {
+        "operationId": "network_api_network_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkMap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Network",
+        "tags": [
+          "foundation"
+        ]
+      }
+    },
     "/api/night": {
       "get": {
         "operationId": "night_runs_api_night_get",
@@ -6880,6 +7412,76 @@
         ]
       }
     },
+    "/api/voice/speak": {
+      "post": {
+        "operationId": "speak_api_voice_speak_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/wav": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Speak",
+        "tags": [
+          "foundation"
+        ]
+      }
+    },
+    "/api/voice/transcribe": {
+      "post": {
+        "description": "The recording is passed on and not kept.",
+        "operationId": "transcribe_api_voice_transcribe_post",
+        "requestBody": {
+          "content": {
+            "audio/*": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Transcribe",
+        "tags": [
+          "foundation"
+        ]
+      }
+    },
     "/api/widgets": {
       "get": {
         "operationId": "widgets_api_widgets_get",
@@ -6902,6 +7504,110 @@
         "summary": "Widgets",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/wizard": {
+      "get": {
+        "operationId": "wizard_api_wizard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wizard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Wizard",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/wizard/create": {
+      "post": {
+        "operationId": "create_api_wizard_create_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectAnswers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/wizard/preview": {
+      "post": {
+        "description": "What would be made. Writes nothing.",
+        "operationId": "preview_api_wizard_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectAnswers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "assistant"
         ]
       }
     },

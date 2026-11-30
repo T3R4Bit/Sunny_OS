@@ -21,12 +21,14 @@ import { api, report, signedOut, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import Integrations from "./Integrations";
+import NetworkPanel from "./NetworkPanel";
 import Notifications from "./Notifications";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
 type StateName = Schemas["Correction"]["state"];
 
 export default function Settings() {
+  const [checks, setChecks] = useState(0);
   const admin = useScope("admin");
   const chat = useScope("chat");
   const info = useResource<SettingsInfo>(() => unwrap(api.GET("/api/settings")), "settings");
@@ -49,7 +51,8 @@ export default function Settings() {
         </Button>
       </header>
       <div className="columns">
-        <Integrations />
+        <Integrations onChecked={() => setChecks((n) => n + 1)} />
+        <NetworkPanel checks={checks} />
         <Notifications />
         <Panel title="This installation" className="span-all">
           {info.data ? (

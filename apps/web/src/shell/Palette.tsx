@@ -41,8 +41,10 @@ export function baseCommands(): Command[] {
     page("Dashboard", "/"),
     page("Debrief", "/debrief"),
     page("Observer", "/observer"),
+    page("Ask", "/ask", "chat"),
     page("Alarms", "/alarms"),
     page("Projects", "/projects"),
+    page("New project", "/projects?new", "chat"),
     page("Money", "/money", "finance:read"),
     page("Health", "/health"),
     page("Chats", "/chats"),
@@ -73,6 +75,20 @@ export function matches(title: string, query: string): boolean {
     .toLowerCase()
     .split(/\s+/)
     .every((word) => haystack.includes(word));
+}
+
+/** What Enter does when nothing else matches: put the words to Sunny. */
+export function askCommand(question: string): Command {
+  return {
+    id: "ask",
+    group: "Ask",
+    title: `Ask Sunny: ${question}`,
+    scope: "chat",
+    run: () => {
+      store.set({ question });
+      navigate("/ask");
+    },
+  };
 }
 
 export default function Palette({ onClose }: { onClose: () => void }) {
@@ -141,14 +157,16 @@ export default function Palette({ onClose }: { onClose: () => void }) {
     };
   }, []);
 
-  const results = useMemo(
-    () =>
-      [...baseCommands(), ...found]
-        .filter((c) => !c.scope || scopes?.includes(c.scope))
-        .filter((c) => matches(`${c.title} ${c.group}`, query.trim()))
-        .slice(0, 60),
-    [found, query, scopes],
-  );
+  const results = useMemo(() => {
+    const allowed = (c: Command) => !c.scope || scopes?.includes(c.scope);
+    const text = query.trim();
+    const hits = [...baseCommands(), ...found]
+      .filter(allowed)
+      .filter((c) => matches(`${c.title} ${c.group}`, text))
+      .slice(0, 60);
+    if (hits.length || !text) return hits;
+    return [askCommand(text.slice(0, 500))].filter(allowed);
+  }, [found, query, scopes]);
   const index = Math.min(active, Math.max(0, results.length - 1));
   const run = (command: Command | undefined) => {
     if (!command) return;

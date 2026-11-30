@@ -1,0 +1,175 @@
+"""Which machines core talks to, worked out from its own settings. Nothing is scanned.
+
+Only a host name and port leave this module. The rest of an address (a user, a path, a query, a
+topic or a webhook) can hold a secret and is dropped.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+from collections.abc import Callable
+from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+from .config import Settings
+from .schemas import Capability, NetworkHost, NetworkMap, NetworkScope, NetworkService
+
+TAILNET = (
+    ipaddress.ip_network("100.64.0.0/10"),
+    ipaddress.ip_network("fd7a:115c:a1e0::/48"),
+)
+#: Names that mean the machine core runs on (a container counts its Docker host as that).
+SAME_MACHINE = ("localhost", "host.docker.internal")
+LAN_ENDINGS = (".local", ".lan", ".home.arpa", ".internal")
+#: Kept in folders on core's own machine.
+FOLDERS = ("vault", "projects", "money")
+SCOPES: tuple[NetworkScope, ...] = ("core", "tailnet", "lan", "internet")
+
+
+@dataclass(frozen=True)
+class Endpoint:
+    service: str
+    url: str
+    #: The owner's name for the machine, where a setting gives one.
+    label: str = ""
+
+
+def host_scope(host: str) -> NetworkScope:
+    """Judged from the name or address alone; no lookup is made."""
+    name = host.lower().rstrip(".")
+    try:
+        ip = ipaddress.ip_address(name)
+    except ValueError:
+        if name in SAME_MACHINE or name.endswith(".localhost"):
+            return "core"
+        if name.endswith(".ts.net"):
+            return "tailnet"
+        # An all-number name is an address in an old spelling, not a machine on this network.
+        if name.endswith(LAN_ENDINGS) or ("." not in name and not _numeric(name)):
+            return "lan"
+        return "internet"
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    if ip.is_loopback or ip.is_unspecified:
+        return "core"
+    if any(ip.version == net.version and ip in net for net in TAILNET):
+        return "tailnet"
+    return "lan" if ip.is_private else "internet"
+
+
+def _numeric(name: str) -> bool:
+    return name.isdigit() or name.startswith("0x")
+
+
+def address(url: str) -> tuple[str, int | None] | None:
+    try:
+        parts = urlsplit(url.strip())
+        if parts.scheme not in ("http", "https", "webcal") or not parts.hostname:
+            return None
+        return parts.hostname, parts.port
+    except ValueError:
+        return None
+
+
+def endpoints_for(settings: Settings) -> list[Endpoint]:
+    """Every address core is set up to call. Fixtures describe a made-up homelab."""
+    if settings.fixtures:
+        nas = "http://nas.example.ts.net"
+        return [
+            Endpoint("hermes", f"{nas}:9119"),
+            Endpoint("warren", f"{nas}:8800"),
+            Endpoint("metrics", f"{nas}:9100", "TrueNAS"),
+            Endpoint("metrics", "http://m700.example.ts.net:9100", "M-700"),
+            Endpoint("metrics", "http://llm.example.ts.net:9100", "LLM server"),
+            Endpoint("calendar", "https://calendar.example.com"),
+            Endpoint("weather", "https://api.openweathermap.org"),
+            Endpoint("garmin", "https://connect.garmin.com"),
+            Endpoint("ntfy", "https://ntfy.sh"),
+            Endpoint("discord", "https://discord.com"),
+            Endpoint("homeassistant", "http://homeassistant.example.ts.net:8123"),
+            Endpoint("stt", f"{nas}:8000"),
+            Endpoint("tts", f"{nas}:8880"),
+        ]
+    s = settings
+    found = [
+        Endpoint("hermes", s.hermes_url),
+        Endpoint("warren", s.warren_url),
+        Endpoint("ntfy", s.ntfy_url),
+        Endpoint("homeassistant", s.homeassistant_url),
+        Endpoint("discord", s.discord_webhook.get_secret_value()),
+        *(Endpoint("calendar", url) for url in s.calendar_urls),
+        Endpoint("stt", s.stt_url),
+        Endpoint("tts", s.tts_url),
+    ]
+    for key, url in s.metric_endpoints.items():
+        found.append(Endpoint("metrics", url, key.split("/")[0]))
+    if s.openweather_key.get_secret_value() and s.lat and s.lon:
+        found.append(Endpoint("weather", "https://api.openweathermap.org"))
+    if s.garmin_email and s.garmin_password.get_secret_value():
+        found.append(Endpoint("garmin", "https://connect.garmin.com"))
+    return [e for e in found if e.url]
+
+
+def build(
+    endpoints: list[Endpoint],
+    capabilities: list[Capability],
+    online: dict[str, bool],
+    scrub: Callable[[str], str],
+) -> NetworkMap:
+    """``online`` is the latest word on each machine that reports metrics, by its label."""
+    known = {c.id: c for c in capabilities}
+    hosts: dict[str, NetworkHost] = {
+        "": NetworkHost(name="This machine", address="", scope="core", services=[])
+    }
+    placed: set[str] = set()
+
+    def add(key: str, service: str, port: int | None) -> None:
+        capability = known.get(service)
+        if not capability or capability.status == "not_configured":
+            return
+        placed.add(service)
+        host = hosts[key]
+        if any(s.id == service and s.port == port for s in host.services):
+            return
+        status = capability.status
+        # The metrics check covers every machine at once; each machine has its own answer.
+        if service == "metrics" and host.online is not None:
+            status = "connected" if host.online else "failing"
+        host.services.append(
+            NetworkService(
+                id=service,
+                name=capability.name,
+                status=status,
+                port=port,
+                fixture=capability.fixture,
+            )
+        )
+
+    # Labelled machines first, so they keep the owner's name for them.
+    for endpoint in sorted(endpoints, key=lambda e: not e.label):
+        found = address(endpoint.url)
+        if not found:
+            continue
+        name, port = found
+        scope = host_scope(name)
+        key = "" if scope == "core" else name.lower()
+        if key not in hosts:
+            is_address = name.replace(".", "").isdigit() or ":" in name
+            short = name if is_address or scope == "internet" else name.split(".")[0]
+            hosts[key] = NetworkHost(
+                name=scrub(endpoint.label or short), address=scrub(name), scope=scope, services=[]
+            )
+        if endpoint.label in online:
+            hosts[key].online = online[endpoint.label]
+        add(key, endpoint.service, port)
+    for service in FOLDERS:
+        add("", service, None)
+
+    ordered = sorted(
+        (h for key, h in hosts.items() if h.services or not key),
+        key=lambda h: (SCOPES.index(h.scope), h.name.lower()),
+    )
+    return NetworkMap(
+        hosts=ordered,
+        unplaced=[c.name for c in capabilities if c.id not in placed],
+    )

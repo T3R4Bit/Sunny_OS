@@ -397,6 +397,26 @@ a {
   margin-bottom: var(--space-1);
 }
 
+/* ── network map ────────────────────────────────────────────────────────── */
+
+.netmap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.netmap > section {
+  min-width: 0;
+}
+
+.net-host {
+  padding: var(--space-3);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+
 /* ── alarms ─────────────────────────────────────────────────────────────── */
 
 .alarms {

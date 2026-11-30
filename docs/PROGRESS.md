@@ -58,6 +58,25 @@ a scanner holding deleted files would explain it, but that is not proven. Until 
 `e2e/budgets.spec.ts`, `e2e/flows.spec.ts` and `e2e/pages.spec.ts` (in `-g` groups) separately,
 each under a timeout. Leftover `playwright_chromiumdev_profile-*` folders in `%TEMP%` can be deleted.
 
+## Assistant, foundation and Garmin check (2026-11-29, fixtures only)
+
+| Piece | Status |
+| --- | --- |
+| Ask page: honest fallback grounded in the docs | Done |
+| Project Wizard | Done, text only |
+| Network map | Done |
+| Local speech to text and text to speech | Adapters and routes done. No real server tried |
+| Garmin daily check | Done. No real Garmin data |
+| Mail | Designed only ([mail-design.md](mail-design.md)) |
+
+| Check | Result |
+| --- | --- |
+| Lint, typecheck, web build, `pnpm budgets` (91.8 KB) | Pass |
+| Python tests | 366 pass |
+| TypeScript tests | 31 pass |
+| Playwright, installed Chrome | `assistant` 4 and `flows` 16 pass after merging `main`; `pages` 19 and `budgets` 5 passed before it, and the 3 pages that changed passed again after it |
+| Rust, Docker, desktop, `pnpm audit` | Not run |
+
 ## Budgets
 
 | Budget | Target | Measured | How |
@@ -93,4 +112,4 @@ because its runners render in software. Cold start is not checked in CI.
 - Nothing produces IDEAS cards outside fixtures (see BLOCKERS).
 - Project commit counts include only commits made in agent sessions core observed.
 - Night spend is estimated, because `llm.oneshot` reports no usage.
-- No voice, light mode or mobile packaging (out of scope). Plugin sandboxing is not started.
+- No microphone capture, light mode or mobile packaging. Plugin sandboxing is not started.
