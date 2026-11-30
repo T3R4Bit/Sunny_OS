@@ -249,6 +249,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{chat_id}/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Chat Model */
+        put: operations["chat_model_api_chats__chat_id__model_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats/{chat_id}/move": {
         parameters: {
             query?: never;
@@ -543,6 +560,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hermes/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notes Status */
+        get: operations["notes_status_api_hermes_notes_get"];
+        put?: never;
+        /** Copy Notes */
+        post: operations["copy_notes_api_hermes_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/layout": {
         parameters: {
             query?: never;
@@ -554,6 +589,40 @@ export interface paths {
         get: operations["get_layout_api_layout_get"];
         /** Put Layout */
         put: operations["put_layout_api_layout_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models */
+        get: operations["models_api_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Default Model */
+        put: operations["default_model_api_models_default_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1134,6 +1203,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Task */
+        post: operations["add_task_api_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Task */
+        put: operations["edit_task_api_tasks__task_id__put"];
+        post?: never;
+        /** Delete Task */
+        delete: operations["delete_task_api_tasks__task_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tasks/{task_id}/toggle": {
         parameters: {
             query?: never;
@@ -1695,6 +1799,11 @@ export interface components {
             live_id?: string | null;
             /** Messages */
             messages: components["schemas"]["ChatMessage"][];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
             parent?: components["schemas"]["ChatLink"] | null;
             /**
              * Running
@@ -2039,6 +2148,7 @@ export interface components {
             hints: string[];
             /** Last Sync */
             last_sync?: string | null;
+            migraine: components["schemas"]["MigraineTrend"];
             /**
              * Status
              * @enum {string}
@@ -2197,6 +2307,93 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * MigraineSpan
+         * @description A run of days. ``answered`` is how many of them have a check-in answer.
+         */
+        MigraineSpan: {
+            /** Answered */
+            answered: number;
+            /** Migraines */
+            migraines: number;
+            /** Start */
+            start: string;
+        };
+        /** MigraineTrend */
+        MigraineTrend: {
+            last_30: components["schemas"]["MigraineSpan"];
+            previous_30: components["schemas"]["MigraineSpan"];
+            /** Weeks */
+            weeks: components["schemas"]["MigraineSpan"][];
+        };
+        /** ModelChoice */
+        ModelChoice: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** Model */
+            model: string;
+            /**
+             * Profile
+             * @default default
+             */
+            profile: string;
+            /** Provider */
+            provider: string;
+        };
+        /** ModelOptions */
+        ModelOptions: {
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Profiles */
+            profiles?: string[];
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+            /** Providers */
+            providers: components["schemas"]["ModelProvider"][];
+        };
+        /** ModelProvider */
+        ModelProvider: {
+            /**
+             * Current
+             * @default false
+             */
+            current: boolean;
+            /** Models */
+            models: string[];
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** ModelResult */
+        ModelResult: {
+            /** Applied */
+            applied: boolean;
+            /**
+             * Confirm Message
+             * @default
+             */
+            confirm_message: string;
+            /**
+             * Deferred
+             * @default false
+             */
+            deferred: boolean;
+            /**
+             * Warning
+             * @default
+             */
+            warning: string;
+        };
         /** Money */
         Money: {
             /** Accounts */
@@ -2220,7 +2417,6 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unconfigured" | "error";
-            warren?: components["schemas"]["WarrenData"] | null;
         };
         /** MoneySnapshot */
         MoneySnapshot: {
@@ -2307,13 +2503,29 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["NightRun"][];
         };
+        /**
+         * NotesStatus
+         * @description The copy of Hermes's notes kept in the vault.
+         */
+        NotesStatus: {
+            /** Error */
+            error?: string | null;
+            /** Failed */
+            failed: string[];
+            /** Files */
+            files: number;
+            /** Folder */
+            folder: string;
+            /** Last Copied */
+            last_copied?: string | null;
+        };
         /** NotifyChannel */
         NotifyChannel: {
             /**
              * Id
-             * @enum {string}
+             * @constant
              */
-            id: "discord" | "ntfy" | "homeassistant";
+            id: "homeassistant";
             /** Limit */
             limit?: number | null;
             /**
@@ -2337,11 +2549,11 @@ export interface components {
         /** NotifyRoutes */
         NotifyRoutes: {
             /** Important */
-            important: ("discord" | "ntfy" | "homeassistant")[];
+            important: "homeassistant"[];
             /** Info */
-            info: ("discord" | "ntfy" | "homeassistant")[];
+            info: "homeassistant"[];
             /** Wake */
-            wake: ("discord" | "ntfy" | "homeassistant")[];
+            wake: "homeassistant"[];
         };
         /** NotifyTest */
         NotifyTest: {
@@ -3009,6 +3221,13 @@ export interface components {
             /** Hosts */
             hosts: components["schemas"]["HostStat"][];
         };
+        /** TaskInput */
+        TaskInput: {
+            /** Due */
+            due?: string | null;
+            /** Title */
+            title: string;
+        };
         /** TaskItem */
         TaskItem: {
             /**
@@ -3105,32 +3324,6 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
-        };
-        /** WarrenData */
-        WarrenData: {
-            /** As Of */
-            as_of: string;
-            /** Curve */
-            curve: number[];
-            /** Day Pnl */
-            day_pnl: number;
-            /** Equity */
-            equity: number;
-            /** Positions */
-            positions: components["schemas"]["WarrenPosition"][];
-            /** Total Pnl */
-            total_pnl: number;
-        };
-        /** WarrenPosition */
-        WarrenPosition: {
-            /** Market Value */
-            market_value: number;
-            /** Quantity */
-            quantity: number;
-            /** Symbol */
-            symbol: string;
-            /** Unrealized Pnl */
-            unrealized_pnl: number;
         };
         /** WeatherData */
         WeatherData: {
@@ -3713,6 +3906,41 @@ export interface operations {
             };
         };
     };
+    chat_model_api_chats__chat_id__model_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     move_chat_api_chats__chat_id__move_post: {
         parameters: {
             query?: never;
@@ -4279,6 +4507,46 @@ export interface operations {
             };
         };
     };
+    notes_status_api_hermes_notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotesStatus"];
+                };
+            };
+        };
+    };
+    copy_notes_api_hermes_notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotesStatus"];
+                };
+            };
+        };
+    };
     get_layout_api_layout_get: {
         parameters: {
             query?: never;
@@ -4319,6 +4587,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Layout"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    models_api_models_get: {
+        parameters: {
+            query?: {
+                profile?: string;
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOptions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    default_model_api_models_default_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelResult"];
                 };
             };
             /** @description Validation Error */
@@ -5286,6 +5619,105 @@ export interface operations {
             header?: never;
             path: {
                 subagent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_task_api_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_task_api_tasks__task_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_task_api_tasks__task_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
             };
             cookie?: never;
         };

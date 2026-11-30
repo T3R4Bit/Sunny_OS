@@ -14,6 +14,9 @@ from ..schemas import (
     ChatThread,
     FileList,
     LiveSession,
+    ModelChoice,
+    ModelOptions,
+    ModelResult,
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
@@ -67,6 +70,22 @@ class Status:
 
 
 Listener = Callable[[str, object], None]
+
+
+@dataclass
+class Note:
+    """A Markdown file Hermes runs on. ``path`` is its place inside the profile."""
+
+    profile: str
+    path: tuple[str, ...]
+    text: str
+
+
+@dataclass
+class NotesRead:
+    notes: list[Note] = field(default_factory=list)
+    #: What could not be read, named for the owner.
+    failed: list[str] = field(default_factory=list)
 
 
 class HermesAdapter(abc.ABC):
@@ -173,6 +192,25 @@ class HermesAdapter(abc.ABC):
 
     @abc.abstractmethod
     async def files(self, path: str) -> FileList: ...
+
+    @abc.abstractmethod
+    async def model_options(self, profile: str, refresh: bool = False) -> ModelOptions: ...
+
+    @abc.abstractmethod
+    async def set_default_model(self, choice: ModelChoice) -> ModelResult:
+        """Saved in Hermes's own configuration: what new chats start with."""
+
+    @abc.abstractmethod
+    async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
+        """For this chat only."""
+
+    async def system_stats(self) -> dict:
+        """CPU, memory and disk of the machine Hermes runs on."""
+        raise HermesUnavailable("no machine figures")
+
+    @abc.abstractmethod
+    async def notes(self) -> NotesRead:
+        """Each profile's SOUL, memory files and skills. Read only."""
 
     @abc.abstractmethod
     async def usage(self, days: int) -> Usage: ...

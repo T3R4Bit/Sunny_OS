@@ -1,16 +1,26 @@
-"""Host metrics from Prometheus exporters (node_exporter, nvidia_gpu_exporter)."""
+"""Host metrics.
+
+A target is the address of a Prometheus exporter (node_exporter, nvidia_gpu_exporter), or one of
+two words that need nothing installed: ``local`` for this computer and ``hermes`` for the machine
+Hermes says it runs on.
+"""
 
 from __future__ import annotations
 
 import abc
 import math
 import re
+from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 import httpx
+import psutil
 
 from ..clock import Clock
 from ..schemas import HostStat
 from . import Unconfigured
+
+HermesStats = Callable[[], Awaitable[dict]]
 
 _LINE = re.compile(r"^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(.*)\})?\s+([-+0-9.eE]+|NaN)", re.M)
 _LABEL = re.compile(r'(\w+)="((?:[^"\\]|\\.)*)"')
@@ -21,6 +31,12 @@ def parse_metrics(text: str) -> dict[str, list[tuple[dict[str, str], float]]]:
     for name, labels, value in _LINE.findall(text):
         out.setdefault(name, []).append((dict(_LABEL.findall(labels)), float(value)))
     return out
+
+
+def _percent(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return round(max(0.0, min(100.0, float(value))), 1)
 
 
 class SystemAdapter(abc.ABC):
@@ -38,8 +54,11 @@ class UnconfiguredSystem(SystemAdapter):
 
 
 class PrometheusSystem(SystemAdapter):
-    def __init__(self, targets: dict[str, str]) -> None:
+    def __init__(self, targets: dict[str, str], hermes: HermesStats | None = None) -> None:
         self.targets = targets
+        self.hermes = hermes
+        if "local" in targets.values():
+            psutil.cpu_percent()  # the first reading only starts the measurement
         self._cpu: dict[str, tuple[float, float]] = {}
 
     def read(self, name: str, text: str) -> HostStat:
@@ -82,18 +101,49 @@ class PrometheusSystem(SystemAdapter):
             stat.gpu_temp = max(heat)
         return stat
 
+    @staticmethod
+    def this_computer(name: str) -> HostStat:
+        return HostStat(
+            name=name,
+            online=True,
+            cpu=round(psutil.cpu_percent(), 1),
+            ram=round(psutil.virtual_memory().percent, 1),
+            disk=round(psutil.disk_usage(Path.cwd().anchor).percent, 1),
+        )
+
+    async def from_hermes(self, name: str) -> HostStat:
+        try:
+            if self.hermes is None:
+                raise ValueError("no Hermes")
+            body = await self.hermes()
+            return HostStat(
+                name=name,
+                online=True,
+                cpu=_percent(body.get("cpu_percent")),
+                ram=_percent((body.get("memory") or {}).get("percent")),
+                disk=_percent((body.get("disk") or {}).get("percent")),
+            )
+        # Whatever goes wrong with one machine, the others are still reported.
+        except Exception:
+            return HostStat(name=name, online=False)
+
     async def hosts(self) -> list[HostStat]:
         stats: dict[str, HostStat] = {}
         async with httpx.AsyncClient(timeout=5) as client:
             # Several targets may share a name (node and GPU exporters on one host).
             for key, url in self.targets.items():
                 name = key.split("/")[0]
-                try:
-                    response = await client.get(url)
-                    response.raise_for_status()
-                    found = self.read(name, response.text)
-                except httpx.HTTPError:
-                    found = HostStat(name=name, online=False)
+                if url == "local":
+                    found = self.this_computer(name)
+                elif url == "hermes":
+                    found = await self.from_hermes(name)
+                else:
+                    try:
+                        response = await client.get(url)
+                        response.raise_for_status()
+                        found = self.read(name, response.text)
+                    except httpx.HTTPError:
+                        found = HostStat(name=name, online=False)
                 current = stats.get(name)
                 if current is None:
                     stats[name] = found

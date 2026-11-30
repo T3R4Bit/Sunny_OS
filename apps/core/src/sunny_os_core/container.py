@@ -36,11 +36,11 @@ from .money.adapter import MoneyAdapter, UnconfiguredMoney
 from .money.csv_import import CsvMoney
 from .money.fixture import FixtureMoney
 from .money.service import MoneyService
-from .money.warren import FixtureWarren, HttpWarren, UnconfiguredWarren, WarrenAdapter
 from .network import build as build_network
 from .network import endpoints_for
 from .night.jobs import NightRunner
 from .night.research import Fetcher
+from .notes import HermesNotes
 from .notify.channels import build_channels
 from .notify.service import Notifier
 from .reminders.service import ReminderService
@@ -105,14 +105,12 @@ class Core:
         self.system: system.SystemAdapter
         health: health_adapter.HealthAdapter
         money: MoneyAdapter
-        warren: WarrenAdapter
         if fixtures:
             self.calendar = calendar.FixtureCalendar(self.clock)
             self.weather = weather.FixtureWeather(self.clock)
             self.system = system.FixtureSystem(self.clock)
             health = health_adapter.FixtureHealth(self.clock)
             money = FixtureMoney(self.clock)
-            warren = FixtureWarren(self.clock)
         else:
             s = settings
             self.calendar = (
@@ -127,7 +125,7 @@ class Core:
                 else weather.UnconfiguredWeather()
             )
             self.system = (
-                system.PrometheusSystem(s.metric_endpoints)
+                system.PrometheusSystem(s.metric_endpoints, self.hermes.system_stats)
                 if s.metric_endpoints
                 else system.UnconfiguredSystem()
             )
@@ -138,11 +136,6 @@ class Core:
                 else health_adapter.UnconfiguredHealth()
             )
             money = CsvMoney(s.money_csv_dir) if s.money_csv_dir else UnconfiguredMoney()
-            warren = (
-                HttpWarren(s.warren_url, s.warren_token.get_secret_value())
-                if s.warren_url
-                else UnconfiguredWarren()
-            )
 
         self.stt: voice.SpeechToText = (
             voice.FixtureStt()
@@ -177,7 +170,7 @@ class Core:
         )
         self.reminders = ReminderService(self.db, self.clock, self.bus, self.sleep, self.notifier)
         self.tasks = TaskStore(self.db, self.clock)
-        self.money = MoneyService(money, warren, self.clock)
+        self.money = MoneyService(money, self.clock)
         self.health = HealthService(
             self.db, self.clock, health, self.weather, self.sleep, settings.weights
         )
@@ -201,6 +194,9 @@ class Core:
             self.health,
             settings.vault_dir,
             self._fetcher,
+        )
+        self.notes = HermesNotes(
+            self.db, self.clock, self.hermes, settings.vault_dir, settings.secret_values
         )
         self.debriefs = DebriefService(
             self.db,
@@ -331,7 +327,6 @@ class Core:
             Source("readiness", 600, readiness),
             Source("weather", 900, weather_now),
             Source("money", 900, self.money.snapshot, "finance:read"),
-            Source("warren", 120, self.money.warren.snapshot, "finance:read"),
             Source("system", 15, system_hosts),
             Source("activity", 120, self.activity.summary),
         ]
@@ -378,9 +373,6 @@ class Core:
 
         async def accounts() -> None:
             await self.money.adapter.accounts()
-
-        async def warren() -> None:
-            await self.money.warren.snapshot()
 
         async def hosts() -> None:
             offline = [h.name for h in await self.system.hosts() if not h.online]
@@ -454,14 +446,6 @@ class Core:
                 "Set SUNNY_OS_MONEY_CSV_DIR",
             ),
             Integration(
-                "warren",
-                "Warren",
-                lambda: self.money.warren.mode,
-                ("SUNNY_OS_WARREN_URL", "SUNNY_OS_WARREN_TOKEN"),
-                warren,
-                "Set SUNNY_OS_WARREN_URL",
-            ),
-            Integration(
                 "metrics",
                 "System metrics",
                 lambda: self.system.mode,
@@ -494,8 +478,6 @@ class Core:
                 lambda: self.tts.check(),
                 self.tts.missing,
             ),
-            channel("ntfy", "SUNNY_OS_NTFY_URL", "SUNNY_OS_NTFY_TOPIC", "SUNNY_OS_NTFY_TOKEN"),
-            channel("discord", "SUNNY_OS_DISCORD_WEBHOOK_URL"),
             channel(
                 "homeassistant",
                 "SUNNY_OS_HOMEASSISTANT_URL",
@@ -645,8 +627,10 @@ class Core:
         self._slow_running = True
         try:
             await self.health.capture_pressure()
+            await self.health.backfill_pressure()
             await self.health.scheduled_sync()
             await self.debriefs.prewarm()
+            await self.notes.sync_if_due()
         finally:
             self._slow_running = False
 

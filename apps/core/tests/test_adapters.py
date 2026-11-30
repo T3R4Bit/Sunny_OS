@@ -10,7 +10,6 @@ from sunny_os_core.adapters.system import PrometheusSystem
 from sunny_os_core.adapters.weather import OpenWeather
 from sunny_os_core.health.adapter import parse_garmin
 from sunny_os_core.money.csv_import import CsvMoney
-from sunny_os_core.money.warren import HttpWarren
 
 from .conftest import at
 
@@ -108,19 +107,6 @@ async def test_csv_import_dedupes_overlapping_exports(tmp_path):
         await money.transactions(date(2026, 1, 1))
 
 
-async def test_warren_sends_one_get_and_validates():
-    seen = []
-
-    def handler(request):
-        seen.append(request.method)
-        return httpx.Response(200, json={"as_of": "x"})
-
-    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    with pytest.raises(SourceError):
-        await HttpWarren("https://warren.test/pnl", "", http).snapshot()
-    assert seen == ["GET"]
-
-
 def _calendar(clock, urls):
     def answer(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/good.ics":
@@ -154,3 +140,28 @@ async def test_calendar_raises_when_every_link_fails(clock):
         await calendar.events(at("2026-11-16 00:00"), at("2026-11-16 23:59"))
     assert "2 of 2" in str(failure.value)
     assert "secret-token" not in str(failure.value)
+
+
+async def test_pressure_history_sends_a_coarse_location_and_keeps_midday(clock):
+    seen = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        hourly = {
+            "time": [
+                "2026-11-08T11:00",
+                "2026-11-08T12:00",
+                "2026-11-09T12:00",
+                "2026-11-10T12:00",
+            ],
+            "pressure_msl": [1000.0, 1012.4, None, 1020.0],
+        }
+        return httpx.Response(200, json={"hourly": hourly})
+
+    weather = OpenWeather(
+        "key-value", "34.123456", "-84.287654", clock, httpx.MockTransport(answer)
+    )
+    assert await weather.pressure_history() == {"2026-11-08": 1012.0}
+    sent = dict(seen[0].url.params)
+    assert (sent["latitude"], sent["longitude"]) == ("34.1", "-84.3")
+    assert "key-value" not in str(seen[0].url)

@@ -106,8 +106,8 @@ def test_the_test_button_sends_on_fixtures_even_while_sleeping(client, tokens, c
     [row] = client.post("/api/notify/test", json={"tier": "important"}, headers=web).json()[
         "deliveries"
     ]
-    assert (row["status"], row["channel"]) == ("sent", "ntfy")
-    assert core.notifier.channels["ntfy"].sent[-1].title == "Sunny OS test"
+    assert (row["status"], row["channel"]) == ("sent", "homeassistant")
+    assert core.notifier.channels["homeassistant"].sent[-1].title == "Sunny OS test"
     codes = [
         client.post("/api/notify/test", json={"tier": "info"}, headers=web).status_code
         for _ in range(12)
@@ -117,11 +117,11 @@ def test_the_test_button_sends_on_fixtures_even_while_sleeping(client, tokens, c
 
 def test_routes_are_saved_and_wake_is_reserved(client, tokens):
     web = tokens("web")
-    body = {"info": ["ntfy"], "important": ["ntfy", "discord"], "wake": ["homeassistant"]}
+    body = {"info": ["homeassistant"], "important": [], "wake": ["homeassistant"]}
     saved = client.put("/api/notify/routes", json=body, headers=web)
     assert saved.json()["routes"] == body
     assert client.get("/api/notify", headers=web).json()["routes"] == body
-    refused = client.put("/api/notify/routes", json={**body, "wake": ["ntfy"]}, headers=web)
+    refused = client.put("/api/notify/routes", json={**body, "wake": ["pager"]}, headers=web)
     assert refused.status_code == 422
 
 

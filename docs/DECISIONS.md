@@ -25,6 +25,29 @@ zustand, react-grid-layout, a chart library.
 
 ## Core
 
+**Two metrics targets need nothing installed** (2026-11-30). `local` reads the computer core runs on
+(with `psutil`), and `hermes` asks Hermes for the machine it runs on. Other machines still need an
+exporter. The network map has its own page, with a drawing, and left Settings.
+
+**Models are picked the way Hermes picks them** (2026-11-30). The list is Hermes's own. A pick in a
+chat uses `config.set` with `--session`; the default for new chats uses `/api/model/set`, which
+writes Hermes's configuration and so needs the `admin` scope. Provider keys are not handled here:
+they are set up in Hermes.
+
+**Hermes's notes are copied into the vault** (2026-11-30). Each profile's SOUL, MEMORY, USER and
+skills are written to `Hermes/` inside the vault about once an hour, using read-only requests, so
+they can be read in Obsidian. The copy is one way. Configured secret values are removed from the
+text.
+
+**Past air pressure comes from Open-Meteo** (2026-11-30). OpenWeatherMap sells history, so days
+with no reading are filled once a day from Open-Meteo, which needs no key. It is sent the location
+rounded to one decimal place and nothing else. The midday value is stored; today's reading still
+comes from OpenWeatherMap.
+
+**Warren, ntfy and Discord are removed** (2026-11-30), at the owner's request. Home Assistant is the
+one notification channel. Saved routes that name a removed channel ignore it, and old settings in
+`.env` are ignored. The spec still describes them.
+
 **An `admin` scope.** The spec lists five data scopes plus `kiosk`. Device management and settings
 need a gate of their own, otherwise any leaked `chat` token could mint tokens. Alternative: reuse
 `approve`.

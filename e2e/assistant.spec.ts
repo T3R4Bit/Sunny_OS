@@ -26,7 +26,8 @@ test("ask: the command palette hands over a question", async ({ page }) => {
 });
 
 test("network map: hosts and their services, from settings", async ({ page }) => {
-  await open(page, "/settings");
+  await open(page, "/network");
+  await expect(page.getByRole("img", { name: /Core connected to/ })).toBeVisible();
   const nas = page.locator('[data-host="TrueNAS"]');
   await expect(nas).toContainText("Hermes");
   await expect(page.locator('[data-host="This machine"]')).toContainText("Vault");
@@ -45,7 +46,7 @@ test("compute queue: each server's lane, idle between calls", async ({ page }) =
 });
 
 test("network map: read again after an integration check", async ({ page }) => {
-  await open(page, "/settings");
+  await open(page, "/network");
   await expect(page.locator('[data-host="TrueNAS"]')).toBeVisible();
   const again = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/network");
   await page.getByRole("button", { name: "Check now" }).click();

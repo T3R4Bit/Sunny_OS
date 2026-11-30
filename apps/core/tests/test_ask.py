@@ -21,8 +21,8 @@ An alarm goes out when due.
 
 | What | Provide |
 | --- | --- |
-| ntfy | SUNNY_OS_NTFY_URL |
-| Discord | SUNNY_OS_DISCORD_WEBHOOK_URL |
+| Home Assistant | SUNNY_OS_HOMEASSISTANT_URL |
+| Weather | OPENWEATHER_API_KEY |
 
 ## Money
 
@@ -34,7 +34,7 @@ An alarm goes out when due.
 def test_split_by_paragraph_row_and_item():
     found = split(DOC, "Guide")
     assert [p.title for p in found] == ["Guide / Alarms"] * 3 + ["Guide / Money"] * 2
-    assert "SUNNY_OS_NTFY_URL" in found[1].text and "DISCORD" not in found[1].text
+    assert "SUNNY_OS_HOMEASSISTANT_URL" in found[1].text and "OPENWEATHER" not in found[1].text
 
 
 def test_word_endings_match():
@@ -45,7 +45,7 @@ def test_search_needs_most_of_the_question(tmp_path):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "GUIDE.md").write_text(DOC, encoding="utf-8")
     search = DocSearch(tmp_path)
-    assert search.search("how do I set up ntfy?")[0].title == "Guide / Alarms"
+    assert search.search("how do I set up home assistant?")[0].title == "Guide / Alarms"
     assert search.search("what is the capital of France") == []
     assert search.search("how is it?") == []
 
@@ -136,8 +136,8 @@ async def test_the_model_sees_states_from_core(core, monkeypatch):
     assert isinstance(core.hermes, FixtureHermes)
     monkeypatch.setattr(core.hermes, "oneshot", record)
     await core.capabilities.check()
-    await core.asker.ask("How do I set up ntfy?")
-    assert "ntfy is connected with sample data." in seen[0]
+    await core.asker.ask("How do I set up Home Assistant?")
+    assert "Home Assistant is connected with sample data." in seen[0]
 
 
 def test_route_scopes_and_limit(client, tokens, core):

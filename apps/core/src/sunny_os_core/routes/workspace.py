@@ -17,6 +17,9 @@ from ..schemas import (
     ChatSplitResult,
     ChatThread,
     FileList,
+    ModelChoice,
+    ModelOptions,
+    ModelResult,
     Ok,
     ProfileGroup,
     ProjectDetail,
@@ -129,6 +132,26 @@ async def split(chat_id: str, body: ChatSplit, core: Core = Depends(get_core)) -
 async def interrupt(chat_id: str, profile: str = "default", core: Core = Depends(get_core)) -> Ok:
     await hermes_call(core.hermes.interrupt(profile, chat_id))
     return Ok()
+
+
+@router.get("/models", response_model=ModelOptions, dependencies=[Depends(chat)])
+async def models(
+    profile: str = "default", refresh: bool = False, core: Core = Depends(get_core)
+) -> ModelOptions:
+    found = await hermes_call(core.hermes.model_options(profile, refresh))
+    return found.model_copy(update={"profiles": core.settings.profiles})
+
+
+@router.put("/models/default", response_model=ModelResult, dependencies=[Depends(require("admin"))])
+async def default_model(body: ModelChoice, core: Core = Depends(get_core)) -> ModelResult:
+    return await hermes_call(core.hermes.set_default_model(body))
+
+
+@router.put("/chats/{chat_id}/model", response_model=ModelResult, dependencies=[Depends(chat)])
+async def chat_model(
+    chat_id: str, body: ModelChoice, core: Core = Depends(get_core)
+) -> ModelResult:
+    return await hermes_call(core.hermes.set_chat_model(chat_id, body))
 
 
 @router.get("/approvals", response_model=ApprovalsData, dependencies=[Depends(read)])

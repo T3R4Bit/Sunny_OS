@@ -33,6 +33,16 @@ class TaskStore:
         )
         return True
 
+    def update(self, task_id: str, title: str, due: str | None) -> bool:
+        return bool(
+            self.db.change(
+                "UPDATE tasks SET title = ?, due = ? WHERE id = ?", (title, due, task_id)
+            )
+        )
+
+    def delete(self, task_id: str) -> bool:
+        return bool(self.db.change("DELETE FROM tasks WHERE id = ?", (task_id,)))
+
     @staticmethod
     def _item(row: dict) -> TaskItem:
         return TaskItem(

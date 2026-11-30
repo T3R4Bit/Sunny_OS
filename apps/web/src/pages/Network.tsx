@@ -1,0 +1,147 @@
+/** The network drawn around core, with how busy each reporting machine is. */
+import { type Schemas, unwrap, type WidgetData } from "@sunny-os/api";
+import { Button, Empty, Meter, Panel, Skeleton, Tag } from "@sunny-os/ui";
+import { useEffect, useState } from "react";
+import { api, report, useApp, useScope } from "../lib/core";
+import { useResource } from "../lib/hooks";
+import NetworkPanel from "./NetworkPanel";
+
+type Host = Schemas["NetworkHost"];
+
+const WIDTH = 720;
+const HEIGHT = 380;
+const RADIUS = { x: 270, y: 145 };
+
+function health(host: Host): "good" | "bad" | "unknown" {
+  if (host.online === false || host.services.some((s) => s.status === "failing")) return "bad";
+  if (host.online || host.services.some((s) => s.status === "connected")) return "good";
+  return "unknown";
+}
+
+const short = (text: string) => (text.length > 22 ? `${text.slice(0, 21)}…` : text);
+
+/** Core in the middle, everything it talks to around it. */
+function Diagram({ hosts }: { hosts: Host[] }) {
+  const core = hosts.find((h) => h.scope === "core");
+  const others = hosts.filter((h) => h !== core);
+  const centre = { x: WIDTH / 2, y: HEIGHT / 2 };
+  const placed = others.map((host, i) => {
+    const angle = (2 * Math.PI * i) / others.length - Math.PI / 2;
+    return {
+      host,
+      x: centre.x + RADIUS.x * Math.cos(angle),
+      y: centre.y + RADIUS.y * Math.sin(angle),
+    };
+  });
+  const label = placed.map((p) => `${p.host.name} ${health(p.host)}`).join(", ");
+  return (
+    <svg
+      className="net-diagram"
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      role="img"
+      aria-label={`Core connected to ${label || "nothing yet"}`}
+    >
+      {placed.map(({ host, x, y }) => (
+        <line
+          key={host.address}
+          className="net-link"
+          data-health={health(host)}
+          data-scope={host.scope}
+          x1={centre.x}
+          y1={centre.y}
+          x2={x}
+          y2={y}
+        />
+      ))}
+      {[...placed, ...(core ? [{ host: core, ...centre }] : [])].map(({ host, x, y }) => (
+        <g key={host.address || "core"} className="net-node" data-health={health(host)}>
+          <title>
+            {`${host.name}: ${host.services.map((s) => s.name).join(", ") || "no services"}`}
+          </title>
+          <circle cx={x} cy={y} r={host.scope === "core" ? 16 : 9} />
+          <text x={x} y={y + (host.scope === "core" ? 32 : 24)}>
+            {short(host.scope === "core" ? "Sunny core" : host.name)}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function Machines() {
+  const state = useApp((s) => s.widgets.system);
+  const data = state?.data as WidgetData["system"] | null | undefined;
+  return (
+    <Panel title="Machines" className="span-all">
+      {!data ? (
+        <Empty>
+          {state?.error ?? "No machine reports yet. Set SUNNY_OS_METRICS_TARGETS to add some."}
+        </Empty>
+      ) : (
+        <div className="netmap">
+          {data.hosts.map((host) => (
+            <section key={host.name} className="net-host stack" aria-label={host.name}>
+              <div className="row spread">
+                <span className="truncate">{host.name}</span>
+                <Tag tone={host.online ? "sunny" : "alert"}>
+                  {host.online ? "online" : "offline"}
+                </Tag>
+              </div>
+              {host.cpu != null && <Meter label="CPU" value={host.cpu} />}
+              {host.ram != null && <Meter label="RAM" value={host.ram} />}
+              {host.disk != null && <Meter label="Disk" value={host.disk} />}
+              {host.gpu != null && <Meter label="GPU" value={host.gpu} />}
+              {host.gpu_mem != null && <Meter label="VRAM" value={host.gpu_mem} />}
+              {host.gpu_temp != null && <span className="mono faint">GPU {host.gpu_temp}°C</span>}
+            </section>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+export default function Network() {
+  const [checks, setChecks] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const chat = useScope("chat");
+  const map = useResource(() => unwrap(api.GET("/api/network")), "network-diagram");
+  const { reload } = map;
+  useEffect(() => {
+    if (checks) reload();
+  }, [checks, reload]);
+  return (
+    <div className="page">
+      <header className="page-head">
+        <h1>Network</h1>
+        {chat && (
+          <Button
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await unwrap(api.POST("/api/capabilities/check"));
+                setChecks((n) => n + 1);
+              } catch (error) {
+                report(error);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? "Checking…" : "Check now"}
+          </Button>
+        )}
+      </header>
+      <div className="columns">
+        <Panel title="Connections" className="span-all">
+          {map.error && <Empty>{map.error}</Empty>}
+          {!map.data && !map.error && <Skeleton lines={8} />}
+          {map.data && <Diagram hosts={map.data.hosts} />}
+        </Panel>
+        <Machines />
+        <NetworkPanel checks={checks} />
+      </div>
+    </div>
+  );
+}

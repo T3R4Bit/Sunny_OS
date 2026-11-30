@@ -17,13 +17,9 @@ SECRETS = {
     "OPENWEATHER_API_KEY": "weather-key-value",
     "GARMIN_EMAIL": "owner@example.org",
     "GARMIN_PASSWORD": "garmin-password-value",
-    "SUNNY_OS_WARREN_URL": "http://warren.example/api",
-    "SUNNY_OS_WARREN_TOKEN": "warren-token-value",
     "SUNNY_OS_METRICS_TARGETS": "NAS=http://nas.example:9100/metrics",
-    "SUNNY_OS_NTFY_URL": "https://ntfy-private.example",
-    "SUNNY_OS_NTFY_TOPIC": "ntfy-topic-value",
-    "SUNNY_OS_NTFY_TOKEN": "ntfy-token-value",
-    "SUNNY_OS_DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/9/discord-hook-value",
+    "SUNNY_OS_HOMEASSISTANT_URL": "http://ha-private.example:8123",
+    "SUNNY_OS_HOMEASSISTANT_TOKEN": "ha-token-value",
 }
 
 
@@ -113,12 +109,12 @@ async def test_last_good_time_is_kept_through_a_failure(clock):
 
 
 async def test_error_text_is_scrubbed(clock):
-    hook = "https://discord.com/api/webhooks/9/discord-hook-value"
+    hook = "https://hooks.example/api/webhooks/9/secret-hook-value"
     leak = SourceError(f"refused weather-key-value at {hook}?token=abc " + "y" * 500)
     found = registry(clock, [integration("x", raising(leak))], ["weather-key-value", hook])
     await found.check()
     [item] = found.list()
-    assert "weather-key-value" not in item.detail and "discord-hook-value" not in item.detail
+    assert "weather-key-value" not in item.detail and "secret-hook-value" not in item.detail
     assert "abc" not in item.detail and len(item.detail) <= 200
 
 
@@ -144,21 +140,18 @@ async def test_fixtures_report_every_integration(core):
         "weather",
         "garmin",
         "money",
-        "warren",
         "metrics",
         "vault",
         "projects",
         "stt",
         "tts",
-        "ntfy",
-        "discord",
         "homeassistant",
     }
     assert items["homeassistant"].status == "connected"
-    assert items["calendar"].status == items["ntfy"].status == "connected"
-    assert items["ntfy"].fixture
+    assert items["calendar"].status == "connected"
+    assert items["homeassistant"].fixture
     # Checking sends nothing.
-    assert core.notifier.channels["ntfy"].sent == []
+    assert core.notifier.channels["homeassistant"].sent == []
 
 
 @pytest.fixture
@@ -176,7 +169,7 @@ def real(tmp_path, clock):
 
 def test_the_list_carries_setting_names_and_no_values(real):
     payload = "".join(c.model_dump_json() for c in real.capabilities.list())
-    assert "SUNNY_OS_NTFY_TOPIC" in payload
+    assert "SUNNY_OS_HOMEASSISTANT_TOKEN" in payload
     for value in private_values():
         assert value not in payload
     for value in private_values():

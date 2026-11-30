@@ -26,7 +26,7 @@ test("dashboard paints from cache under 300 ms", async ({ page }) => {
       const ready = [...document.querySelectorAll(".widget-body")].filter(
         (b) => !b.querySelector(".skeleton"),
       );
-      if (ready.length >= 12) {
+      if (ready.length >= 11) {
         (window as unknown as { __painted: number }).__painted = performance.now();
         observer.disconnect();
       }

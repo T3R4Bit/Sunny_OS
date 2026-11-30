@@ -48,12 +48,12 @@ test("edit mode rearranges and the layout survives a reload", async ({ page }) =
   await page.waitForResponse((r) => r.url().endsWith("/api/layout"));
   await page.keyboard.press("e");
   await page.reload();
-  await expect(page.locator("[data-widget]")).toHaveCount(11);
+  await expect(page.locator("[data-widget]")).toHaveCount(10);
   await page.keyboard.press("e");
   const reset = page.waitForResponse((r) => r.url().endsWith("/api/layout"));
   await page.getByRole("button", { name: "Reset layout" }).click();
   await reset;
-  await expect(page.locator("[data-widget]")).toHaveCount(12);
+  await expect(page.locator("[data-widget]")).toHaveCount(11);
 });
 
 test("chat streams a reply with a tool card", async ({ page }) => {
@@ -87,13 +87,45 @@ test("brain dump files only what is confirmed", async ({ page }) => {
   await page
     .getByRole("textbox", { name: "Brain dump" })
     .fill("I need to order the brake lines tomorrow. I usually forget the receipts.");
-  await page.getByRole("button", { name: "Read it back" }).click();
-  await expect(page.getByRole("heading", { name: "Facts" })).toBeVisible();
+  await page.getByRole("button", { name: "Find my to-dos" }).click();
+  await expect(page.getByRole("heading", { name: "To-dos" })).toBeVisible();
   await expect(page.getByText("Order the brake lines")).toBeVisible();
   await page.screenshot({ path: "docs/screenshots/debrief-dump.png", fullPage: true });
   await page.getByRole("checkbox", { name: /forget the receipts/ }).uncheck();
-  await page.getByRole("button", { name: "File selected" }).click();
-  await expect(page.getByText("Filed 0 facts and 1 tasks.")).toBeVisible();
+  await page.getByRole("button", { name: "Save 1 selected" }).click();
+  await expect(page.getByText("Saved 1 to-do and 0 notes.")).toBeVisible();
+});
+
+test("add, edit, finish and delete a to-do", async ({ page }) => {
+  await open(page, "/todos");
+  await page.getByRole("textbox", { name: "To-do", exact: true }).fill("Book the dyno");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const row = (title: string) => page.locator(".todo").filter({ hasText: title });
+  await expect(row("Book the dyno")).toBeVisible();
+  await page.screenshot({ path: "docs/screenshots/todos.png", fullPage: true });
+  await row("Book the dyno").getByRole("button", { name: "Edit" }).click();
+  const editing = page.locator("li form");
+  await editing.getByRole("textbox", { name: "To-do" }).fill("Book the dyno slot");
+  await editing.getByRole("button", { name: "Save" }).click();
+  await row("Book the dyno slot").getByRole("checkbox").check();
+  await expect(row("Book the dyno slot").getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await row("Book the dyno slot").getByRole("button", { name: "Delete" }).click();
+  await row("Book the dyno slot").getByRole("button", { name: "Confirm delete" }).click();
+  await expect(row("Book the dyno slot")).toHaveCount(0);
+});
+
+test("pick a model for a chat, after Hermes's price warning", async ({ page }) => {
+  await open(page, "/chats/c-1?profile=default");
+  await page.getByRole("button", { name: "sample-large" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("searchbox", { name: "Search models" }).fill("expensive");
+  await expect(dialog.getByRole("button", { name: "other-fast" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "sample-expensive" }).click();
+  await expect(dialog).toContainText("costs more");
+  await page.screenshot({ path: "docs/screenshots/model-picker.png" });
+  await dialog.getByRole("button", { name: "Use sample-expensive" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "sample-expensive" })).toBeVisible();
 });
 
 test("check-in takes one tap", async ({ page }) => {
@@ -144,7 +176,9 @@ test("split a chat into linked chats", async ({ page }) => {
   const links = page.getByRole("navigation", { name: "Linked chats" });
   await expect(links.getByRole("link")).toHaveCount(2);
   await expect(page.getByText("Draft the reply").first()).toBeVisible();
-  await expect(page.locator(".notice")).toHaveCount(0, { timeout: 15000 });
+  // The sample agent raises its own approval alert at a time of its choosing.
+  const toasts = page.locator(".notice").filter({ hasNotText: "Approval needed" });
+  await expect(toasts).toHaveCount(0, { timeout: 15000 });
   await page.screenshot({ path: "docs/screenshots/split-chats.png" });
   await links.getByRole("link", { name: "Draft the reply" }).click();
   await expect(links).toContainText("Split from");
@@ -171,9 +205,9 @@ test("settings shows every integration and checks them on request", async ({ pag
   await open(page, "/settings");
   await page.getByRole("button", { name: "Check now" }).click();
   const row = (id: string) => page.locator(`[data-capability="${id}"]`);
-  await expect(page.locator("[data-capability]")).toHaveCount(14);
+  await expect(page.locator("[data-capability]")).toHaveCount(11);
   await expect(row("homeassistant")).toContainText("connected");
-  await expect(row("ntfy")).toContainText("connected");
+  await expect(row("calendar")).toContainText("connected");
   await expect(row("hermes")).toContainText("connected");
   await expect(row("hermes")).toContainText("fixture");
   await expect(row("weather")).toContainText("2099-01-01");
@@ -186,22 +220,22 @@ test("notification tests send on fixtures and routing is saved", async ({ page }
   const history = (state: string) =>
     page.locator(`[data-delivery="${state}"]`).filter({ hasText: "Sunny OS test" });
   await test("Important").click();
-  await expect(history("sent").filter({ hasText: "ntfy" }).first()).toBeVisible();
+  await expect(history("sent").filter({ hasText: "Home Assistant" }).first()).toBeVisible();
   await test("Wake up").click();
   await expect(history("sent").filter({ hasText: "Home Assistant" }).first()).toBeVisible();
 
-  const discord = page.locator('[data-tier="important"]').getByRole("checkbox", {
-    name: /Discord/,
+  const important = page.locator('[data-tier="important"]').getByRole("checkbox", {
+    name: /Home Assistant/,
   });
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/api/notify/routes") && r.request().method() === "PUT",
   );
-  await discord.check();
+  await important.uncheck();
   await saved;
   await page.reload();
-  await expect(discord).toBeChecked();
+  await expect(important).not.toBeChecked();
   const restored = page.waitForResponse((r) => r.url().endsWith("/api/notify/routes"));
-  await discord.uncheck();
+  await important.check();
   await restored;
 });
 

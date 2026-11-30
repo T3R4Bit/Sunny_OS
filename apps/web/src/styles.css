@@ -422,6 +422,46 @@ a {
   font-size: var(--font-size-sm);
 }
 
+.net-diagram {
+  width: 100%;
+  max-height: 440px;
+}
+
+.net-link {
+  stroke: var(--color-hairline);
+  stroke-width: 1.5;
+}
+
+.net-link[data-scope="internet"] {
+  stroke-dasharray: 5 5;
+}
+
+.net-link[data-health="good"] {
+  stroke: var(--color-sunny);
+  opacity: 0.55;
+}
+
+.net-node circle {
+  fill: var(--color-solid);
+  stroke: var(--color-text-faint);
+  stroke-width: 2;
+}
+
+.net-node[data-health="good"] circle {
+  stroke: var(--color-sunny);
+}
+
+.net-node[data-health="bad"] circle {
+  stroke: var(--color-alert);
+  fill: var(--color-alert);
+}
+
+.net-node text {
+  fill: var(--color-text);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
 /* ── alarms ─────────────────────────────────────────────────────────────── */
 
 .alarms {

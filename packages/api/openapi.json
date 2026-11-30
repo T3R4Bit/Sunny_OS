@@ -1075,6 +1075,11 @@
             "title": "Messages",
             "type": "array"
           },
+          "model": {
+            "default": "",
+            "title": "Model",
+            "type": "string"
+          },
           "parent": {
             "anyOf": [
               {
@@ -1984,6 +1989,9 @@
             ],
             "title": "Last Sync"
           },
+          "migraine": {
+            "$ref": "#/components/schemas/MigraineTrend"
+          },
           "status": {
             "enum": [
               "ok",
@@ -2011,6 +2019,7 @@
           "days",
           "hints",
           "correlations",
+          "migraine",
           "check"
         ],
         "title": "Health",
@@ -2438,6 +2447,176 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MigraineSpan": {
+        "description": "A run of days. ``answered`` is how many of them have a check-in answer.",
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "migraines": {
+            "title": "Migraines",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "migraines",
+          "answered"
+        ],
+        "title": "MigraineSpan",
+        "type": "object"
+      },
+      "MigraineTrend": {
+        "properties": {
+          "last_30": {
+            "$ref": "#/components/schemas/MigraineSpan"
+          },
+          "previous_30": {
+            "$ref": "#/components/schemas/MigraineSpan"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/MigraineSpan"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "weeks",
+          "last_30",
+          "previous_30"
+        ],
+        "title": "MigraineTrend",
+        "type": "object"
+      },
+      "ModelChoice": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "model": {
+            "pattern": "^[A-Za-z0-9~][A-Za-z0-9._:/@+~-]{0,199}$",
+            "title": "Model",
+            "type": "string"
+          },
+          "profile": {
+            "default": "default",
+            "title": "Profile",
+            "type": "string"
+          },
+          "provider": {
+            "pattern": "^[A-Za-z0-9~][A-Za-z0-9._:/@+~-]{0,199}$",
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ],
+        "title": "ModelChoice",
+        "type": "object"
+      },
+      "ModelOptions": {
+        "properties": {
+          "model": {
+            "default": "",
+            "title": "Model",
+            "type": "string"
+          },
+          "profiles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Profiles",
+            "type": "array"
+          },
+          "provider": {
+            "default": "",
+            "title": "Provider",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ModelProvider"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers"
+        ],
+        "title": "ModelOptions",
+        "type": "object"
+      },
+      "ModelProvider": {
+        "properties": {
+          "current": {
+            "default": false,
+            "title": "Current",
+            "type": "boolean"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "models"
+        ],
+        "title": "ModelProvider",
+        "type": "object"
+      },
+      "ModelResult": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "confirm_message": {
+            "default": "",
+            "title": "Confirm Message",
+            "type": "string"
+          },
+          "deferred": {
+            "default": false,
+            "title": "Deferred",
+            "type": "boolean"
+          },
+          "warning": {
+            "default": "",
+            "title": "Warning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applied"
+        ],
+        "title": "ModelResult",
+        "type": "object"
+      },
       "Money": {
         "properties": {
           "accounts": {
@@ -2505,16 +2684,6 @@
             ],
             "title": "Status",
             "type": "string"
-          },
-          "warren": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/WarrenData"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -2758,14 +2927,59 @@
         "title": "NightRuns",
         "type": "object"
       },
+      "NotesStatus": {
+        "description": "The copy of Hermes's notes kept in the vault.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "last_copied": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Copied"
+          }
+        },
+        "required": [
+          "folder",
+          "files",
+          "failed"
+        ],
+        "title": "NotesStatus",
+        "type": "object"
+      },
       "NotifyChannel": {
         "properties": {
           "id": {
-            "enum": [
-              "discord",
-              "ntfy",
-              "homeassistant"
-            ],
+            "const": "homeassistant",
             "title": "Id",
             "type": "string"
           },
@@ -2845,11 +3059,7 @@
         "properties": {
           "important": {
             "items": {
-              "enum": [
-                "discord",
-                "ntfy",
-                "homeassistant"
-              ],
+              "const": "homeassistant",
               "type": "string"
             },
             "title": "Important",
@@ -2857,11 +3067,7 @@
           },
           "info": {
             "items": {
-              "enum": [
-                "discord",
-                "ntfy",
-                "homeassistant"
-              ],
+              "const": "homeassistant",
               "type": "string"
             },
             "title": "Info",
@@ -2869,11 +3075,7 @@
           },
           "wake": {
             "items": {
-              "enum": [
-                "discord",
-                "ntfy",
-                "homeassistant"
-              ],
+              "const": "homeassistant",
               "type": "string"
             },
             "title": "Wake",
@@ -4697,6 +4899,33 @@
         "title": "SystemData",
         "type": "object"
       },
+      "TaskInput": {
+        "properties": {
+          "due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "TaskInput",
+        "type": "object"
+      },
       "TaskItem": {
         "properties": {
           "category": {
@@ -4944,78 +5173,6 @@
           "type"
         ],
         "title": "ValidationError",
-        "type": "object"
-      },
-      "WarrenData": {
-        "properties": {
-          "as_of": {
-            "title": "As Of",
-            "type": "string"
-          },
-          "curve": {
-            "items": {
-              "type": "number"
-            },
-            "title": "Curve",
-            "type": "array"
-          },
-          "day_pnl": {
-            "title": "Day Pnl",
-            "type": "number"
-          },
-          "equity": {
-            "title": "Equity",
-            "type": "number"
-          },
-          "positions": {
-            "items": {
-              "$ref": "#/components/schemas/WarrenPosition"
-            },
-            "title": "Positions",
-            "type": "array"
-          },
-          "total_pnl": {
-            "title": "Total Pnl",
-            "type": "number"
-          }
-        },
-        "required": [
-          "as_of",
-          "day_pnl",
-          "total_pnl",
-          "equity",
-          "curve",
-          "positions"
-        ],
-        "title": "WarrenData",
-        "type": "object"
-      },
-      "WarrenPosition": {
-        "properties": {
-          "market_value": {
-            "title": "Market Value",
-            "type": "number"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "number"
-          },
-          "symbol": {
-            "title": "Symbol",
-            "type": "string"
-          },
-          "unrealized_pnl": {
-            "title": "Unrealized Pnl",
-            "type": "number"
-          }
-        },
-        "required": [
-          "symbol",
-          "quantity",
-          "market_value",
-          "unrealized_pnl"
-        ],
-        "title": "WarrenPosition",
         "type": "object"
       },
       "WeatherData": {
@@ -5979,6 +6136,58 @@
         ]
       }
     },
+    "/api/chats/{chat_id}/model": {
+      "put": {
+        "operationId": "chat_model_api_chats__chat_id__model_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_id",
+            "required": true,
+            "schema": {
+              "title": "Chat Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Model",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
     "/api/chats/{chat_id}/move": {
       "post": {
         "operationId": "move_chat_api_chats__chat_id__move_post",
@@ -6769,6 +6978,46 @@
         ]
       }
     },
+    "/api/hermes/notes": {
+      "get": {
+        "operationId": "notes_status_api_hermes_notes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotesStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Notes Status",
+        "tags": [
+          "dashboard"
+        ]
+      },
+      "post": {
+        "operationId": "copy_notes_api_hermes_notes_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotesStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Copy Notes",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/layout": {
       "get": {
         "operationId": "get_layout_api_layout_get",
@@ -6826,6 +7075,100 @@
         "summary": "Put Layout",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/models": {
+      "get": {
+        "operationId": "models_api_models_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "default": "default",
+              "title": "Profile",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Models",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/models/default": {
+      "put": {
+        "operationId": "default_model_api_models_default_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Default Model",
+        "tags": [
+          "workspace"
         ]
       }
     },
@@ -8037,6 +8380,139 @@
         "summary": "Stop",
         "tags": [
           "subagents"
+        ]
+      }
+    },
+    "/api/tasks": {
+      "post": {
+        "operationId": "add_task_api_tasks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Task",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/tasks/{task_id}": {
+      "delete": {
+        "operationId": "delete_task_api_tasks__task_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Task",
+        "tags": [
+          "dashboard"
+        ]
+      },
+      "put": {
+        "operationId": "edit_task_api_tasks__task_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Task",
+        "tags": [
+          "dashboard"
         ]
       }
     },

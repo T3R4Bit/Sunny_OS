@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -171,6 +172,11 @@ class TasksData(Model):
     done_today: list[TaskItem]
 
 
+class TaskInput(Model):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    due: date | None = None
+
+
 class ApprovalItem(Model):
     id: str
     session_id: str
@@ -236,22 +242,6 @@ class MoneySnapshot(Model):
     spend_prev_month: float
     bills_due: int
     flags: int
-
-
-class WarrenPosition(Model):
-    symbol: str
-    quantity: float
-    market_value: float
-    unrealized_pnl: float
-
-
-class WarrenData(Model):
-    as_of: str
-    day_pnl: float
-    total_pnl: float
-    equity: float
-    curve: list[float]
-    positions: list[WarrenPosition]
 
 
 class HostStat(Model):
@@ -614,6 +604,8 @@ class ChatThread(Model):
     messages: list[ChatMessage]
     running: bool = False
     live_id: str | None = None
+    #: The model Hermes reports for the chat; empty when it does not say.
+    model: str = ""
     # Set by Sunny OS for chats it split from one another.
     parent: ChatLink | None = None
     children: list[ChatLink] = Field(default_factory=list)
@@ -782,7 +774,6 @@ class Money(Model):
     bills: list[Bill] = Field(default_factory=list)
     flags: list[Flag] = Field(default_factory=list)
     holdings: list[Holding] = Field(default_factory=list)
-    warren: WarrenData | None = None
 
 
 # ── health ────────────────────────────────────────────────────────────────────
@@ -810,6 +801,68 @@ class Correlation(Model):
     note: str
 
 
+#: A model or provider name as Hermes writes it. No spaces and no leading dash: the live switch
+#: takes it as part of a command line.
+ModelName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9~][A-Za-z0-9._:/@+~-]{0,199}$")]
+
+
+class ModelProvider(Model):
+    slug: str
+    name: str
+    models: list[str]
+    current: bool = False
+
+
+class ModelOptions(Model):
+    providers: list[ModelProvider]
+    #: The default for new chats.
+    model: str = ""
+    provider: str = ""
+    profiles: list[str] = Field(default_factory=list)
+
+
+class ModelChoice(Model):
+    profile: str = "default"
+    provider: ModelName
+    model: ModelName
+    #: Said yes to Hermes's warning about this model, such as its price.
+    confirm: bool = False
+
+
+class ModelResult(Model):
+    #: False when Hermes wants a yes first; ``confirm_message`` says why.
+    applied: bool
+    confirm_message: str = ""
+    warning: str = ""
+    #: A reply is streaming, so the switch happens after it.
+    deferred: bool = False
+
+
+class NotesStatus(Model):
+    """The copy of Hermes's notes kept in the vault."""
+
+    folder: str
+    last_copied: str | None = None
+    files: int
+    failed: list[str]
+    error: str | None = None
+
+
+class MigraineSpan(Model):
+    """A run of days. ``answered`` is how many of them have a check-in answer."""
+
+    start: str
+    migraines: int
+    answered: int
+
+
+class MigraineTrend(Model):
+    #: Seven days each, oldest first; the last one ends today.
+    weeks: list[MigraineSpan]
+    last_30: MigraineSpan
+    previous_30: MigraineSpan
+
+
 class HealthCheck(Model):
     """Whether last night's watch data arrived. Statements are facts."""
 
@@ -828,6 +881,7 @@ class Health(Model):
     days: list[HealthDay]
     hints: list[str]
     correlations: list[Correlation]
+    migraine: MigraineTrend
     last_sync: str | None = None
     check: HealthCheck
 
@@ -991,7 +1045,7 @@ class CapabilityList(Model):
 # ── notifications ─────────────────────────────────────────────────────────────
 
 Tier = Literal["info", "important", "wake"]
-ChannelId = Literal["discord", "ntfy", "homeassistant"]
+ChannelId = Literal["homeassistant"]
 DeliveryStatus = Literal[
     "queued",
     "pending",
@@ -1182,7 +1236,6 @@ WS_MODELS: list[type[BaseModel]] = [
     ReadinessData,
     WeatherData,
     MoneySnapshot,
-    WarrenData,
     SystemData,
     ActivityData,
     SleepState,

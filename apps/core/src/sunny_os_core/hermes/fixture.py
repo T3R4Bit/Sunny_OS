@@ -24,6 +24,10 @@ from ..schemas import (
     GitFile,
     GitStatus,
     LiveSession,
+    ModelChoice,
+    ModelOptions,
+    ModelProvider,
+    ModelResult,
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
@@ -35,7 +39,15 @@ from ..schemas import (
     Workspaces,
     Worktree,
 )
-from .base import HermesAdapter, ScheduledJob, Status, Usage, UsageDay
+from .base import (
+    HermesAdapter,
+    Note,
+    NotesRead,
+    ScheduledJob,
+    Status,
+    Usage,
+    UsageDay,
+)
 from .fake_llm import respond
 
 ROOT = "/mnt/tank/projects/area/project"
@@ -45,7 +57,7 @@ PROJECTS = {
     "homelab": ("default", 23, 4.10),
     "fsae-cad": ("school", 18, 6.55),
     "acct-2100": ("school", 9, 1.20),
-    "warren": ("finance", 31, 9.72),
+    "ledger": ("finance", 31, 9.72),
 }
 
 PROJECT_SESSIONS = {
@@ -53,8 +65,13 @@ PROJECT_SESSIONS = {
     "homelab": [("s-home-1", "Add GPU metrics exporter"), ("s-home-2", "ZFS scrub report")],
     "fsae-cad": [("s-fsae-1", "Front upright load cases")],
     "acct-2100": [("s-acct-1", "Chapter 9 review sheet")],
-    "warren": [("s-war-1", "Drawdown guard review"), ("s-war-2", "Nightly reconciliation")],
+    "ledger": [("s-led-1", "Budget review"), ("s-led-2", "Nightly reconciliation")],
 }
+
+SAMPLE_MODELS = [
+    ("sample-cloud", "Sample Cloud", ["sample-large", "sample-small", "sample-expensive"]),
+    ("sample-other", "Sample Other", ["other-fast"]),
+]
 
 CHATS = [
     ("c-1", "default", "Packing list for the Michigan competition", True),
@@ -86,6 +103,8 @@ class FixtureHermes(HermesAdapter):
         self._moved: dict[str, str] = {}
         self._created: dict[str, str] = {}
         self._threads: dict[str, list[ChatMessage]] = {}
+        self._default_model: dict[str, tuple[str, str]] = {}
+        self._chat_models: dict[str, str] = {}
         self._chats: dict[str, ChatRow] = {}
         self._replying: set[str] = set()
         self._approvals: dict[str, ApprovalItem] = {}
@@ -406,6 +425,7 @@ class FixtureHermes(HermesAdapter):
             messages=list(self._threads[chat_id]),
             running=chat_id in self._live and self._live[chat_id].status == "working",
             live_id=f"live-{chat_id}",
+            model=self._chat_models.get(chat_id, "sample-large"),
         )
 
     async def running_chats(self, chat_ids: set[str]) -> set[str]:
@@ -516,6 +536,46 @@ class FixtureHermes(HermesAdapter):
             entries=[FileEntry(name=n, path=f"{path}/{n}", directory=d) for n, d in names],
         )
 
+    async def model_options(self, profile: str, refresh: bool = False) -> ModelOptions:
+        provider, model = self._default_model.get(profile, ("sample-cloud", "sample-large"))
+        return ModelOptions(
+            providers=[
+                ModelProvider(slug=slug, name=name, models=models, current=slug == provider)
+                for slug, name, models in SAMPLE_MODELS
+            ],
+            model=model,
+            provider=provider,
+        )
+
+    @staticmethod
+    def _needs_yes(choice: ModelChoice) -> ModelResult | None:
+        if choice.model == "sample-expensive" and not choice.confirm:
+            return ModelResult(applied=False, confirm_message="sample-expensive costs more.")
+        return None
+
+    async def set_default_model(self, choice: ModelChoice) -> ModelResult:
+        if asked := self._needs_yes(choice):
+            return asked
+        self._default_model[choice.profile] = (choice.provider, choice.model)
+        return ModelResult(applied=True)
+
+    async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
+        if chat_id not in self._chats:
+            raise KeyError(chat_id)
+        if asked := self._needs_yes(choice):
+            return asked
+        self._chat_models[chat_id] = choice.model
+        return ModelResult(applied=True)
+
+    async def notes(self) -> NotesRead:
+        return NotesRead(
+            [
+                Note("default", ("SOUL",), "# Sample SOUL\n\nBe brief.\n"),
+                Note("default", ("MEMORY",), "# Sample memory\n\n- The lab is on Tuesdays.\n"),
+                Note("default", ("Skills", "zfs-report"), "# zfs-report\n\nSummarise a scrub.\n"),
+            ]
+        )
+
     async def usage(self, days: int) -> Usage:
         today = self.clock.now().date()
         rows = []
@@ -532,7 +592,7 @@ class FixtureHermes(HermesAdapter):
         now = self.clock.now()
         return [
             ScheduledJob(
-                "job-1", "nightly reconciliation", iso(now + timedelta(minutes=18)), "warren"
+                "job-1", "nightly reconciliation", iso(now + timedelta(minutes=18)), "ledger"
             ),
             ScheduledJob("job-2", "scrub report", iso(now + timedelta(hours=5)), "homelab"),
         ]

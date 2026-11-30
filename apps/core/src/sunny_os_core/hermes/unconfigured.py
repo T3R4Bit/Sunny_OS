@@ -10,6 +10,9 @@ from ..schemas import (
     ChatThread,
     FileList,
     LiveSession,
+    ModelChoice,
+    ModelOptions,
+    ModelResult,
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
@@ -17,7 +20,14 @@ from ..schemas import (
     SubagentsData,
     Workspaces,
 )
-from .base import HermesAdapter, HermesUnavailable, ScheduledJob, Status, Usage
+from .base import (
+    HermesAdapter,
+    HermesUnavailable,
+    NotesRead,
+    ScheduledJob,
+    Status,
+    Usage,
+)
 
 
 def _refuse() -> NoReturn:
@@ -97,6 +107,18 @@ class UnconfiguredHermes(HermesAdapter):
         _refuse()
 
     async def files(self, path: str) -> FileList:
+        _refuse()
+
+    async def model_options(self, profile: str, refresh: bool = False) -> ModelOptions:
+        _refuse()
+
+    async def set_default_model(self, choice: ModelChoice) -> ModelResult:
+        _refuse()
+
+    async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
+        _refuse()
+
+    async def notes(self) -> NotesRead:
         _refuse()
 
     async def usage(self, days: int) -> Usage:

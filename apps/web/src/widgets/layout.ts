@@ -2,7 +2,7 @@ import type { GridItem } from "@sunny-os/ui";
 
 const item = (id: string, size: "S" | "M" | "L"): GridItem => ({ id, size, hidden: false });
 
-/** Six tall and six wide widgets: exactly one 12 by 3 screen. */
+/** Six tall and five wide widgets: they fit one 12 by 3 screen. */
 export const DESKTOP_LAYOUT: GridItem[] = [
   item("clock", "M"),
   item("sleep", "M"),
@@ -15,7 +15,6 @@ export const DESKTOP_LAYOUT: GridItem[] = [
   item("weather", "M"),
   item("readiness", "M"),
   item("money", "M"),
-  item("warren", "M"),
 ];
 
 /** Nine wide widgets: exactly one 6 by 3 screen on the Pi and tablets. */

@@ -17,6 +17,7 @@ import { api, confirmLink, decideApproval, report, useApp, useScope, watchChat }
 import { useResource } from "../lib/hooks";
 import { createStore, type Store, useStore } from "../lib/store";
 import { SplitButton, SplitLinks } from "./ChatSplit";
+import { ChatModel } from "./ModelPicker";
 
 interface Live {
   active: boolean;
@@ -243,6 +244,9 @@ export default function ChatView({
                 onSplit?.();
               }}
             />
+          )}
+          {writable && thread.data && (
+            <ChatModel id={id} profile={profile} model={thread.data.model ?? ""} />
           )}
           {actions}
         </div>

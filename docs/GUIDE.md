@@ -15,8 +15,10 @@ core.
 | --- | --- |
 | Dashboard | Widgets for sleep, readiness, weather, events, tasks, agents, approvals, money and system load. Press E to edit the layout |
 | Debrief | Morning and night debriefs, check-ins and the brain dump |
+| To-dos | Add, edit and finish to-dos, or let the brain dump find them in free text |
 | Observer | A live picture of agent activity |
 | Ask | Questions about Sunny OS |
+| Network | A drawing of what core talks to, and how busy each reporting machine is |
 | Alarms | One-time alarms and reminders with typed times |
 | Projects | Hermes projects and sessions |
 | Money | Balances and spending, read only |
@@ -57,10 +59,16 @@ until you wake. Repeating alarms are not built.
 
 ## Notifications
 
-Sunny OS can push through ntfy, Discord and the Home Assistant companion app. Set the values listed
-in Setup needed, restart core and use Send test in Settings. Home Assistant sends alarms as critical
-alerts, which bypass silent and Do Not Disturb, once it is ticked for a tier in Settings. An alarm
-sent only through ntfy may not wake a silenced phone.
+Sunny OS pushes through the Home Assistant companion app. Set the values listed in Setup needed,
+restart core and use Send test in Settings. Alarms are sent as critical alerts, which bypass silent
+and Do Not Disturb.
+
+## Hermes notes in Obsidian
+
+About once an hour Sunny OS copies each Hermes profile's SOUL, memory, notes about you and skills
+into a `Hermes` folder inside the vault. In Obsidian choose Open folder as vault and pick the vault
+folder; Settings shows where it is and has a Copy now button. The copy is one way: changes made in
+Obsidian are overwritten.
 
 ## Connecting things
 
@@ -75,10 +83,7 @@ it was last checked and when a declared key expires.
 | Connect weather and air pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT` and `SUNNY_OS_LON` |
 | Connect or set up the Garmin watch for sleep and readiness | `GARMIN_EMAIL` and `GARMIN_PASSWORD` |
 | Connect money | `SUNNY_OS_MONEY_CSV_DIR`, a folder of CSV exports |
-| Connect Warren, the trading bot | `SUNNY_OS_WARREN_URL` |
 | Connect system metrics from servers | `SUNNY_OS_METRICS_TARGETS` |
-| Connect ntfy phone notifications | `SUNNY_OS_NTFY_URL` and `SUNNY_OS_NTFY_TOPIC` |
-| Connect Discord notifications | `SUNNY_OS_DISCORD_WEBHOOK_URL` |
 | Connect Home Assistant notifications | `SUNNY_OS_HOMEASSISTANT_URL`, `SUNNY_OS_HOMEASSISTANT_TOKEN` and `SUNNY_OS_HOMEASSISTANT_NOTIFY` |
 | Connect speech to text for transcription | `SUNNY_OS_STT_URL`, a local faster-whisper server |
 | Connect text to speech, a voice | `SUNNY_OS_TTS_URL`, a local Kokoro server |

@@ -19,14 +19,12 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
 Built on `feat/foundation-notify-alarms` (pull request 2) and in `main` since 2026-11-29.
 
 - Capability registry, shown in Settings (`capabilities.py`).
-- Notify channel with ntfy, Discord and fixtures, routing, history, limits and test buttons
-  (`notify/`). Neither channel has been tried against a real server.
+- Notification channels with routing, history, limits and test buttons (`notify/`).
 - Alarms and reminders at `/alarms` (`reminders/`).
 
-Home Assistant was added as a channel for every tier on 2026-11-29, tested against a stand-in
-only. All of this was run on fixtures only. The owner confirmed that their own alarms fire during sleep and
-reminders wait. Next: provide the ntfy and Discord settings in [BLOCKERS.md](BLOCKERS.md) and send
-one test from Settings.
+Home Assistant was added for every tier on 2026-11-29 and is the only channel since 2026-11-30. The
+owner confirmed that their own alarms fire during sleep and reminders wait, and received a test on
+their phone.
 
 ## Assistant, foundation and Garmin check (2026-11-29)
 

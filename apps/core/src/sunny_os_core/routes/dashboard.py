@@ -14,6 +14,7 @@ from ..schemas import (
     Correction,
     Health,
     Layout,
+    NotesStatus,
     ObserverSnapshot,
     Ok,
     Phrase,
@@ -25,6 +26,7 @@ from ..schemas import (
     SleepState,
     SleepToggle,
     Stats,
+    TaskInput,
     WidgetState,
 )
 from ..sleep.service import parse_phrase
@@ -65,6 +67,33 @@ def put_layout(
         (device.id, body.model_dump_json()),
     )
     return body
+
+
+def _due(body: TaskInput) -> str | None:
+    return body.due.isoformat() if body.due else None
+
+
+@router.post("/tasks", response_model=Ok, dependencies=[Depends(require("chat"))])
+async def add_task(body: TaskInput, core: Core = Depends(get_core)) -> Ok:
+    core.tasks.add(body.title, _due(body))
+    await core.widgets.refresh("tasks")
+    return Ok()
+
+
+@router.put("/tasks/{task_id}", response_model=Ok, dependencies=[Depends(require("chat"))])
+async def edit_task(task_id: str, body: TaskInput, core: Core = Depends(get_core)) -> Ok:
+    if not core.tasks.update(task_id, body.title, _due(body)):
+        raise HTTPException(404, "no such task")
+    await core.widgets.refresh("tasks")
+    return Ok()
+
+
+@router.delete("/tasks/{task_id}", response_model=Ok, dependencies=[Depends(require("chat"))])
+async def delete_task(task_id: str, core: Core = Depends(get_core)) -> Ok:
+    if not core.tasks.delete(task_id):
+        raise HTTPException(404, "no such task")
+    await core.widgets.refresh("tasks")
+    return Ok()
 
 
 @router.post("/tasks/{task_id}/toggle", response_model=Ok)
@@ -178,6 +207,21 @@ def sleep_correct(transition_id: int, body: Correction, core: Core = Depends(get
     if not found:
         raise HTTPException(404, "no such transition")
     return core.sleep.log()
+
+
+# ── Hermes notes ─────────────────────────────────────────────────────────────
+
+
+@router.get("/hermes/notes", response_model=NotesStatus, dependencies=[Depends(require("admin"))])
+def notes_status(core: Core = Depends(get_core)) -> NotesStatus:
+    return core.notes.status()
+
+
+@router.post("/hermes/notes", response_model=NotesStatus, dependencies=[Depends(require("admin"))])
+async def copy_notes(core: Core = Depends(get_core)) -> NotesStatus:
+    if not core.check_limit.allow("notes"):
+        raise HTTPException(429, "just copied; wait a minute")
+    return await core.notes.sync()
 
 
 # ── observer, health, settings ────────────────────────────────────────────────
