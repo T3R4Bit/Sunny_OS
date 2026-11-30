@@ -69,7 +69,7 @@ for (const [name, path, heading] of PAGES) {
 
 test("dashboard fills exactly one screen, then deep stats", async ({ page }) => {
   await open(page, "/");
-  await expect(page.locator("[data-widget]")).toHaveCount(12);
+  await expect(page.locator("[data-widget]")).toHaveCount(11);
   const bottoms = await page
     .locator("[data-widget]")
     .evaluateAll((cells) => cells.map((c) => c.getBoundingClientRect().bottom));
@@ -94,7 +94,7 @@ for (const [width, height] of [
   test(`no widget overflows sideways at ${width} by ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, "/");
-    await expect(page.locator("[data-widget]")).toHaveCount(12);
+    await expect(page.locator("[data-widget]")).toHaveCount(11);
     const wide = await page.locator("[data-widget]").evaluateAll((cells) =>
       cells
         .filter((cell) => {
@@ -115,7 +115,7 @@ test("clock and sleep are not cut off when the grid scrolls", async ({ page }) =
   // Below 1100 px the grid has six columns and more rows than fit one screen.
   await page.setViewportSize({ width: 928, height: 958 });
   await open(page, "/");
-  await expect(page.locator("[data-widget]")).toHaveCount(12);
+  await expect(page.locator("[data-widget]")).toHaveCount(11);
   for (const id of ["clock", "sleep"]) {
     const hidden = await page
       .locator(`[data-widget="${id}"] .widget-body`)

@@ -25,6 +25,11 @@ zustand, react-grid-layout, a chart library.
 
 ## Core
 
+**Models are picked the way Hermes picks them** (2026-11-30). The list is Hermes's own. A pick in a
+chat uses `config.set` with `--session`; the default for new chats uses `/api/model/set`, which
+writes Hermes's configuration and so needs the `admin` scope. Provider keys are not handled here:
+they are set up in Hermes.
+
 **Hermes's notes are copied into the vault** (2026-11-30). Each profile's SOUL, MEMORY, USER and
 skills are written to `Hermes/` inside the vault about once an hour, using read-only requests, so
 they can be read in Obsidian. The copy is one way. Configured secret values are removed from the

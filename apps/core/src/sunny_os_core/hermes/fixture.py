@@ -24,6 +24,10 @@ from ..schemas import (
     GitFile,
     GitStatus,
     LiveSession,
+    ModelChoice,
+    ModelOptions,
+    ModelProvider,
+    ModelResult,
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
@@ -64,6 +68,11 @@ PROJECT_SESSIONS = {
     "ledger": [("s-led-1", "Budget review"), ("s-led-2", "Nightly reconciliation")],
 }
 
+SAMPLE_MODELS = [
+    ("sample-cloud", "Sample Cloud", ["sample-large", "sample-small", "sample-expensive"]),
+    ("sample-other", "Sample Other", ["other-fast"]),
+]
+
 CHATS = [
     ("c-1", "default", "Packing list for the Michigan competition", True),
     ("c-2", "default", "Compare M-700 and TrueNAS for core hosting", False),
@@ -94,6 +103,8 @@ class FixtureHermes(HermesAdapter):
         self._moved: dict[str, str] = {}
         self._created: dict[str, str] = {}
         self._threads: dict[str, list[ChatMessage]] = {}
+        self._default_model: dict[str, tuple[str, str]] = {}
+        self._chat_models: dict[str, str] = {}
         self._chats: dict[str, ChatRow] = {}
         self._replying: set[str] = set()
         self._approvals: dict[str, ApprovalItem] = {}
@@ -414,6 +425,7 @@ class FixtureHermes(HermesAdapter):
             messages=list(self._threads[chat_id]),
             running=chat_id in self._live and self._live[chat_id].status == "working",
             live_id=f"live-{chat_id}",
+            model=self._chat_models.get(chat_id, "sample-large"),
         )
 
     async def running_chats(self, chat_ids: set[str]) -> set[str]:
@@ -523,6 +535,37 @@ class FixtureHermes(HermesAdapter):
             path=path,
             entries=[FileEntry(name=n, path=f"{path}/{n}", directory=d) for n, d in names],
         )
+
+    async def model_options(self, profile: str, refresh: bool = False) -> ModelOptions:
+        provider, model = self._default_model.get(profile, ("sample-cloud", "sample-large"))
+        return ModelOptions(
+            providers=[
+                ModelProvider(slug=slug, name=name, models=models, current=slug == provider)
+                for slug, name, models in SAMPLE_MODELS
+            ],
+            model=model,
+            provider=provider,
+        )
+
+    @staticmethod
+    def _needs_yes(choice: ModelChoice) -> ModelResult | None:
+        if choice.model == "sample-expensive" and not choice.confirm:
+            return ModelResult(applied=False, confirm_message="sample-expensive costs more.")
+        return None
+
+    async def set_default_model(self, choice: ModelChoice) -> ModelResult:
+        if asked := self._needs_yes(choice):
+            return asked
+        self._default_model[choice.profile] = (choice.provider, choice.model)
+        return ModelResult(applied=True)
+
+    async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
+        if chat_id not in self._chats:
+            raise KeyError(chat_id)
+        if asked := self._needs_yes(choice):
+            return asked
+        self._chat_models[chat_id] = choice.model
+        return ModelResult(applied=True)
 
     async def notes(self) -> NotesRead:
         return NotesRead(

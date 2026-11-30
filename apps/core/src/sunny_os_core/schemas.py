@@ -604,6 +604,8 @@ class ChatThread(Model):
     messages: list[ChatMessage]
     running: bool = False
     live_id: str | None = None
+    #: The model Hermes reports for the chat; empty when it does not say.
+    model: str = ""
     # Set by Sunny OS for chats it split from one another.
     parent: ChatLink | None = None
     children: list[ChatLink] = Field(default_factory=list)
@@ -797,6 +799,43 @@ class Correlation(Model):
     groups: list[Bar]
     days_with_data: int
     note: str
+
+
+#: A model or provider name as Hermes writes it. No spaces and no leading dash: the live switch
+#: takes it as part of a command line.
+ModelName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9~][A-Za-z0-9._:/@+~-]{0,199}$")]
+
+
+class ModelProvider(Model):
+    slug: str
+    name: str
+    models: list[str]
+    current: bool = False
+
+
+class ModelOptions(Model):
+    providers: list[ModelProvider]
+    #: The default for new chats.
+    model: str = ""
+    provider: str = ""
+    profiles: list[str] = Field(default_factory=list)
+
+
+class ModelChoice(Model):
+    profile: str = "default"
+    provider: ModelName
+    model: ModelName
+    #: Said yes to Hermes's warning about this model, such as its price.
+    confirm: bool = False
+
+
+class ModelResult(Model):
+    #: False when Hermes wants a yes first; ``confirm_message`` says why.
+    applied: bool
+    confirm_message: str = ""
+    warning: str = ""
+    #: A reply is streaming, so the switch happens after it.
+    deferred: bool = False
 
 
 class NotesStatus(Model):

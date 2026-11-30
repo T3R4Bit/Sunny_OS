@@ -14,6 +14,9 @@ from ..schemas import (
     ChatThread,
     FileList,
     LiveSession,
+    ModelChoice,
+    ModelOptions,
+    ModelResult,
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
@@ -189,6 +192,17 @@ class HermesAdapter(abc.ABC):
 
     @abc.abstractmethod
     async def files(self, path: str) -> FileList: ...
+
+    @abc.abstractmethod
+    async def model_options(self, profile: str, refresh: bool = False) -> ModelOptions: ...
+
+    @abc.abstractmethod
+    async def set_default_model(self, choice: ModelChoice) -> ModelResult:
+        """Saved in Hermes's own configuration: what new chats start with."""
+
+    @abc.abstractmethod
+    async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
+        """For this chat only."""
 
     @abc.abstractmethod
     async def notes(self) -> NotesRead:

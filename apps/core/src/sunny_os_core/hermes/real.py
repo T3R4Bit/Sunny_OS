@@ -30,6 +30,10 @@ from ..schemas import (
     GitFile,
     GitStatus,
     LiveSession,
+    ModelChoice,
+    ModelOptions,
+    ModelProvider,
+    ModelResult,
     ProjectDetail,
     ProjectSummary,
     SessionCreated,
@@ -723,6 +727,7 @@ class RealHermes(HermesAdapter):
             messages=messages,
             running=bool(live and live.status in ("working", "streaming", "waiting")),
             live_id=live.live_id if live else None,
+            model=str(info.get("model") or "") if isinstance(info, dict) else "",
         )
 
     # ── writes ────────────────────────────────────────────────────────────────
@@ -858,6 +863,73 @@ class RealHermes(HermesAdapter):
             for e in _rows(body, "entries")
         ]
         return FileList(path=path, entries=entries)
+
+    async def model_options(self, profile: str, refresh: bool = False) -> ModelOptions:
+        body = await self._get(
+            "/api/model/options", profile=profile, refresh="true" if refresh else None
+        )
+        if not isinstance(body, dict):
+            raise HermesUnavailable("the model list was not understood")
+        providers = []
+        for row in _rows(body, "providers"):
+            models = [str(m) for m in row.get("models") or [] if isinstance(m, str) and m]
+            if row.get("slug") and models:
+                providers.append(
+                    ModelProvider(
+                        slug=str(row["slug"]),
+                        name=str(row.get("name") or row["slug"]),
+                        models=models,
+                        current=bool(row.get("is_current")),
+                    )
+                )
+        return ModelOptions(
+            providers=providers,
+            model=str(body.get("model") or ""),
+            provider=str(body.get("provider") or ""),
+        )
+
+    async def set_default_model(self, choice: ModelChoice) -> ModelResult:
+        try:
+            response = await self.http.post(
+                "/api/model/set",
+                json={
+                    "scope": "main",
+                    "provider": choice.provider,
+                    "model": choice.model,
+                    "profile": choice.profile,
+                    "confirm_expensive_model": choice.confirm,
+                },
+            )
+            response.raise_for_status()
+            body = response.json()
+        except (httpx.HTTPError, ValueError) as error:
+            raise HermesUnavailable(f"saving the model failed: {type(error).__name__}") from error
+        if body.get("confirm_required"):
+            return ModelResult(applied=False, confirm_message=str(body.get("confirm_message")))
+        if body.get("ok") is False:
+            raise HermesUnavailable("Hermes did not save the model")
+        return ModelResult(applied=True)
+
+    async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
+        live_id = await self._live(choice.profile, chat_id)
+        result = await self.rpc(
+            "config.set",
+            {
+                "session_id": live_id,
+                "key": "model",
+                # --session: without it Hermes may save the pick as the profile's default.
+                "value": f"{choice.model} --provider {choice.provider} --session",
+                "confirm_expensive_model": choice.confirm,
+            },
+            wait=60,
+        )
+        if result.get("confirm_required"):
+            return ModelResult(applied=False, confirm_message=str(result.get("confirm_message")))
+        return ModelResult(
+            applied=True,
+            warning=str(result.get("warning") or ""),
+            deferred=bool(result.get("deferred")),
+        )
 
     async def notes(self) -> NotesRead:
         homes = {

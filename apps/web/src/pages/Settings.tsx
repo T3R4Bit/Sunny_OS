@@ -22,6 +22,7 @@ import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import { HermesNotes } from "./HermesNotes";
 import Integrations from "./Integrations";
+import { DefaultModel } from "./ModelPicker";
 import NetworkPanel from "./NetworkPanel";
 import Notifications from "./Notifications";
 import QueuePanel from "./QueuePanel";
@@ -57,6 +58,7 @@ export default function Settings() {
         <NetworkPanel checks={checks} />
         <QueuePanel />
         <Notifications />
+        {admin && <DefaultModel />}
         {admin && <HermesNotes />}
         <Panel title="This installation" className="span-all">
           {info.data ? (

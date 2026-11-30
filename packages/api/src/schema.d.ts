@@ -249,6 +249,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{chat_id}/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Chat Model */
+        put: operations["chat_model_api_chats__chat_id__model_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats/{chat_id}/move": {
         parameters: {
             query?: never;
@@ -572,6 +589,40 @@ export interface paths {
         get: operations["get_layout_api_layout_get"];
         /** Put Layout */
         put: operations["put_layout_api_layout_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models */
+        get: operations["models_api_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/models/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Default Model */
+        put: operations["default_model_api_models_default_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1748,6 +1799,11 @@ export interface components {
             live_id?: string | null;
             /** Messages */
             messages: components["schemas"]["ChatMessage"][];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
             parent?: components["schemas"]["ChatLink"] | null;
             /**
              * Running
@@ -2269,6 +2325,74 @@ export interface components {
             previous_30: components["schemas"]["MigraineSpan"];
             /** Weeks */
             weeks: components["schemas"]["MigraineSpan"][];
+        };
+        /** ModelChoice */
+        ModelChoice: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** Model */
+            model: string;
+            /**
+             * Profile
+             * @default default
+             */
+            profile: string;
+            /** Provider */
+            provider: string;
+        };
+        /** ModelOptions */
+        ModelOptions: {
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Profiles */
+            profiles?: string[];
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+            /** Providers */
+            providers: components["schemas"]["ModelProvider"][];
+        };
+        /** ModelProvider */
+        ModelProvider: {
+            /**
+             * Current
+             * @default false
+             */
+            current: boolean;
+            /** Models */
+            models: string[];
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** ModelResult */
+        ModelResult: {
+            /** Applied */
+            applied: boolean;
+            /**
+             * Confirm Message
+             * @default
+             */
+            confirm_message: string;
+            /**
+             * Deferred
+             * @default false
+             */
+            deferred: boolean;
+            /**
+             * Warning
+             * @default
+             */
+            warning: string;
         };
         /** Money */
         Money: {
@@ -3782,6 +3906,41 @@ export interface operations {
             };
         };
     };
+    chat_model_api_chats__chat_id__model_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     move_chat_api_chats__chat_id__move_post: {
         parameters: {
             query?: never;
@@ -4428,6 +4587,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Layout"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    models_api_models_get: {
+        parameters: {
+            query?: {
+                profile?: string;
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOptions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    default_model_api_models_default_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelResult"];
                 };
             };
             /** @description Validation Error */

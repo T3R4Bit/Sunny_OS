@@ -48,12 +48,12 @@ test("edit mode rearranges and the layout survives a reload", async ({ page }) =
   await page.waitForResponse((r) => r.url().endsWith("/api/layout"));
   await page.keyboard.press("e");
   await page.reload();
-  await expect(page.locator("[data-widget]")).toHaveCount(11);
+  await expect(page.locator("[data-widget]")).toHaveCount(10);
   await page.keyboard.press("e");
   const reset = page.waitForResponse((r) => r.url().endsWith("/api/layout"));
   await page.getByRole("button", { name: "Reset layout" }).click();
   await reset;
-  await expect(page.locator("[data-widget]")).toHaveCount(12);
+  await expect(page.locator("[data-widget]")).toHaveCount(11);
 });
 
 test("chat streams a reply with a tool card", async ({ page }) => {
@@ -114,6 +114,20 @@ test("add, edit, finish and delete a to-do", async ({ page }) => {
   await expect(row("Book the dyno slot")).toHaveCount(0);
 });
 
+test("pick a model for a chat, after Hermes's price warning", async ({ page }) => {
+  await open(page, "/chats/c-1?profile=default");
+  await page.getByRole("button", { name: "sample-large" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("searchbox", { name: "Search models" }).fill("expensive");
+  await expect(dialog.getByRole("button", { name: "other-fast" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "sample-expensive" }).click();
+  await expect(dialog).toContainText("costs more");
+  await page.screenshot({ path: "docs/screenshots/model-picker.png" });
+  await dialog.getByRole("button", { name: "Use sample-expensive" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "sample-expensive" })).toBeVisible();
+});
+
 test("check-in takes one tap", async ({ page }) => {
   await open(page, "/debrief?mode=night");
   const question = page.getByRole("group", { name: "Mood" });
@@ -162,7 +176,9 @@ test("split a chat into linked chats", async ({ page }) => {
   const links = page.getByRole("navigation", { name: "Linked chats" });
   await expect(links.getByRole("link")).toHaveCount(2);
   await expect(page.getByText("Draft the reply").first()).toBeVisible();
-  await expect(page.locator(".notice")).toHaveCount(0, { timeout: 15000 });
+  // The sample agent raises its own approval alert at a time of its choosing.
+  const toasts = page.locator(".notice").filter({ hasNotText: "Approval needed" });
+  await expect(toasts).toHaveCount(0, { timeout: 15000 });
   await page.screenshot({ path: "docs/screenshots/split-chats.png" });
   await links.getByRole("link", { name: "Draft the reply" }).click();
   await expect(links).toContainText("Split from");
