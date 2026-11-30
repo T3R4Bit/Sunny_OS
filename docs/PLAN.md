@@ -49,8 +49,8 @@ what core depends on in [hermes-contract.md](hermes-contract.md).
    [mail-design.md](mail-design.md)): mail (pull over IMAP into Dovecot and notmuch; do not receive
    SMTP directly); Garmin daily check (the unofficial `garminconnect` library or the Home Assistant HACS
    integration).
-4. **Later:** weekly health check (Sunday 04:00: logs, errors, unfulfilled requests, API-key expiry,
-   vault health); Spotify voice control through Home Assistant (needs Premium); photo-to-calorie
+4. **Later:** weekly health check (built on 2026-11-30; Sunday 04:00: logs, errors, unfulfilled
+   requests, API-key expiry, vault health); Spotify voice control through Home Assistant (needs Premium); photo-to-calorie
    tracker (needs the GPU server).
 
 ## Notifications and phone

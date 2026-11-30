@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 
 from ..capabilities import CapabilityRegistry
 from ..compute import QueueFull
@@ -59,12 +60,18 @@ def _mentions(question: str, words: tuple[str, ...]) -> bool:
 
 class Asker:
     def __init__(
-        self, llm: Llm, hermes: HermesAdapter, capabilities: CapabilityRegistry, docs: DocSearch
+        self,
+        llm: Llm,
+        hermes: HermesAdapter,
+        capabilities: CapabilityRegistry,
+        docs: DocSearch,
+        on_unanswered: Callable[[str], None] = lambda question: None,
     ) -> None:
         self.llm = llm
         self.hermes = hermes
         self.capabilities = capabilities
         self.docs = docs
+        self.on_unanswered = on_unanswered
 
     def connections(self, question: str) -> list[Connection]:
         """The state of everything the question names."""
@@ -133,9 +140,15 @@ class Asker:
         nothing = (
             "Not connected: Sunny OS's docs do not cover that, and nothing here can look it up."
         )
-        if not passages:
+
+        def unanswered() -> AskAnswer:
             # A named integration is itself an answer; anything else is not known here.
+            if not facts:
+                self.on_unanswered(question)
             return reply("" if facts else nothing, covered=False)
+
+        if not passages:
+            return unanswered()
         quoted = "The closest passages in Sunny OS's docs are below."
         if self.hermes.mode == "unconfigured":
             return reply(
@@ -157,5 +170,5 @@ class Asker:
             log.warning("ask: %s", type(error).__name__)
             return reply(quoted, covered=True, note="Hermes did not answer, so no model read them.")
         if not said or said.upper().strip(" .\"'*") == NOT_COVERED:
-            return reply("" if facts else nothing, covered=False)
+            return unanswered()
         return reply(said, covered=True, by="model")

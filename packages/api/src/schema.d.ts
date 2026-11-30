@@ -1292,6 +1292,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/weekly-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weekly Status */
+        get: operations["weekly_status_api_weekly_check_get"];
+        put?: never;
+        /** Run Weekly Check */
+        post: operations["run_weekly_check_api_weekly_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/widgets": {
         parameters: {
             query?: never;
@@ -3348,6 +3366,35 @@ export interface components {
             temp_f: number;
             /** Tomorrow */
             tomorrow: string;
+        };
+        /**
+         * WeeklyReport
+         * @description The Sunday check of core and the vault.
+         */
+        WeeklyReport: {
+            /** Created At */
+            created_at: string;
+            /** File */
+            file?: string | null;
+            /** Sections */
+            sections: components["schemas"]["WeeklySection"][];
+            /** To Look At */
+            to_look_at: number;
+        };
+        /** WeeklySection */
+        WeeklySection: {
+            /** Items */
+            items: string[];
+            /** Ok */
+            ok: boolean;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** WeeklyStatus */
+        WeeklyStatus: {
+            report?: components["schemas"]["WeeklyReport"] | null;
         };
         /** WhenText */
         WhenText: {
@@ -5827,6 +5874,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Transcript"];
+                };
+            };
+        };
+    };
+    weekly_status_api_weekly_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyStatus"];
+                };
+            };
+        };
+    };
+    run_weekly_check_api_weekly_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyStatus"];
                 };
             };
         };

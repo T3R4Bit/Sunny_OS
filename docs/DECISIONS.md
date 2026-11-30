@@ -25,6 +25,11 @@ zustand, react-grid-layout, a chart library.
 
 ## Core
 
+**The weekly check asks no model** (2026-11-30). It reads core's own records and the vault, so it costs
+nothing and runs when Hermes is down. Logged warnings and errors are counted in the database after
+secrets are scrubbed, and kept for 30 days. A missed Sunday is made up at the next start. Notes that
+came from Hermes are not checked for broken links.
+
 **Two metrics targets need nothing installed** (2026-11-30). `local` reads the computer core runs on
 (with `psutil`), and `hermes` asks Hermes for the machine it runs on. Other machines still need an
 exporter. The network map has its own page, with a drawing, and left Settings.
