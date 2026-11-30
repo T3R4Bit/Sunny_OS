@@ -136,7 +136,7 @@ Calm, dry, precise. Anticipates, never fusses.
 - Body text is navy on paper or paper on navy. Orange and gold are never text on paper.
 - Paper on orange is 2.7. That is fine for the icon and too low for text.
 
-The app uses these through `packages/ui/tokens.ts`, on deeper shades of navy so that panels and
+The app uses these through `packages/ui/tokens.ts`, on much darker shades of navy so that panels and
 small text stay readable. Its alert and text tints are slightly lighter for the same reason.
 
 ## Type

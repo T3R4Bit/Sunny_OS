@@ -95,7 +95,7 @@ a {
 
 .nav-item[aria-current="page"] {
   color: var(--color-text);
-  background: var(--color-panel-raised);
+  background: var(--color-highlight);
   border-left-color: var(--color-sunny);
 }
 
@@ -276,7 +276,7 @@ a {
 }
 
 .check input {
-  accent-color: var(--color-action);
+  accent-color: var(--color-sunny);
   margin-top: 3px;
 }
 
@@ -490,8 +490,8 @@ a {
 }
 
 .item[data-active] {
-  background: var(--color-panel-raised);
-  border-left-color: var(--color-action);
+  background: var(--color-highlight);
+  border-left-color: var(--color-sunny);
 }
 
 .item a {
@@ -691,8 +691,8 @@ button.notice.tone-alert {
 }
 
 .palette-results button[aria-selected="true"] {
-  background: var(--color-panel-raised);
-  border-left-color: var(--color-action);
+  background: var(--color-highlight);
+  border-left-color: var(--color-sunny);
 }
 
 .token {
@@ -830,8 +830,9 @@ button.notice.tone-alert {
 }
 
 .kiosk .btn[aria-current="page"] {
-  border-color: var(--color-action);
-  color: var(--color-action-text);
+  border-color: var(--color-sunny);
+  color: var(--color-sunny-text);
+  background: var(--color-highlight);
 }
 
 .kiosk .check input {

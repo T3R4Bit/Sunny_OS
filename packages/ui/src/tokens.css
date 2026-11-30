@@ -1,23 +1,24 @@
 /* Generated from tokens.ts. Do not edit. */
 :root {
-  --color-base: #141f38;
-  --color-base-lift: #1d2d4e;
-  --color-solid: #1b2947;
-  --color-solid-raised: #23365c;
+  --color-base: #0a0f1c;
+  --color-base-lift: #10182b;
+  --color-solid: #111a2e;
+  --color-solid-raised: #17223b;
   --color-text: #f4ede1;
   --color-text-dim: #d3cec6;
   --color-text-faint: #abb0bd;
-  --color-panel: rgba(244, 237, 225, 0.05);
+  --color-panel: rgba(244, 237, 225, 0.04);
   --color-panel-raised: rgba(244, 237, 225, 0.08);
-  --color-hairline: rgba(244, 237, 225, 0.14);
-  --color-hairline-strong: rgba(244, 237, 225, 0.28);
-  --color-scrim: rgba(8, 13, 26, 0.7);
+  --color-hairline: rgba(244, 237, 225, 0.11);
+  --color-hairline-strong: rgba(244, 237, 225, 0.24);
+  --color-scrim: rgba(3, 5, 12, 0.74);
   --color-action: #f6a21e;
   --color-sunny: #ee6a2c;
   --color-alert: #ff8a80;
   --color-action-text: #ffc15c;
   --color-sunny-text: #ffa675;
   --color-alert-text: #ff968d;
+  --color-highlight: rgba(238, 106, 44, 0.18);
   --color-alert-muted: #8c515c;
   --font-ui: 'Geist Variable', sans-serif;
   --font-mono: 'Geist Mono Variable', monospace;

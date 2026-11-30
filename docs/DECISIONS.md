@@ -310,6 +310,10 @@ The iridescent seam, grain and vignette are gone. Orange and gold sit closer tog
 yellow and blue, so state keeps its text label and is not told by colour alone. Still dark only.
 The animated avatar from `brand/avatar.html` is not in the app.
 
+**Darker, with orange highlights** (2026-11-30). At the user's request the grounds are near-black
+navy, and orange marks everything you pick or press: primary buttons, selection and focus. Gold now
+means only that something waits for you.
+
 **One bad calendar link no longer hides the others** (2026-11-29). Events come from every link that
 answers; the fetch fails only when none does. The Settings check still reports an error if any link
 fails, naming it by its position and never by address. The Today and debrief views do not mark that
