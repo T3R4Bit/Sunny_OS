@@ -140,22 +140,25 @@ export default function Health() {
               <Empty>Not enough data for observations.</Empty>
             )}
           </Panel>
-          {data.correlations.map((c) => (
-            <Panel
-              key={c.id}
-              title={c.title}
-              actions={<span className="mono faint">{c.days_with_data} days</span>}
-            >
-              {c.days_with_data ? (
-                <div className="stack">
-                  <Bars rows={c.groups} max={100} format={(v) => `${v}%`} />
-                  <span className="mono faint">{c.note}</span>
-                </div>
-              ) : (
-                <Empty>No answered check-ins with matching data.</Empty>
-              )}
-            </Panel>
-          ))}
+          {/* One column, so the two short panels sit together and leave no holes. */}
+          <div className="stack">
+            {data.correlations.map((c) => (
+              <Panel
+                key={c.id}
+                title={c.title}
+                actions={<span className="mono faint">{c.days_with_data} days</span>}
+              >
+                {c.days_with_data ? (
+                  <div className="stack">
+                    <Bars rows={c.groups} max={100} format={(v) => `${v}%`} />
+                    <span className="mono faint">{c.note}</span>
+                  </div>
+                ) : (
+                  <Empty>No answered check-ins with matching data.</Empty>
+                )}
+              </Panel>
+            ))}
+          </div>
           <Migraines trend={data.migraine} />
           <Panel title="Trends · 90 days" className="span-all">
             <div className="charts">
