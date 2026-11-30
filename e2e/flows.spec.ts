@@ -232,14 +232,16 @@ test.describe("a device in another timezone", () => {
 
   test("alarm: shows the time as typed", async ({ page }) => {
     await open(page, "/alarms");
+    // Before 5 AM where core runs, "tomorrow" means later the same day.
+    const typed = /(Today|Tomorrow) at 7:00 AM/;
     const form = page.locator(".panel").filter({ hasText: "New" }).first();
     await form.getByRole("textbox", { name: "What" }).fill("Away check");
     await form.getByRole("textbox", { name: "When" }).fill("tomorrow at 7am");
     const read = form.getByRole("status", { name: "Time as read" });
-    await expect(read).toContainText("Tomorrow at 7:00 AM");
+    await expect(read).toContainText(typed);
     await form.getByRole("button", { name: "Confirm and save" }).click();
     const row = page.locator(".reminder").filter({ hasText: "Away check" });
-    await expect(row).toContainText("Tomorrow at 7:00 AM");
+    await expect(row).toContainText(typed);
     await row.getByRole("button", { name: "Delete" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
     await expect(row).toHaveCount(0);
