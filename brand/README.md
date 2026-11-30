@@ -31,13 +31,24 @@ On a 1024 grid:
   gap cut out of the S around it. It is placed so the same area of S shows above and below.
 - **Dot:** radius 72, on the same ellipse. The line starts 24 short of it. There is no line between
   the dot and the top of the S.
-- **32 px and under:** the line is dropped, leaving the S and a larger dot (`favicon.svg`).
+- **32 px and under:** a heavier drawing so the line survives (`favicon.svg`): line 66, dot 92,
+  wider gaps in the S, and the whole mark 7% larger.
+
+### Light and dark
+
+| | Tile | S and dot | Line |
+| --- | --- | --- | --- |
+| Light mode | Orange | Paper | Navy |
+| Dark mode | Navy | Paper | Orange |
+
+The web mark follows the setting by itself: the browser tab follows the system, and the sidebar logo
+follows the app, which is dark. The desktop app icon stays orange, because it does not switch.
 
 ### Use
 
 - Clear space: the width of the dot on every side. The tiled icons already include it.
-- Smallest size: 48 px for the full mark, 16 px for the small drawing.
-- The orange tile is the default.
+- Smallest size: 48 px for the full drawing, 16 px for the small one.
+- The orange tile is the default. Use the navy tile in dark mode.
 - Do not mirror, rotate, stretch, outline, add a gradient or glow, close the gaps, add a second line,
   or put a face on it.
 
@@ -47,12 +58,13 @@ On a 1024 grid:
 | --- | --- |
 | `svg/icon.svg`, `png/icon-48.png` to `icon-1024.png` | App icon, rounded orange tile |
 | `svg/icon-square.svg`, `png/apple-touch-icon-180.png`, `png/icon-maskable-512.png` | Platforms that cut their own corners |
-| `svg/favicon.svg`, `png/icon-16.png`, `png/icon-32.png` | Browser tab and tray |
+| `svg/favicon.svg`, `png/icon-16.png` to `icon-32.png` | Browser tab and tray |
+| `*-dark*` in `svg/` and `png/`, `png/sunny-dark.ico` | The same icons for dark mode |
 | `png/sunny.ico` | Windows |
 | `svg/mark.svg` | The mark without a tile, on light grounds |
 | `svg/mark-dark-ground.svg` | The same, on navy or other dark grounds |
 | `svg/mark-mono-*.svg` | One ink |
-| `svg/mark-small.svg` | Small drawing without a tile |
+| `svg/mark-small*.svg` | Small drawing without a tile |
 | `svg/lockup*.svg`, `svg/wordmark*.svg` | Mark with name, name alone |
 | `avatar.html` | The animated mark |
 

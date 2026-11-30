@@ -16,10 +16,12 @@ const S =
 const SLANT = "translate(512 512) skewX(-16) scale(0.86) translate(-512 -512)";
 
 // The orbit: an ellipse rising 14 degrees to the right, with the dot sitting on it.
-const orbit = { cx: 512, cy: 411, rx: 392, ry: 100, tilt: 14, width: 30 };
-const DOT = { at: 0.4, r: 72, gap: 24 };
-// Orange showing between the ring and the S, measured from the middle of the line.
-const CLEAR = 32;
+const orbit = { cx: 512, cy: 411, rx: 392, ry: 100, tilt: 14 };
+const DOT_AT = 0.4;
+// width: the line. r: the dot. gap: from the line's end to the dot. clear: from the middle of
+// the line to the S on each side. The small weight is for 32 px and under, where the full one fades.
+const FULL = { width: 30, r: 72, gap: 24, clear: 32 };
+const SMALL = { width: 66, r: 92, gap: 30, clear: 64 };
 
 /** The point on the orbit at ellipse angle t, in radians. */
 function point(t) {
@@ -35,46 +37,53 @@ const xy = (t) =>
   point(t)
     .map((n) => n.toFixed(1))
     .join(" ");
-const dot = point(DOT.at);
-
-// The line starts a fixed gap below the dot, so it leads to it without touching.
-let start = DOT.at;
-const reach = DOT.r + DOT.gap + orbit.width / 2;
-while (Math.hypot(point(start)[0] - dot[0], point(start)[1] - dot[1]) < reach) start += 0.001;
+const dot = point(DOT_AT);
 
 const arcTo = (t) => `A${orbit.rx} ${orbit.ry} ${-orbit.tilt} 0 1 ${xy(t)}`;
-// Front: from the dot round to the far left. Back: carries on behind the S.
-const FRONT = `M${xy(start)}${arcTo(Math.PI)}`;
-const WHOLE = `${FRONT}${arcTo(1.5 * Math.PI)}`;
-// The slice taken out of the S so the front of the ring has air on both sides.
-const { rx, ry } = orbit;
-const SLICE = `M${-rx - CLEAR} 0A${rx + CLEAR} ${ry + CLEAR} 0 0 0 ${rx + CLEAR} 0A${rx + CLEAR} ${ry - CLEAR} 0 0 1 ${-rx - CLEAR} 0Z`;
 const PLACE = `translate(${orbit.cx} ${orbit.cy}) rotate(${-orbit.tilt})`;
 
-const line = (d, ink) =>
-  `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${orbit.width}" stroke-linecap="round"/>`;
+/** The two halves of the line, and the slice of the S it needs, for one weight. */
+function shapes({ width, r, gap, clear }) {
+  // The line starts a fixed gap below the dot, so it leads to it without touching.
+  let start = DOT_AT;
+  const reach = r + gap + width / 2;
+  while (Math.hypot(point(start)[0] - dot[0], point(start)[1] - dot[1]) < reach) start += 0.001;
+  // Front: from the dot round to the far left. Back: carries on behind the S.
+  const front = `M${xy(start)}${arcTo(Math.PI)}`;
+  const { rx, ry } = orbit;
+  return {
+    front,
+    whole: `${front}${arcTo(1.5 * Math.PI)}`,
+    slice: `M${-rx - clear} 0A${rx + clear} ${ry + clear} 0 0 0 ${rx + clear} 0A${rx + clear} ${ry - clear} 0 0 1 ${-rx - clear} 0Z`,
+  };
+}
+
+const line = (d, ink, width) =>
+  `<path class="ring" d="${d}" fill="none" stroke="${ink}" stroke-width="${width}" stroke-linecap="round"/>`;
 const mask = (id, body) =>
   `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>${body}</mask>`;
 
 /**
- * The full mark. Nothing is painted in the ground colour, so it works on any ground.
+ * The mark. Nothing is painted in the ground colour, so it works on any ground.
  * In one ink the back of the ring also needs a gap where it meets the S.
  */
-function mark({ s, ring, spot }, id) {
-  const oneInk = s === ring;
-  const behind = oneInk
-    ? `${mask(
-        `${id}-b`,
-        `<path d="${S}" transform="${SLANT}" fill="#000" stroke="#000" stroke-width="44"/>`,
-      )}<g mask="url(#${id}-b)">${line(WHOLE, ring)}</g>`
-    : line(WHOLE, ring);
+function mark({ s, ring, spot }, id, weight = FULL) {
+  const { front, whole, slice } = shapes(weight);
+  const back = line(whole, ring, weight.width);
+  const behind =
+    s === ring
+      ? `${mask(
+          `${id}-b`,
+          `<path d="${S}" transform="${SLANT}" fill="#000" stroke="#000" stroke-width="44"/>`,
+        )}<g mask="url(#${id}-b)">${back}</g>`
+      : back;
   return (
     `<g transform="translate(-18 0)">` +
     behind +
-    mask(`${id}-f`, `<path transform="${PLACE}" d="${SLICE}" fill="#000"/>`) +
+    mask(`${id}-f`, `<path transform="${PLACE}" d="${slice}" fill="#000"/>`) +
     `<g mask="url(#${id}-f)"><path d="${S}" transform="${SLANT}" fill="${s}"/></g>` +
-    line(FRONT, ring) +
-    `<circle cx="${dot[0].toFixed(1)}" cy="${dot[1].toFixed(1)}" r="${DOT.r}" fill="${spot}"/></g>`
+    line(front, ring, weight.width) +
+    `<circle cx="${dot[0].toFixed(1)}" cy="${dot[1].toFixed(1)}" r="${weight.r}" fill="${spot}"/></g>`
   );
 }
 
@@ -86,14 +95,18 @@ const inks = {
   paper: { s: color.paper, ring: color.paper, spot: color.paper },
 };
 
-// 32 px and under: the ring would turn to mush, so only the S and the dot remain.
-const small = (s) =>
-  `<g transform="translate(512 512) scale(1.12) translate(-512 -512) translate(-90 23)"><path d="${S}" transform="${SLANT}" fill="${s}"/><circle cx="872" cy="262" r="96" fill="${s}"/></g>`;
+// The small drawing is the same mark with a heavier line, filling a little more of its tile.
+const small = (set, id) =>
+  `<g transform="translate(512 512) scale(1.07) translate(-512 -512)">${mark(set, id, SMALL)}</g>`;
 
 const svg = (viewBox, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">\n  <title>Sunny</title>\n  ${body}\n</svg>\n`;
-const tile = (radius, body) =>
-  `<rect width="1024" height="1024" rx="${radius}" fill="${color.orange}"/>${body}`;
+const tile = (radius, body, ground = color.orange) =>
+  `<rect class="tile" width="1024" height="1024" rx="${radius}" fill="${ground}"/>${body}`;
+// Light mode is the orange tile. Dark mode is a navy tile with the line in orange.
+const dark = (radius, body) => tile(radius, body, color.navy);
+// For the web mark, which follows the system setting by itself.
+const FOLLOW = `<style>@media (prefers-color-scheme: dark) { .tile { fill: ${color.navy} } .ring { stroke: ${color.orange} } }</style>`;
 // Platforms that cut their own corners also crop inwards, so the mark shrinks to stay inside.
 const inset = (body) =>
   `<g transform="translate(512 512) scale(0.9) translate(-512 -512)">${body}</g>`;
@@ -123,27 +136,30 @@ const lockup = (set, ink, id) =>
 const files = {
   "icon.svg": svg("0 0 1024 1024", tile(224, mark(inks.tile, "i"))),
   "icon-square.svg": svg("0 0 1024 1024", tile(0, inset(mark(inks.tile, "q")))),
-  "favicon.svg": svg("0 0 1024 1024", tile(224, small(color.paper))),
+  "favicon.svg": svg("0 0 1024 1024", tile(224, small(inks.tile, "f"))),
+  "icon-dark.svg": svg("0 0 1024 1024", dark(224, mark(inks.onDark, "k"))),
+  "icon-dark-square.svg": svg("0 0 1024 1024", dark(0, inset(mark(inks.onDark, "kq")))),
+  "favicon-dark.svg": svg("0 0 1024 1024", dark(224, small(inks.onDark, "kf"))),
   "mark.svg": svg(BOUNDS, mark(inks.onLight, "l")),
   "mark-dark-ground.svg": svg(BOUNDS, mark(inks.onDark, "d")),
   "mark-mono-navy.svg": svg(BOUNDS, mark(inks.navy, "n")),
   "mark-mono-paper.svg": svg(BOUNDS, mark(inks.paper, "p")),
-  "mark-small.svg": svg("90 138 844 748", small(color.orange)),
+  "mark-small.svg": svg("40 150 960 724", small(inks.onLight, "sl")),
+  "mark-small-dark-ground.svg": svg("40 150 960 724", small(inks.onDark, "sd")),
   "wordmark.svg": svg("0 -2 660 156", word(color.navy)),
   "wordmark-dark-ground.svg": svg("0 -2 660 156", word(color.paper)),
   "lockup.svg": svg("0 -24 870 182", lockup(inks.onLight, color.navy, "ll")),
   "lockup-dark-ground.svg": svg("0 -24 870 182", lockup(inks.onDark, color.paper, "ld")),
 };
 
-// [png name, source svg, size]
-const rasters = [
-  ...[1024, 512, 256, 192, 128, 64, 48].map((n) => [`icon-${n}.png`, "icon.svg", n]),
-  ["icon-32.png", "favicon.svg", 32],
-  ["icon-24.png", "favicon.svg", 24],
-  ["icon-16.png", "favicon.svg", 16],
-  ["icon-maskable-512.png", "icon-square.svg", 512],
-  ["apple-touch-icon-180.png", "icon-square.svg", 180],
+// [png name, source svg, size]. The same set for each mode.
+const rasterSet = (mode) => [
+  ...[1024, 512, 256, 192, 128, 64, 48].map((n) => [`icon${mode}-${n}.png`, `icon${mode}.svg`, n]),
+  ...[32, 24, 16].map((n) => [`icon${mode}-${n}.png`, `favicon${mode}.svg`, n]),
+  [`icon${mode}-maskable-512.png`, `icon${mode}-square.svg`, 512],
+  [`apple-touch-icon${mode}-180.png`, `icon${mode}-square.svg`, 180],
 ];
+const rasters = [...rasterSet(""), ...rasterSet("-dark")];
 
 /** A Windows .ico whose entries are PNG images. */
 function ico(images) {
@@ -181,9 +197,14 @@ function installAppIcons() {
   const app = (...p) => path.join(here, "..", "apps", ...p);
   const desktop = (name) => app("desktop", "src-tauri", "icons", name);
   // The web mark is the favicon and the 20 px sidebar logo, so it takes the small drawing.
+  // It switches to the dark version with the system setting.
   fs.writeFileSync(
     app("web", "public", "mark.svg"),
-    files["favicon.svg"].replace("<title>Sunny</title>", "<title>Sunny OS</title>"),
+    files["favicon.svg"].replace(
+      "<title>Sunny</title>",
+      `<title>Sunny OS</title>
+  ${FOLLOW}`,
+    ),
   );
   for (const [name, size] of [
     ["32x32.png", 32],
@@ -229,10 +250,12 @@ async function main() {
   await browser.close();
 
   const sizes = [16, 24, 32, 48, 64, 128, 256];
-  fs.writeFileSync(
-    out("png", "sunny.ico"),
-    ico(sizes.map((n) => [n, fs.readFileSync(out("png", `icon-${n}.png`))])),
-  );
+  for (const mode of ["", "-dark"]) {
+    fs.writeFileSync(
+      out("png", `sunny${mode}.ico`),
+      ico(sizes.map((n) => [n, fs.readFileSync(out("png", `icon${mode}-${n}.png`))])),
+    );
+  }
   installAppIcons();
 }
 
