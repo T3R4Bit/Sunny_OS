@@ -15,6 +15,7 @@ const PAGES: [string, string, string][] = [
   ["settings", "/settings", "Settings"],
   ["ask", "/ask", "Ask"],
   ["todos", "/todos", "To-dos"],
+  ["network", "/network", "Network"],
 ];
 
 test("alarms", async ({ page }) => {

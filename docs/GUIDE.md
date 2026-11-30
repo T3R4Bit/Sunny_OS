@@ -18,6 +18,7 @@ core.
 | To-dos | Add, edit and finish to-dos, or let the brain dump find them in free text |
 | Observer | A live picture of agent activity |
 | Ask | Questions about Sunny OS |
+| Network | A drawing of what core talks to, and how busy each reporting machine is |
 | Alarms | One-time alarms and reminders with typed times |
 | Projects | Hermes projects and sessions |
 | Money | Balances and spending, read only |

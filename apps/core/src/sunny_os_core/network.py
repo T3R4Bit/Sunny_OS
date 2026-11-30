@@ -96,6 +96,10 @@ def endpoints_for(settings: Settings) -> list[Endpoint]:
         Endpoint("tts", s.tts_url),
     ]
     for key, url in s.metric_endpoints.items():
+        if url == "local":
+            url = "http://localhost"
+        elif url == "hermes":
+            url = s.hermes_url
         found.append(Endpoint("metrics", url, key.split("/")[0]))
     if s.openweather_key.get_secret_value() and s.lat and s.lon:
         found.append(Endpoint("weather", "https://api.openweathermap.org"))

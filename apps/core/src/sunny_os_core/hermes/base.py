@@ -204,6 +204,10 @@ class HermesAdapter(abc.ABC):
     async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
         """For this chat only."""
 
+    async def system_stats(self) -> dict:
+        """CPU, memory and disk of the machine Hermes runs on."""
+        raise HermesUnavailable("no machine figures")
+
     @abc.abstractmethod
     async def notes(self) -> NotesRead:
         """Each profile's SOUL, memory files and skills. Read only."""

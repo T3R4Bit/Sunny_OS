@@ -50,6 +50,7 @@ export function baseCommands(): Command[] {
     page("Health", "/health"),
     page("Chats", "/chats"),
     page("Subagents", "/agents"),
+    page("Network", "/network", "chat"),
     page("Settings", "/settings"),
     page("Kiosk view", "/kiosk"),
     page("Morning debrief", "/debrief?mode=morning"),

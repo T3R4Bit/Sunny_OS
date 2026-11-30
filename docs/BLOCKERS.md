@@ -15,7 +15,7 @@ the rest of the app keeps working.
 | 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT`, `SUNNY_OS_LON`. Past days (up to 92) are filled from Open-Meteo, which needs no key. |
 | 4 | Garmin | `GARMIN_EMAIL`, `GARMIN_PASSWORD`, `SUNNY_OS_GARMIN_TOKENSTORE` (a writable folder). If the account uses two-factor sign-in, the first login has to be done by hand once to fill the token store. The 365-day backfill runs once on the first sync. |
 | 5 | Money | **Choose a source** (below). Until then: `SUNNY_OS_MONEY_CSV_DIR` with `accounts.csv` (name, kind, balance, as_of), `transactions*.csv` (date, account, merchant, category, amount; negative is money out) and optionally `holdings.csv` (symbol, name, quantity, value, cost_basis). |
-| 6 | System metrics | `SUNNY_OS_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server. |
+| 6 | System metrics | `SUNNY_OS_METRICS_TARGETS`, for example `TrueNAS=http://host:9100/metrics,M-700=http://sunshine-m700:9100/metrics,LLM=http://llm:9100/metrics,LLM/gpu=http://llm:9835/metrics`. Needs `node_exporter` on each host and `nvidia_gpu_exporter` on the GPU server, except where the target is the word `local` (this computer) or `hermes` (the machine Hermes runs on), which need nothing. |
 | 7 | Research | `SUNNY_OS_RESEARCH_ALLOWLIST`: the hosts night research may fetch. Empty means nothing is fetched. |
 | 8 | Vault | `SUNNY_OS_VAULT_PATH`: the Obsidian folder on the Docker host, writable by uid 10001. |
 

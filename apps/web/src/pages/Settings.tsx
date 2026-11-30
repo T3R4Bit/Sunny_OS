@@ -23,7 +23,6 @@ import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import { HermesNotes } from "./HermesNotes";
 import Integrations from "./Integrations";
 import { DefaultModel } from "./ModelPicker";
-import NetworkPanel from "./NetworkPanel";
 import Notifications from "./Notifications";
 import QueuePanel from "./QueuePanel";
 
@@ -31,7 +30,6 @@ type Preset = Schemas["DeviceCreate"]["preset"];
 type StateName = Schemas["Correction"]["state"];
 
 export default function Settings() {
-  const [checks, setChecks] = useState(0);
   const admin = useScope("admin");
   const chat = useScope("chat");
   const info = useResource<SettingsInfo>(() => unwrap(api.GET("/api/settings")), "settings");
@@ -54,8 +52,7 @@ export default function Settings() {
         </Button>
       </header>
       <div className="columns">
-        <Integrations onChecked={() => setChecks((n) => n + 1)} />
-        <NetworkPanel checks={checks} />
+        <Integrations />
         <QueuePanel />
         <Notifications />
         {admin && <DefaultModel />}

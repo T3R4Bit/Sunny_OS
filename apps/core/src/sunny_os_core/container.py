@@ -125,7 +125,7 @@ class Core:
                 else weather.UnconfiguredWeather()
             )
             self.system = (
-                system.PrometheusSystem(s.metric_endpoints)
+                system.PrometheusSystem(s.metric_endpoints, self.hermes.system_stats)
                 if s.metric_endpoints
                 else system.UnconfiguredSystem()
             )

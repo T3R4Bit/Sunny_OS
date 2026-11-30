@@ -14,6 +14,7 @@ const Health = lazy(() => import("../pages/Health"));
 const Chats = lazy(() => import("../pages/Chats"));
 const Alarms = lazy(() => import("../pages/Alarms"));
 const Todos = lazy(() => import("../pages/Todos"));
+const Network = lazy(() => import("../pages/Network"));
 const Agents = lazy(() => import("../pages/Agents"));
 const Ask = lazy(() => import("../pages/Ask"));
 const Settings = lazy(() => import("../pages/Settings"));
@@ -41,6 +42,7 @@ const SECTIONS: Entry[] = [
   { path: "/health", title: "Health", page: Health },
   { path: "/chats", title: "Chats", page: Chats },
   { path: "/agents", title: "Subagents", page: Agents },
+  { path: "/network", title: "Network", page: Network, scope: "chat" },
 ];
 const SETTINGS: Entry = { path: "/settings", title: "Settings", page: Settings };
 const ALL = [...PRIMARY, ...SECTIONS, SETTINGS];

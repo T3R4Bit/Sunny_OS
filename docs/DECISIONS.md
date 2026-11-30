@@ -25,6 +25,10 @@ zustand, react-grid-layout, a chart library.
 
 ## Core
 
+**Two metrics targets need nothing installed** (2026-11-30). `local` reads the computer core runs on
+(with `psutil`), and `hermes` asks Hermes for the machine it runs on. Other machines still need an
+exporter. The network map has its own page, with a drawing, and left Settings.
+
 **Models are picked the way Hermes picks them** (2026-11-30). The list is Hermes's own. A pick in a
 chat uses `config.set` with `--session`; the default for new chats uses `/api/model/set`, which
 writes Hermes's configuration and so needs the `admin` scope. Provider keys are not handled here:

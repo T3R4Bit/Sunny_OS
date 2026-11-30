@@ -15,6 +15,8 @@ DEFAULT_WEIGHTS = (
 )
 DEFAULT_ROUTES = "info=homeassistant,important=homeassistant,wake=homeassistant"
 DEFAULT_LIMITS = "homeassistant=10/600"
+#: Metrics targets that are not addresses: this computer, and the machine Hermes reports on.
+BUILTIN_METRICS = ("local", "hermes")
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
@@ -128,7 +130,8 @@ class Settings(BaseSettings):
         # Addresses can carry credentials, and a calendar list is several secrets in one.
         secret += [*self.calendar_urls, self.hermes_url]
         secret += [self.homeassistant_url, self.stt_url, self.tts_url]
-        secret += [self.garmin_email, *self.metric_endpoints.values()]
+        secret.append(self.garmin_email)
+        secret += [v for v in self.metric_endpoints.values() if v not in BUILTIN_METRICS]
         return sorted({s for s in secret if len(s) >= 4}, key=len, reverse=True)
 
     @property
