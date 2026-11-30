@@ -83,6 +83,11 @@ CREATE TABLE IF NOT EXISTS deliveries (
   attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT NOT NULL, sent_at TEXT,
   detail TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS deliveries_status ON deliveries (status, next_attempt_at);
+CREATE TABLE IF NOT EXISTS chat_splits (
+  child_id TEXT PRIMARY KEY, parent_id TEXT NOT NULL, profile TEXT NOT NULL,
+  title TEXT NOT NULL, parent_title TEXT NOT NULL, request_id TEXT NOT NULL,
+  position INTEGER NOT NULL, created_at TEXT NOT NULL,
+  UNIQUE (parent_id, request_id, position));
 """
 
 Row = dict[str, Any]

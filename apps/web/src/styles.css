@@ -630,6 +630,10 @@ pre.wrapped {
   overflow-wrap: anywhere;
 }
 
+.split-links {
+  padding-block: var(--space-1);
+}
+
 /* ── overlays ───────────────────────────────────────────────────────────── */
 
 .banner {

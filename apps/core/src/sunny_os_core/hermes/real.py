@@ -566,6 +566,7 @@ class RealHermes(HermesAdapter):
             message_count=int(row.get("message_count") or 0),
             pinned=bool(row.get("pinned")),
             source=str(row.get("source") or ""),
+            cwd=str(row["cwd"]) if row.get("cwd") else None,
         )
 
     async def project(self, profile: str, project_id: str) -> ProjectDetail:
@@ -725,11 +726,19 @@ class RealHermes(HermesAdapter):
     # ── writes ────────────────────────────────────────────────────────────────
 
     async def create_session(
-        self, profile: str, cwd: str | None, title: str | None, request_id: str
+        self,
+        profile: str,
+        cwd: str | None,
+        title: str | None,
+        request_id: str,
+        parent_id: str | None = None,
     ) -> SessionCreated:
+        # Hermes refuses unknown or empty extras, so a parent is named only when there is one.
+        linked = {"parent_session_id": parent_id} if parent_id else {}
         result = await self.rpc(
             "session.create",
             {
+                **linked,
                 "profile": profile,
                 "cwd": cwd,
                 "cwd_explicit": True if cwd else None,
@@ -741,6 +750,10 @@ class RealHermes(HermesAdapter):
         live_id, stored = str(result["session_id"]), str(result["stored_session_id"])
         self._sessions[live_id] = SessionMeta(live_id, stored, profile, title or "")
         return SessionCreated(id=stored, live_id=live_id)
+
+    async def running_chats(self, chat_ids: set[str]) -> set[str]:
+        busy = ("working", "streaming", "waiting")
+        return {m.stored_id for m in self._sessions.values() if m.status in busy} & chat_ids
 
     def _live_meta(self, chat_id: str) -> SessionMeta | None:
         return next((m for m in self._sessions.values() if m.stored_id == chat_id), None)

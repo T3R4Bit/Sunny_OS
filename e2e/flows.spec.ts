@@ -133,6 +133,24 @@ test("sleep: toggle, dim, and the confirm window", async ({ page }) => {
   await expect(page.locator(".dim-veil")).not.toHaveAttribute("data-on", "true");
 });
 
+test("split a chat into linked chats", async ({ page }) => {
+  await open(page, "/chats/c-1?profile=default");
+  await page.getByRole("button", { name: "Split", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("textbox", { name: "Tasks, one per line" })
+    .fill("Compare the two options\nDraft the reply");
+  await dialog.getByRole("button", { name: "Start 2 chats" }).click();
+  const links = page.getByRole("navigation", { name: "Linked chats" });
+  await expect(links.getByRole("link")).toHaveCount(2);
+  await expect(page.getByText("Draft the reply").first()).toBeVisible();
+  await expect(page.locator(".notice")).toHaveCount(0, { timeout: 15000 });
+  await page.screenshot({ path: "docs/screenshots/split-chats.png" });
+  await links.getByRole("link", { name: "Draft the reply" }).click();
+  await expect(links).toContainText("Split from");
+  await expect(page.getByRole("button", { name: "Split", exact: true })).toHaveCount(0);
+});
+
 test("external links ask first", async ({ page }) => {
   await open(page, "/chats/c-1?profile=default");
   await page.evaluate(() => 0);

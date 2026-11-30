@@ -310,6 +310,14 @@ The iridescent seam, grain and vignette are gone. Orange and gold sit closer tog
 yellow and blue, so state keeps its text label and is not told by colour alone. Still dark only.
 The animated avatar from `brand/avatar.html` is not in the app.
 
+**Split chats are started by the owner and linked by Sunny OS** (2026-11-30). A chat can be
+split into up to four new chats, one per written task, only from a dialog the owner confirms. At
+most four split chats run at once, and a split chat cannot be split again. Each is created with
+`parent_session_id`, in the parent's folder, and gets only its task. Sunny OS keeps the link in its
+own database, so it does not depend on how Hermes lists related chats. Not included: sending a
+report back to the parent, a spending limit for one split, or narrower tools for the new chats,
+which Hermes's `session.create` does not offer.
+
 **Subagents are shown and controlled, not started** (2026-11-30). Sunny OS lists what Hermes
 reports as running, shows the end of a child's output, and can stop it, add an instruction or pause
 new ones. The page asks every three seconds while open. Hermes takes controls only for children of

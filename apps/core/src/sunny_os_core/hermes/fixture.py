@@ -87,6 +87,7 @@ class FixtureHermes(HermesAdapter):
         self._created: dict[str, str] = {}
         self._threads: dict[str, list[ChatMessage]] = {}
         self._chats: dict[str, ChatRow] = {}
+        self._replying: set[str] = set()
         self._approvals: dict[str, ApprovalItem] = {}
         self.log: list[dict] = json.loads(
             resources.files("sunny_os_core.fixtures").joinpath("events.fixture.json").read_text()
@@ -407,8 +408,17 @@ class FixtureHermes(HermesAdapter):
             live_id=f"live-{chat_id}",
         )
 
+    async def running_chats(self, chat_ids: set[str]) -> set[str]:
+        live = {i for i, s in self._live.items() if s.status in ("working", "waiting")}
+        return (live | self._replying) & chat_ids
+
     async def create_session(
-        self, profile: str, cwd: str | None, title: str | None, request_id: str
+        self,
+        profile: str,
+        cwd: str | None,
+        title: str | None,
+        request_id: str,
+        parent_id: str | None = None,
     ) -> SessionCreated:
         if request_id in self._created:
             chat_id = self._created[request_id]
@@ -434,6 +444,7 @@ class FixtureHermes(HermesAdapter):
             ChatMessage(id=f"{chat_id}-{next(self._ids)}", role="user", text=text, ts=now)
         )
         chat.last_active, chat.message_count = now, chat.message_count + 1
+        self._replying.add(chat_id)
         self._spawn(self._reply(chat_id))
         return f"live-{chat_id}", "streaming"
 
@@ -464,6 +475,7 @@ class FixtureHermes(HermesAdapter):
             ChatMessage(id=f"{chat_id}-{tool_id}", role="tool", tool=done, ts=now),
             ChatMessage(id=f"{chat_id}-{next(self._ids)}", role="assistant", text=REPLY, ts=now),
         ]
+        self._replying.discard(chat_id)
         delta("complete", REPLY)
 
     async def interrupt(self, profile: str, chat_id: str) -> None:

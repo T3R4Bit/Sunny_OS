@@ -786,6 +786,29 @@
         "title": "ChatDelta",
         "type": "object"
       },
+      "ChatLink": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "profile",
+          "title"
+        ],
+        "title": "ChatLink",
+        "type": "object"
+      },
       "ChatList": {
         "properties": {
           "chats": {
@@ -911,6 +934,17 @@
       },
       "ChatRow": {
         "properties": {
+          "cwd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cwd"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -963,10 +997,65 @@
         "title": "ChatRow",
         "type": "object"
       },
+      "ChatSplit": {
+        "properties": {
+          "profile": {
+            "default": "default",
+            "title": "Profile",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 70,
+            "minLength": 8,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks",
+          "request_id"
+        ],
+        "title": "ChatSplit",
+        "type": "object"
+      },
+      "ChatSplitResult": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChatLink"
+            },
+            "title": "Children",
+            "type": "array"
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "title": "ChatSplitResult",
+        "type": "object"
+      },
       "ChatThread": {
         "properties": {
           "chat": {
             "$ref": "#/components/schemas/ChatRow"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChatLink"
+            },
+            "title": "Children",
+            "type": "array"
           },
           "live_id": {
             "anyOf": [
@@ -985,6 +1074,16 @@
             },
             "title": "Messages",
             "type": "array"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "running": {
             "default": false,
@@ -5927,6 +6026,58 @@
           }
         },
         "summary": "Move Chat",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/chats/{chat_id}/split": {
+      "post": {
+        "operationId": "split_api_chats__chat_id__split_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_id",
+            "required": true,
+            "schema": {
+              "title": "Chat Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatSplit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSplitResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Split",
         "tags": [
           "workspace"
         ]

@@ -141,8 +141,17 @@ class HermesAdapter(abc.ABC):
 
     @abc.abstractmethod
     async def create_session(
-        self, profile: str, cwd: str | None, title: str | None, request_id: str
+        self,
+        profile: str,
+        cwd: str | None,
+        title: str | None,
+        request_id: str,
+        parent_id: str | None = None,
     ) -> SessionCreated: ...
+
+    @abc.abstractmethod
+    async def running_chats(self, chat_ids: set[str]) -> set[str]:
+        """Which of these chats have a turn in progress or waiting on an answer."""
 
     @abc.abstractmethod
     async def submit(self, profile: str, chat_id: str, text: str) -> tuple[str, str]:

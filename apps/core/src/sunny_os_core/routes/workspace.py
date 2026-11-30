@@ -13,6 +13,8 @@ from ..schemas import (
     ChatList,
     ChatMove,
     ChatPatch,
+    ChatSplit,
+    ChatSplitResult,
     ChatThread,
     FileList,
     Ok,
@@ -26,6 +28,7 @@ from ..schemas import (
     Workspaces,
 )
 from ..sleep.service import chat_phrase
+from ..splits import SplitRefused
 from .deps import Core, get_core, require
 
 router = APIRouter(prefix="/api", tags=["workspace"])
@@ -75,7 +78,7 @@ async def chats(
 async def thread(
     chat_id: str, profile: str = "default", core: Core = Depends(get_core)
 ) -> ChatThread:
-    return await hermes_call(core.hermes.thread(profile, chat_id))
+    return core.splits.link(await hermes_call(core.hermes.thread(profile, chat_id)))
 
 
 @router.patch("/chats/{chat_id}", response_model=Ok, dependencies=[Depends(chat)])
@@ -110,6 +113,16 @@ async def send(chat_id: str, body: PromptIn, core: Core = Depends(get_core)) -> 
         text += "\n\n" + "\n".join(f"@file:{path}" for path in body.attachments)
     live_id, status = await hermes_call(core.hermes.submit(body.profile, chat_id, text))
     return PromptAccepted(live_id=live_id, status=status)
+
+
+@router.post("/chats/{chat_id}/split", response_model=ChatSplitResult, dependencies=[Depends(chat)])
+async def split(chat_id: str, body: ChatSplit, core: Core = Depends(get_core)) -> ChatSplitResult:
+    core.sleep.signal("activity", "chat")
+    work = core.splits.split(body.profile, chat_id, body.tasks, body.request_id)
+    try:
+        return ChatSplitResult(children=await hermes_call(work))
+    except SplitRefused as error:
+        raise HTTPException(409, str(error)) from error
 
 
 @router.post("/chats/{chat_id}/interrupt", response_model=Ok, dependencies=[Depends(chat)])
