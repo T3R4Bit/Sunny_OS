@@ -19,6 +19,7 @@ import type { ComponentType } from "react";
 import { decideApproval, setSleep, toggleTask, useApp, useScope } from "../lib/core";
 import { useNow } from "../lib/hooks";
 import { Link } from "../lib/router";
+import { QueueWidget } from "./queue";
 
 type View<K extends WidgetKey> = ComponentType<WidgetViewProps<WidgetData[K]>>;
 
@@ -353,6 +354,10 @@ export const registry: Widget[] = [
   }),
   define("system", "System", "system", 2 * MINUTE, SystemWidget as ComponentType<never>),
   define("activity", "Projects", "activity", 10 * MINUTE, ActivityWidget as ComponentType<never>, {
+    lite: false,
+  }),
+  // Reads the queue itself. Not on the kiosk, which core does not let read it.
+  define("queue", "Compute queue", null, MINUTE, QueueWidget as ComponentType<never>, {
     lite: false,
   }),
 ];
