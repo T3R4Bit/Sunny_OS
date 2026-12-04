@@ -1,5 +1,5 @@
-//! Core's address and this device's token, stored together in the OS keychain. No command returns
-//! the token, and it is only ever sent to the address it was saved with.
+//! Core's address and this sign-in's token, stored together in the OS keychain. No command returns
+//! the token, and it is only ever sent to the address it was saved with. The password is not kept.
 
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
@@ -64,17 +64,13 @@ pub fn credentials_status() -> Status {
     }
 }
 
-#[tauri::command]
-pub fn save_credentials(url: String, token: String) -> Result<(), String> {
-    let token = token.trim().to_string();
+/// `url` must already be normalised: it is the address the password was just sent to.
+pub fn save(url: String, token: String) -> Result<(), String> {
     if !token.starts_with("sos_") {
-        return Err("that is not a Sunny OS device token".into());
+        return Err("core did not return a sign-in".into());
     }
-    let value = serde_json::to_string(&Credentials {
-        url: normalise(&url)?,
-        token,
-    })
-    .map_err(|e| e.to_string())?;
+    let value = serde_json::to_string(&Credentials { url, token })
+        .map_err(|e| e.to_string())?;
     entry()?.set_password(&value).map_err(|e| e.to_string())
 }
 

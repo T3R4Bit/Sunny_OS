@@ -24,7 +24,7 @@ core.
 | Money | Balances and spending, read only |
 | Health | Readiness, sleep and check-in history |
 | Chats | Chats with agents, with approvals |
-| Settings | Integrations, the compute queue, notifications, devices and the sleep log |
+| Settings | Integrations, the compute queue, notifications, sign-ins and keys, and the sleep log |
 
 Ctrl K reaches every page and action.
 
@@ -89,7 +89,8 @@ it was last checked and when a declared key expires.
 | Connect text to speech, a voice | `SUNNY_OS_TTS_URL`, a local Kokoro server |
 | Connect the projects folder for the Project Wizard | `SUNNY_OS_PROJECTS_DIR`, an existing folder |
 | Connect the Obsidian vault | `SUNNY_OS_VAULT_DIR` |
-| Pair a phone, laptop or other device | `uv run core pair --name phone --preset phone` on the host |
+| Set or change your password | `uv run core set-password` on the host; it signs out everywhere |
+| Make a key for the Pi screen or iPhone shortcuts | Settings, or `uv run core pair --name phone --preset phone` |
 
 ## Weekly check
 

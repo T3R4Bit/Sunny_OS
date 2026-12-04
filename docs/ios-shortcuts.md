@@ -7,7 +7,7 @@ Four personal automations tell Sunny OS about Sleep Focus and the wake-up alarm.
 - **Tailscale must be connected on the iPhone** whenever these run. Core accepts tailnet addresses
   only. In the Tailscale app turn on **VPN On Demand** (or "Always on") so it is connected
   overnight. If it is off, the signal is lost and nothing retries.
-- Create a token that can send signals and nothing else: Settings → Devices → type
+- Create a key that can send signals and nothing else: Settings → Sign-ins and keys → type
   **iPhone shortcuts (signals only)**, or `core pair --name iphone --preset phone`. Copy it to the
   phone; it is shown once.
 - Note your address: `https://<core-host>.wahoo-sidewinder.ts.net/api/signals`
@@ -22,7 +22,7 @@ Four personal automations tell Sunny OS about Sleep Focus and the wake-up alarm.
 6. Add **Get Contents of URL**:
    - URL: your `/api/signals` address
    - Method: **POST**
-   - Headers: `Authorization` = `Bearer <your token>`
+   - Headers: `Authorization` = `Bearer <your key>`
    - Request Body: **JSON** with two text fields, `kind` = variable `kind`,
      `value` = variable `value`
 7. Run it once with the input `sleep_focus:off`. Allow it to connect when asked. A reply containing
@@ -60,6 +60,6 @@ time can be set in Sunny OS under Settings → Sleep.
 ## Check
 
 Settings → Sleep shows every transition with the signals behind it. If nothing appears: confirm
-Tailscale is connected, then run the automation by hand and read the reply. `401` is a wrong token,
-`403` a token without the signals scope or a non-tailnet address, `429` more than 30 signals in a
+Tailscale is connected, then run the automation by hand and read the reply. `401` is a wrong key,
+`403` a key without the signals scope or a non-tailnet address, `429` more than 30 signals in a
 minute.

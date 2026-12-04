@@ -46,7 +46,7 @@ Projects, Money, Health, Chats and Settings. [docs/GUIDE.md](docs/GUIDE.md) says
 2. On the Docker host: `cp deploy/.env.example deploy/.env`, fill it in, then
    `docker compose -f deploy/docker-compose.yml up --build -d`.
 3. Put HTTPS in front: [deploy/https.md](deploy/https.md).
-4. Pair devices: `docker compose -f deploy/docker-compose.yml exec core core pair --name laptop --preset desktop`
+4. Set your sign-in: `docker compose -f deploy/docker-compose.yml exec core core set-password`
 5. Check Hermes: `docker compose -f deploy/docker-compose.yml exec core core hermes-check`
 6. iPhone: [docs/ios-shortcuts.md](docs/ios-shortcuts.md).
 7. Pi: `bash deploy/pi-kiosk.sh https://<core-host>/kiosk`
@@ -63,8 +63,8 @@ pnpm app:build     # installer under src-tauri/target/release/bundle/nsis
 pnpm app:dev       # development
 ```
 
-The first start asks for core's address and a desktop token. Closing the window keeps the app in the
-tray so idle and lock signals continue.
+The first start asks for core's address, your username and your password. Closing the window keeps
+the app in the tray so idle and lock signals continue.
 
 ## Development
 
@@ -82,8 +82,11 @@ things are as they are, and [docs/PROGRESS.md](docs/PROGRESS.md) for status and 
 ## Security model
 
 - Core refuses any source address outside the tailnet and loopback.
-- Each device has its own token and scopes, revocable in Settings. The web keeps it in an
+- You sign in with a password, set at a terminal with `core set-password` and stored as a scrypt
+  hash. A sign-in lapses after 30 days unused and can be ended in Settings. The web keeps it in an
   httpOnly, Secure, SameSite=Strict cookie; the desktop keeps it in the OS keychain.
+- The Pi screen and the iPhone shortcuts cannot type a password, so each has a key that can only
+  show the kiosk or only send signals.
 - Hermes credentials stay in core.
 - Money is read-only and never reaches a kiosk.
 - Agent output is rendered as sanitised markdown; links ask before opening; the CSP allows no

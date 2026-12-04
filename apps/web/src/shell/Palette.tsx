@@ -57,7 +57,7 @@ export function baseCommands(): Command[] {
     page("Night debrief", "/debrief?mode=night"),
     page("Edit dashboard layout", "/?edit=1"),
     page("Sleep log and corrections", "/settings"),
-    page("Devices and tokens", "/settings", "admin"),
+    page("Sign-ins and keys", "/settings", "admin"),
     action("sleep", "Going to bed", () => void setSleep("sleeping")),
     action("awake", "I'm awake", () => void setSleep("awake")),
     action("cant", "Can't sleep", () => void setSleep("cant_sleep")),

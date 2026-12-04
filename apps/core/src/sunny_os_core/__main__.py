@@ -1,14 +1,15 @@
-"""``uv run core [serve|pair|devices|revoke|openapi|hermes-check]``."""
+"""``uv run core [serve|set-password|pair|devices|revoke|openapi|hermes-check]``."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import json
 import sys
 from pathlib import Path
 
-from .auth import PRESETS, AuthStore
+from .auth import KEY_PRESETS, PRESETS, AuthStore
 from .clock import Clock
 from .config import Settings
 from .db import Database
@@ -72,15 +73,32 @@ async def hermes_check(settings: Settings) -> int:
     return 1 if failures else 0
 
 
+def set_password(store: AuthStore) -> None:
+    """Asks at the terminal, so the password is never in a command line or a file."""
+    if not sys.stdin.isatty():
+        sys.exit("run this in a terminal, where it can ask for the password")
+    current = store.account()
+    username = input(f"Username [{current}]: " if current else "Username: ").strip() or current
+    password = getpass.getpass("New password: ")
+    if getpass.getpass("Same password again: ") != password:
+        sys.exit("the two passwords differ; nothing changed")
+    try:
+        ended = store.set_password(username or "", password)
+    except ValueError as error:
+        sys.exit(f"{error}; nothing changed")
+    print(f"password set. Signed out: {ended}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="core")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("serve", help="run the service (default)")
-    pair = sub.add_parser("pair", help="create a device token")
+    sub.add_parser("set-password", help="set the sign-in username and password")
+    pair = sub.add_parser("pair", help="create a key for the Pi screen or iPhone shortcuts")
     pair.add_argument("--name", required=True)
-    pair.add_argument("--preset", choices=sorted(PRESETS), required=True)
-    sub.add_parser("devices", help="list devices")
-    revoke = sub.add_parser("revoke", help="revoke a device")
+    pair.add_argument("--preset", choices=KEY_PRESETS, required=True)
+    sub.add_parser("devices", help="list sign-ins and keys")
+    revoke = sub.add_parser("revoke", help="end a sign-in or revoke a key")
     revoke.add_argument("device_id")
     export = sub.add_parser("openapi", help="write the OpenAPI schema")
     export.add_argument("path", type=Path)
@@ -88,15 +106,19 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     settings = Settings()
 
-    if args.command == "pair":
+    if args.command == "set-password":
+        set_password(_auth(settings))
+    elif args.command == "pair":
         device, token = _auth(settings).create(args.name, PRESETS[args.preset])
-        print(f"device {device.id}  scopes: {' '.join(sorted(device.scopes))}")
-        print("token (shown once):")
+        print(f"key {device.id}  scopes: {' '.join(sorted(device.scopes))}")
+        print("key (shown once):")
         print(token)
     elif args.command == "devices":
         for row in _auth(settings).list():
             state = "revoked" if row["revoked_at"] else "active"
-            print(f"{row['id']}  {state:<8} {row['name']}  {' '.join(row['scopes'])}")
+            print(
+                f"{row['id']}  {state:<8} {row['kind']:<8} {row['name']}  {' '.join(row['scopes'])}"
+            )
     elif args.command == "revoke":
         if not _auth(settings).revoke(args.device_id):
             sys.exit("no active device with that id")

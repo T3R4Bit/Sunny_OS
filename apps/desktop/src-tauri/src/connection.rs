@@ -99,12 +99,59 @@ impl Core {
         Ok(Reply { status, body })
     }
 
+    /// Sends the password to core once and keeps the token it answers with.
+    pub async fn sign_in(
+        &self,
+        address: &str,
+        username: &str,
+        password: &str,
+    ) -> Result<(), String> {
+        let url = credentials::normalise(address)?;
+        let body = serde_json::json!({
+            "username": username,
+            "password": password,
+            "client": "desktop",
+        });
+        let response = self
+            .http
+            .post(format!("{url}/api/auth/login"))
+            .header("content-type", "application/json")
+            .body(body.to_string())
+            .send()
+            .await
+            .map_err(|e| format!("core is unreachable: {}", e.without_url()))?;
+        let status = response.status();
+        let text = response
+            .text()
+            .await
+            .map_err(|e| e.without_url().to_string())?;
+        let reply: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+        if !status.is_success() {
+            return Err(match reply["detail"].as_str() {
+                Some(detail) => detail.to_string(),
+                None => format!("sign-in failed ({status})"),
+            });
+        }
+        let token = reply["token"].as_str().unwrap_or_default().to_string();
+        credentials::save(url, token)
+    }
+
     fn replace(&self, next: Option<Socket>) {
         let previous = std::mem::replace(&mut *self.socket.lock().expect("socket lock"), next);
         if let Some(previous) = previous {
             previous.task.abort();
         }
     }
+}
+
+#[tauri::command]
+pub async fn sign_in(
+    core: State<'_, Core>,
+    url: String,
+    username: String,
+    password: String,
+) -> Result<(), String> {
+    core.sign_in(&url, &username, &password).await
 }
 
 #[tauri::command]

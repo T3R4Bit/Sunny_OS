@@ -345,6 +345,14 @@ agent works or writes a reply. Listening and
 speaking are left out, since the app has no microphone capture. Reduced motion shows still poses.
 It is not shown on phones, where the sidebar logo is hidden, or on the kiosk.
 
+**A password replaces device tokens** (2026-12-04, owner's choice; replaces the per-device tokens
+in `docs/SPEC.md`). One owner signs in with a username and password, set only at a terminal, so no
+page can change it. Signing in makes a session that lapses after 30 days unused. The Pi screen and
+the iPhone shortcuts keep a key, limited to the kiosk or to sending signals; Settings and the
+command line make no other kind. Setting the password ends every session and every older token that
+could do more. Until it is first set, older tokens keep working, so an upgrade locks nobody out.
+Password tries are limited per source address.
+
 **The empty dashboard space shows the compute queue** (2026-11-30, owner's choice). The widget
 reads `/api/queue` itself rather than being a polled source, so the kiosk, which core does not let
 read the queue, is not sent it.

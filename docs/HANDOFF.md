@@ -89,8 +89,8 @@ Extra tools, only if you need them:
 | Item | On a new device |
 | --- | --- |
 | `.env` and `deploy/.env` | Create from the `.env.example` files. Keep values in a password manager |
-| `data/` (database, device tokens, layout, history) | Starts empty. Pair again with `uv run core pair` |
-| The desktop app's stored token | Sign in again |
+| `data/` (database, password, keys, layout, history) | Starts empty. Run `uv run core set-password`, then make keys again |
+| The desktop app's stored sign-in | Sign in again |
 | `node_modules`, `.venv`, build output and the installer | Rebuild |
 | `.claude/` and agent chat history | Not copied. This file and the other docs carry the context |
 

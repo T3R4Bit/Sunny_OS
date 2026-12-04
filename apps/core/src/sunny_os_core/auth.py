@@ -1,4 +1,8 @@
-"""Per-device tokens with scopes."""
+"""The owner's password sign-in, and narrow keys for devices that cannot type one.
+
+Both are rows in ``devices``: a ``session`` is made by signing in and lapses when unused, and a
+``key`` is made for the Pi screen or the iPhone shortcuts.
+"""
 
 from __future__ import annotations
 
@@ -6,9 +10,11 @@ import hashlib
 import json
 import secrets
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from .clock import Clock, iso
 from .db import Database
+from .passwords import DECOY, MAX_LENGTH, MIN_LENGTH, check_password, hash_password
 
 SCOPES = ("read", "chat", "approve", "finance:read", "signals:write", "kiosk", "admin")
 
@@ -19,6 +25,9 @@ PRESETS: dict[str, tuple[str, ...]] = {
     # The Pi: read, kiosk restrictions, and the sleep toggle (granted by the kiosk scope).
     "kiosk": ("read", "kiosk"),
 }
+#: The only presets a key may have. Everything wider needs the password.
+KEY_PRESETS = ("phone", "kiosk")
+SESSION_IDLE = timedelta(days=30)
 
 TOKEN_PREFIX = "sos_"  # noqa: S105 - a prefix, not a secret
 
@@ -41,6 +50,11 @@ class Device:
         return self.scopes
 
 
+def is_narrow(scopes: set[str] | frozenset[str]) -> bool:
+    """Whether these are exactly the scopes of a key preset."""
+    return any(scopes == set(PRESETS[name]) for name in KEY_PRESETS)
+
+
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -50,7 +64,9 @@ class AuthStore:
         self.db = db
         self.clock = clock
 
-    def create(self, name: str, scopes: list[str] | tuple[str, ...]) -> tuple[Device, str]:
+    def create(
+        self, name: str, scopes: list[str] | tuple[str, ...], kind: str = "key"
+    ) -> tuple[Device, str]:
         unknown = set(scopes) - set(SCOPES)
         if unknown:
             raise ValueError(f"unknown scopes: {', '.join(sorted(unknown))}")
@@ -60,13 +76,15 @@ class AuthStore:
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)
         device = Device(secrets.token_hex(8), name, frozenset(granted))
         self.db.run(
-            "INSERT INTO devices (id, name, token_hash, scopes, created_at) VALUES (?,?,?,?,?)",
+            "INSERT INTO devices (id, name, token_hash, scopes, created_at, kind) "
+            "VALUES (?,?,?,?,?,?)",
             (
                 device.id,
                 name,
                 hash_token(token),
                 json.dumps(sorted(granted)),
                 iso(self.clock.now()),
+                kind,
             ),
         )
         return device, token
@@ -79,6 +97,9 @@ class AuthStore:
             (hash_token(token),),
         )
         if not row:
+            return None
+        if self._lapsed(row):
+            self.revoke(row["id"])
             return None
         now = iso(self.clock.now())
         if (row["last_seen"] or "")[:16] != now[:16]:
@@ -93,9 +114,74 @@ class AuthStore:
             is not None
         )
 
+    def _lapsed(self, row: dict) -> bool:
+        if row["kind"] != "session":
+            return False
+        used = datetime.fromisoformat(row["last_seen"] or row["created_at"])
+        return self.clock.now() - used > SESSION_IDLE
+
+    def account(self) -> str | None:
+        """The owner's username, once a password has been set."""
+        stored = self.db.get("account")
+        return stored["username"] if stored else None
+
+    def set_password(self, username: str, password: str) -> int:
+        """Sets the sign-in and signs out everything it does not cover.
+
+        Every session ends, and so does every old token that could do more than a key may.
+        Returns how many were revoked.
+        """
+        username = username.strip()
+        if not username or len(username) > 64:
+            raise ValueError("the username must be 1 to 64 characters")
+        if not MIN_LENGTH <= len(password) <= MAX_LENGTH:
+            raise ValueError(f"the password must be {MIN_LENGTH} to {MAX_LENGTH} characters")
+        stored = {"username": username, "password": hash_password(password)}
+        with self.db.transaction():
+            self.db.put("account", stored)
+            ended = [
+                row["id"]
+                for row in self.db.all("SELECT * FROM devices WHERE revoked_at IS NULL")
+                if row["kind"] == "session" or not is_narrow(set(json.loads(row["scopes"])))
+            ]
+            for device_id in ended:
+                self.revoke(device_id)
+        return len(ended)
+
+    def sign_in(
+        self, username: str, password: str, name: str, scopes: tuple[str, ...]
+    ) -> tuple[Device, str] | None:
+        stored = self.db.get("account")
+        if not stored or len(password) > MAX_LENGTH:
+            return None
+        known = username.strip().casefold() == stored["username"].casefold()
+        matches = check_password(password, stored["password"] if known else DECOY)
+        # Read again: the password may have changed while it was being checked.
+        if not (known and matches) or self.db.get("account") != stored:
+            return None
+        return self.create(name, scopes, kind="session")
+
+    def key_for(self, token: str) -> Device | None:
+        """The device behind a kiosk key. A session or any other token is not one."""
+        device = self.verify(token)
+        if not device or not device.is_kiosk:
+            return None
+        row = self.db.one("SELECT kind FROM devices WHERE id = ?", (device.id,))
+        return device if row and row["kind"] == "key" else None
+
+    def end_session(self, device_id: str) -> None:
+        self.db.run(
+            "UPDATE devices SET revoked_at = ? "
+            "WHERE id = ? AND kind = 'session' AND revoked_at IS NULL",
+            (iso(self.clock.now()), device_id),
+        )
+
     def list(self) -> list[dict]:
+        for row in self.db.all("SELECT * FROM devices WHERE revoked_at IS NULL"):
+            if self._lapsed(row):
+                self.revoke(row["id"])
         rows = self.db.all(
-            "SELECT id, name, scopes, created_at, last_seen, revoked_at FROM devices "
+            "SELECT id, name, kind, scopes, created_at, last_seen, revoked_at FROM devices "
             "ORDER BY created_at DESC"
         )
         for row in rows:

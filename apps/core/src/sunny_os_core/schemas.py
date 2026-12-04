@@ -28,7 +28,18 @@ class SessionInfo(Model):
 
 
 class LoginRequest(Model):
-    token: str
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=256)
+    client: Literal["web", "desktop"] = "web"
+
+
+class LoginResult(SessionInfo):
+    #: Given to the desktop app only, which keeps it in the OS keychain. A browser gets a cookie.
+    token: str | None = None
+
+
+class KeyRequest(Model):
+    key: str = Field(max_length=200)
 
 
 class FixtureLoginRequest(Model):
@@ -38,6 +49,7 @@ class FixtureLoginRequest(Model):
 class DeviceRow(Model):
     id: str
     name: str
+    kind: Literal["session", "key"]
     scopes: list[str]
     created_at: str
     last_seen: str | None = None
@@ -46,7 +58,7 @@ class DeviceRow(Model):
 
 class DeviceCreate(Model):
     name: str = Field(min_length=1, max_length=60)
-    preset: Literal["desktop", "web", "phone", "kiosk"]
+    preset: Literal["phone", "kiosk"]
 
 
 class DeviceCreated(Model):

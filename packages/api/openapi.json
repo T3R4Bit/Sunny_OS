@@ -1534,8 +1534,6 @@
           },
           "preset": {
             "enum": [
-              "desktop",
-              "web",
               "phone",
               "kiosk"
             ],
@@ -1586,6 +1584,14 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "session",
+              "key"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "last_seen": {
             "anyOf": [
               {
@@ -1623,6 +1629,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "scopes",
           "created_at"
         ],
@@ -2316,6 +2323,20 @@
         "title": "HostStat",
         "type": "object"
       },
+      "KeyRequest": {
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "KeyRequest",
+        "type": "object"
+      },
       "Layout": {
         "properties": {
           "items": {
@@ -2436,15 +2457,89 @@
       },
       "LoginRequest": {
         "properties": {
-          "token": {
-            "title": "Token",
+          "client": {
+            "default": "web",
+            "enum": [
+              "web",
+              "desktop"
+            ],
+            "title": "Client",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 256,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 64,
+            "title": "Username",
             "type": "string"
           }
         },
         "required": [
-          "token"
+          "username",
+          "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "LoginResult": {
+        "properties": {
+          "authenticated": {
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          },
+          "device_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Name"
+          },
+          "fixtures": {
+            "title": "Fixtures",
+            "type": "boolean"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "required": [
+          "authenticated",
+          "fixtures"
+        ],
+        "title": "LoginResult",
         "type": "object"
       },
       "MigraineSpan": {
@@ -5807,6 +5902,48 @@
         ]
       }
     },
+    "/api/auth/key": {
+      "post": {
+        "description": "The Pi screen's way in: its own key, which can only ever show the kiosk.",
+        "operationId": "key_login_api_auth_key_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Key Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login_api_auth_login_post",
@@ -5825,7 +5962,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionInfo"
+                  "$ref": "#/components/schemas/LoginResult"
                 }
               }
             },

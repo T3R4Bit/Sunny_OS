@@ -17,7 +17,7 @@ import {
   Tag,
 } from "@sunny-os/ui";
 import { useState } from "react";
-import { api, report, signedOut, useScope } from "../lib/core";
+import { api, report, signedOut, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import { HermesNotes } from "./HermesNotes";
@@ -321,19 +321,20 @@ function NightPanel({ writable }: { writable: boolean }) {
 
 function Devices() {
   const devices = useResource<DeviceRow[]>(() => unwrap(api.GET("/api/devices")), "devices");
+  const mine = useApp((s) => s.session?.device_id);
   const [name, setName] = useState("");
-  const [preset, setPreset] = useState<Preset>("web");
-  const [token, setToken] = useState<string | null>(null);
+  const [preset, setPreset] = useState<Preset>("phone");
+  const [key, setKey] = useState<string | null>(null);
   const live = devices.data?.filter((d) => !d.revoked_at) ?? [];
   return (
-    <Panel title="Devices" className="span-all">
+    <Panel title="Sign-ins and keys" className="span-all">
       <form
         className="row wrap"
         onSubmit={async (event) => {
           event.preventDefault();
           try {
             const made = await unwrap(api.POST("/api/devices", { body: { name, preset } }));
-            setToken(made.token);
+            setKey(made.token);
             setName("");
             devices.reload();
           } catch (error) {
@@ -343,23 +344,21 @@ function Devices() {
       >
         <input
           type="text"
-          aria-label="Device name"
-          placeholder="Device name"
+          aria-label="Key name"
+          placeholder="Key name"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <select
-          aria-label="Device type"
+          aria-label="Key type"
           value={preset}
           onChange={(e) => setPreset(e.target.value as Preset)}
         >
-          <option value="desktop">Desktop</option>
-          <option value="web">Browser</option>
           <option value="phone">iPhone shortcuts (signals only)</option>
-          <option value="kiosk">Pi kiosk</option>
+          <option value="kiosk">Pi screen (kiosk only)</option>
         </select>
         <Button type="submit" tone="action" disabled={!name.trim()}>
-          Create token
+          Create key
         </Button>
       </form>
       {devices.error && <Empty>{devices.error}</Empty>}
@@ -367,8 +366,8 @@ function Devices() {
         <table className="data">
           <thead>
             <tr>
-              <th>Device</th>
-              <th>Scopes</th>
+              <th>Name</th>
+              <th>Access</th>
               <th>Last seen</th>
               <th />
             </tr>
@@ -376,12 +375,19 @@ function Devices() {
           <tbody>
             {live.map((d) => (
               <tr key={d.id}>
-                <td>{d.name}</td>
                 <td>
                   <span className="row wrap">
-                    {d.scopes.map((s) => (
-                      <Tag key={s}>{s}</Tag>
-                    ))}
+                    {d.name}
+                    {d.id === mine && <Tag>this one</Tag>}
+                  </span>
+                </td>
+                <td>
+                  <span className="row wrap">
+                    {d.kind === "session" ? (
+                      <Tag>signed in</Tag>
+                    ) : (
+                      d.scopes.map((s) => <Tag key={s}>{s}</Tag>)
+                    )}
                   </span>
                 </td>
                 <td className="mono">{ago(d.last_seen)}</td>
@@ -401,7 +407,7 @@ function Devices() {
                       }
                     }}
                   >
-                    Revoke
+                    {d.kind === "session" ? "Sign out" : "Revoke"}
                   </Button>
                 </td>
               </tr>
@@ -409,14 +415,14 @@ function Devices() {
           </tbody>
         </table>
       </div>
-      {token && (
-        <Dialog title="Device token, shown once" onClose={() => setToken(null)}>
-          <code className="mono token">{token}</code>
+      {key && (
+        <Dialog title="Key, shown once" onClose={() => setKey(null)}>
+          <code className="mono token">{key}</code>
           <div className="row">
-            <Button tone="action" onClick={() => void navigator.clipboard.writeText(token)}>
+            <Button tone="action" onClick={() => void navigator.clipboard.writeText(key)}>
               Copy
             </Button>
-            <Button onClick={() => setToken(null)}>Close</Button>
+            <Button onClick={() => setKey(null)}>Close</Button>
           </div>
         </Dialog>
       )}

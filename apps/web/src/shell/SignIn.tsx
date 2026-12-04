@@ -2,12 +2,16 @@ import { unwrap } from "@sunny-os/api";
 import { Button } from "@sunny-os/ui";
 import { useState } from "react";
 import { api, boot } from "../lib/core";
-import { isDesktop, saveDesktopCredentials } from "../lib/platform";
+import { isDesktop, signInDesktop } from "../lib/platform";
 
+/** A person signs in with the password. The Pi screen, which cannot type one, uses its key. */
 export default function SignIn({ kiosk }: { kiosk: boolean }) {
   const [url, setUrl] = useState("");
-  const [token, setToken] = useState("");
+  const [username, setUsername] = useState("");
+  const [secret, setSecret] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ready = secret.trim() && (kiosk || username.trim()) && (!isDesktop || url.trim());
   return (
     <main className="signin">
       <form
@@ -15,13 +19,20 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
         onSubmit={async (event) => {
           event.preventDefault();
           setError(null);
+          setBusy(true);
           try {
-            if (isDesktop) await saveDesktopCredentials(url.trim(), token.trim());
-            else await unwrap(api.POST("/api/auth/login", { body: { token: token.trim() } }));
-            setToken("");
+            if (kiosk) await unwrap(api.POST("/api/auth/key", { body: { key: secret.trim() } }));
+            else if (isDesktop) await signInDesktop(url.trim(), username.trim(), secret);
+            else {
+              const body = { username: username.trim(), password: secret, client: "web" as const };
+              await unwrap(api.POST("/api/auth/login", { body }));
+            }
+            setSecret("");
             await boot(kiosk);
           } catch (reason) {
             setError(reason instanceof Error ? reason.message : String(reason));
+          } finally {
+            setBusy(false);
           }
         }}
       >
@@ -40,20 +51,39 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
             />
           </label>
         )}
+        {!kiosk && (
+          <label className="stack">
+            Username
+            <input
+              type="text"
+              name="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </label>
+        )}
         <label className="stack">
-          Device token
+          {kiosk ? "Pi screen key" : "Password"}
           <input
             type="password"
-            autoComplete="off"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
+            name={kiosk ? "key" : "password"}
+            autoComplete={kiosk ? "off" : "current-password"}
+            value={secret}
+            onChange={(e) => setSecret(e.target.value)}
           />
         </label>
         {error && <p className="tone-alert tinted">{error}</p>}
-        <Button type="submit" tone="action" disabled={!token.trim() || (isDesktop && !url.trim())}>
+        <Button type="submit" tone="action" disabled={busy || !ready}>
           Sign in
         </Button>
-        <p className="mono faint">Create a token with: uv run core pair --name … --preset …</p>
+        <p className="mono faint">
+          {kiosk
+            ? "Make a key with: uv run core pair --name pi --preset kiosk"
+            : "First time? On the computer running Sunny: uv run core set-password"}
+        </p>
       </form>
     </main>
   );

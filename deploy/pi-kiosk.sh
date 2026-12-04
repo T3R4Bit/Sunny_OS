@@ -6,7 +6,7 @@
 #   bash pi-kiosk.sh https://<core-host>.wahoo-sidewinder.ts.net/kiosk
 #
 # Uses cage (a single-app Wayland compositor) and Chromium on tty1, so it works on Raspberry Pi OS
-# Lite and Desktop. The Pi must be on the tailnet. Sign in once with a USB keyboard using a token
+# Lite and Desktop. The Pi must be on the tailnet. Sign in once with a USB keyboard using a key
 # from `core pair --name pi --preset kiosk`; the cookie keeps it signed in.
 # Undo: sudo systemctl disable --now sunny-os-kiosk && sudo rm /etc/systemd/system/sunny-os-kiosk.service
 set -euo pipefail

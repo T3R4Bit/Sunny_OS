@@ -8,7 +8,9 @@ from ..schemas import (
     DeviceCreated,
     DeviceRow,
     FixtureLoginRequest,
+    KeyRequest,
     LoginRequest,
+    LoginResult,
     Ok,
     SessionInfo,
 )
@@ -39,6 +41,22 @@ def _set_cookie(core: Core, response: Response, token: str) -> None:
     )
 
 
+def _browser(request: Request) -> str:
+    """A short name for the sign-in list, from what the browser says it is."""
+    agent = request.headers.get("user-agent", "")
+    for mark, name in (
+        ("iPhone", "iPhone"),
+        ("iPad", "iPad"),
+        ("Android", "Android"),
+        ("Windows", "Windows"),
+        ("Macintosh", "Mac"),
+        ("Linux", "Linux"),
+    ):
+        if mark in agent:
+            return f"Browser on {name}"
+    return "Browser"
+
+
 def _guard_login(core: Core, request: Request) -> None:
     if not same_origin(request):
         raise HTTPException(403, "cross-origin request refused")
@@ -56,15 +74,39 @@ def session(request: Request, core: Core = Depends(get_core)) -> SessionInfo:
     return _info(core, device)
 
 
-@router.post("/auth/login", response_model=SessionInfo)
+@router.post("/auth/login", response_model=LoginResult)
 def login(
     body: LoginRequest, request: Request, response: Response, core: Core = Depends(get_core)
-) -> SessionInfo:
+) -> LoginResult:
     _guard_login(core, request)
-    device = core.auth.verify(body.token.strip())
+    if not core.auth.account():
+        raise HTTPException(409, "no password is set yet; run: uv run core set-password")
+    desktop = body.client == "desktop"
+    made = core.auth.sign_in(
+        body.username,
+        body.password,
+        "Desktop app" if desktop else _browser(request),
+        PRESETS[body.client],
+    )
+    if not made:
+        raise HTTPException(401, "wrong username or password")
+    device, token = made
+    if not desktop:
+        _set_cookie(core, response, token)
+    return LoginResult(**_info(core, device).model_dump(), token=token if desktop else None)
+
+
+@router.post("/auth/key", response_model=SessionInfo)
+def key_login(
+    body: KeyRequest, request: Request, response: Response, core: Core = Depends(get_core)
+) -> SessionInfo:
+    """The Pi screen's way in: its own key, which can only ever show the kiosk."""
+    _guard_login(core, request)
+    token = body.key.strip()
+    device = core.auth.key_for(token)
     if not device:
-        raise HTTPException(401, "token not recognised")
-    _set_cookie(core, response, body.token.strip())
+        raise HTTPException(401, "that is not a Pi screen key")
+    _set_cookie(core, response, token)
     return _info(core, device)
 
 
@@ -82,13 +124,19 @@ def fixture_login(
         raise HTTPException(403, "cross-origin request refused")
     name = f"fixture {body.profile}"
     # Each browser gets its own device, so one tab signing in never signs out another.
-    device, token = core.auth.create(name, PRESETS[body.profile])
+    kind = "key" if body.profile == "kiosk" else "session"
+    device, token = core.auth.create(name, PRESETS[body.profile], kind=kind)
     _set_cookie(core, response, token)
     return _info(core, device)
 
 
-@router.post("/auth/logout", response_model=Ok, dependencies=[Depends(require(kiosk=True))])
-def logout(response: Response) -> Ok:
+@router.post("/auth/logout", response_model=Ok)
+def logout(
+    response: Response,
+    device: Device = Depends(require(kiosk=True)),
+    core: Core = Depends(get_core),
+) -> Ok:
+    core.auth.end_session(device.id)
     response.delete_cookie(COOKIE, path="/")
     return Ok()
 
