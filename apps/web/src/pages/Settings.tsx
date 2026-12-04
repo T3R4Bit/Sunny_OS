@@ -24,6 +24,7 @@ import { HermesNotes } from "./HermesNotes";
 import Integrations from "./Integrations";
 import { DefaultModel } from "./ModelPicker";
 import Notifications from "./Notifications";
+import { PiUpdateControls } from "./PiUpdate";
 import QueuePanel from "./QueuePanel";
 import { WeeklyCheck } from "./WeeklyCheck";
 
@@ -55,6 +56,11 @@ export default function Settings() {
       <div className="columns">
         <Integrations />
         <QueuePanel />
+        {admin && (
+          <Panel title="Pi screen">
+            <PiUpdateControls />
+          </Panel>
+        )}
         <Notifications />
         {admin && <DefaultModel />}
         {admin && <HermesNotes />}
@@ -356,6 +362,7 @@ function Devices() {
         >
           <option value="phone">iPhone shortcuts (signals only)</option>
           <option value="kiosk">Pi screen (kiosk only)</option>
+          <option value="updater">Pi updater (updates only)</option>
         </select>
         <Button type="submit" tone="action" disabled={!name.trim()}>
           Create key

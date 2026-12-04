@@ -166,6 +166,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Build */
+        get: operations["build_api_build_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/capabilities": {
         parameters: {
             query?: never;
@@ -786,6 +803,58 @@ export interface paths {
         get: operations["observer_api_observer_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report */
+        post: operations["report_api_pi_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/task": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Task */
+        get: operations["task_api_pi_task_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_pi_update_get"];
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_pi_update_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1612,6 +1681,13 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Build */
+        Build: {
+            /** Version */
+            version: string;
+            /** Web */
+            web: string;
+        };
         /** CalendarEvent */
         CalendarEvent: {
             /** End */
@@ -2023,7 +2099,7 @@ export interface components {
              * Preset
              * @enum {string}
              */
-            preset: "phone" | "kiosk";
+            preset: "phone" | "kiosk" | "updater";
         };
         /** DeviceCreated */
         DeviceCreated: {
@@ -2704,6 +2780,71 @@ export interface components {
         Phrase: {
             /** Text */
             text: string;
+        };
+        /** PiAsk */
+        PiAsk: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "check" | "install";
+        };
+        /** PiReport */
+        PiReport: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Ok */
+            ok: boolean;
+            /** Packages */
+            packages?: string[];
+            /** Request Id */
+            request_id: string;
+            /**
+             * Waiting
+             * @default 0
+             */
+            waiting: number;
+        };
+        /** PiTask */
+        PiTask: {
+            /** Action */
+            action?: ("check" | "install") | null;
+            /** Request Id */
+            request_id?: string | null;
+        };
+        /** PiUpdate */
+        PiUpdate: {
+            /** Finished At */
+            finished_at?: string | null;
+            /** Last Action */
+            last_action?: ("check" | "install") | null;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Ok */
+            ok?: boolean | null;
+            /**
+             * Online
+             * @default false
+             */
+            online: boolean;
+            /** Packages */
+            packages?: string[];
+            /** Pending */
+            pending?: ("check" | "install") | null;
+            /** Request Id */
+            request_id?: string | null;
+            /** Requested At */
+            requested_at?: string | null;
+            /** Seen At */
+            seen_at?: string | null;
+            /** Waiting */
+            waiting?: number | null;
         };
         /** PlannedFile */
         PlannedFile: {
@@ -3827,6 +3968,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+        };
+    };
+    build_api_build_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Build"];
                 };
             };
         };
@@ -4982,6 +5143,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObserverSnapshot"];
+                };
+            };
+        };
+    };
+    report_api_pi_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PiReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiTask"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    task_api_pi_task_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiTask"];
+                };
+            };
+        };
+    };
+    status_api_pi_update_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiUpdate"];
+                };
+            };
+        };
+    };
+    ask_api_pi_update_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PiAsk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiUpdate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

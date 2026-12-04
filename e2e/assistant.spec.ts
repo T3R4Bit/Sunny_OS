@@ -129,6 +129,7 @@ test("sign-in: settings makes only narrow keys, and signing out asks for a passw
   await expect(panel.getByLabel("Key type").locator("option")).toHaveText([
     "iPhone shortcuts (signals only)",
     "Pi screen (kiosk only)",
+    "Pi updater (updates only)",
   ]);
   await expect(panel.getByText("this one")).toBeVisible();
   // Fixtures sign a new visitor in by themselves; refuse that, so the page stays signed out.
@@ -141,4 +142,14 @@ test("sign-in: settings makes only narrow keys, and signing out asks for a passw
   await page.screenshot({ path: "docs/screenshots/sign-in.png" });
   // The refused sign-in is the point of the test.
   problems.length = 0;
+});
+
+test("pi screen: check for update asks, and says it is waiting", async ({ page }) => {
+  await open(page, "/kiosk");
+  await page.getByRole("button", { name: "Update", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Check for update" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Waiting for the Pi to connect.");
+  await expect(dialog.getByRole("button", { name: "Check for update" })).toBeDisabled();
+  await page.screenshot({ path: "docs/screenshots/kiosk-update.png" });
 });

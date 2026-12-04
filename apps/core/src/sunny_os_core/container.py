@@ -43,6 +43,7 @@ from .night.research import Fetcher
 from .notes import HermesNotes
 from .notify.channels import build_channels
 from .notify.service import Notifier
+from .pi import PiUpdates
 from .reminders.service import ReminderService
 from .schemas import (
     AgentData,
@@ -93,6 +94,8 @@ class Core:
         self.db = db or Database(settings.data_dir / name)
         self.bus = EventBus()
         self.auth = AuthStore(self.db, self.clock)
+        self.pi = PiUpdates(self.db, self.clock)
+        self.pi_limit = RateLimiter(10, 60)
         self.signal_limit = RateLimiter(30, 60)
         self.login_limit = RateLimiter(10, 60)
         # The Pi screen and its taps, per device.

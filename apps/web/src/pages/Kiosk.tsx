@@ -1,10 +1,11 @@
 /** The Pi desk display: Dashboard and Observer only, touch first, plus the sleep toggle. */
-import { Button, clockTime } from "@sunny-os/ui";
-import { lazy, Suspense, useEffect } from "react";
+import { Button, clockTime, Dialog } from "@sunny-os/ui";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { setSleep, useApp } from "../lib/core";
 import { useNow } from "../lib/hooks";
 import { Link, useLocation } from "../lib/router";
 import Dashboard from "./Dashboard";
+import { PiUpdateControls } from "./PiUpdate";
 
 const Observer = lazy(() => import("./Observer"));
 
@@ -14,6 +15,7 @@ export default function Kiosk() {
   const state = useApp((s) => s.sleep?.state ?? "awake");
   const link = useApp((s) => s.link);
   const now = useNow(10_000);
+  const [updating, setUpdating] = useState(false);
 
   useEffect(() => {
     document.documentElement.classList.add("lite");
@@ -30,6 +32,7 @@ export default function Kiosk() {
           <Link to="/kiosk/observer" className="btn" aria-current={observer ? "page" : undefined}>
             Observer
           </Link>
+          <Button onClick={() => setUpdating(true)}>Update</Button>
         </nav>
         <span className="mono">
           {clockTime(new Date(now))}
@@ -56,6 +59,14 @@ export default function Kiosk() {
           <Dashboard kiosk />
         )}
       </main>
+      {updating && (
+        <Dialog title="Update this screen" onClose={() => setUpdating(false)}>
+          <PiUpdateControls screen />
+          <div className="row">
+            <Button onClick={() => setUpdating(false)}>Close</Button>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

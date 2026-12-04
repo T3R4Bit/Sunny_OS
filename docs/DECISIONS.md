@@ -345,6 +345,13 @@ agent works or writes a reply. Listening and
 speaking are left out, since the app has no microphone capture. Reduced motion shows still poses.
 It is not shown on phones, where the sidebar logo is hidden, or on the kiosk.
 
+**The Pi updates itself when asked** (2026-12-04, owner's choice). "Check for update" in Settings or
+on the screen leaves a wish in core. A timer on the Pi reads it over HTTPS with a key that can do
+nothing else, and runs what is written on the Pi: `apt-get update`, and for an install
+`apt-get upgrade` and a restart of the screen. Core opens no connection to the Pi and cannot send
+it a command. The updater and the kiosk script are never replaced remotely. The screen's own pages
+come from core, so a new Sunny OS needs only a reload there.
+
 **A password replaces device tokens** (2026-12-04, owner's choice; replaces the per-device tokens
 in `docs/SPEC.md`). One owner signs in with a username and password, set only at a terminal, so no
 page can change it. Signing in makes a session that lapses after 30 days unused. The Pi screen and
