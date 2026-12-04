@@ -1592,6 +1592,17 @@
             "title": "Kind",
             "type": "string"
           },
+          "last_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ip"
+          },
           "last_seen": {
             "anyOf": [
               {

@@ -32,14 +32,19 @@ def same_origin(connection: HTTPConnection) -> bool:
     return urlsplit(origin).netloc == connection.headers.get("host")
 
 
+def source_ip(connection: HTTPConnection) -> str | None:
+    """The caller's address, as the network guard resolved it."""
+    return connection.scope.get("state", {}).get("source_ip")
+
+
 def authenticate(connection: HTTPConnection, *, check_origin: bool) -> Device:
     core = connection.app.state.core
     header = connection.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
-        device = core.auth.verify(header[7:].strip())
+        device = core.auth.verify(header[7:].strip(), source_ip(connection))
     else:
         token = connection.cookies.get(COOKIE, "")
-        device = core.auth.verify(token) if token else None
+        device = core.auth.verify(token, source_ip(connection)) if token else None
         if device and check_origin and not same_origin(connection):
             raise HTTPException(403, "cross-origin request refused")
     if not device:

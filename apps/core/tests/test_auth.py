@@ -282,3 +282,48 @@ def test_set_password_refuses_two_different_entries(core, monkeypatch):
     with pytest.raises(SystemExit):
         command_line.set_password(core.auth)
     assert core.auth.account() is None
+
+
+def test_a_phone_key_sends_only_what_the_shortcuts_send(client, tokens):
+    phone = tokens("phone")
+
+    def send(kind, value):
+        body = {"kind": kind, "value": value}
+        return client.post("/api/signals", json=body, headers=phone).status_code
+
+    assert send("sleep_focus", "on") == 200
+    assert send("alarm_set", "07:00") == 200
+    for kind, value in (("manual", "sleeping"), ("desktop", "lock"), ("pi_touch", "touch")):
+        assert send(kind, value) == 403, kind
+    # Digits that are not 0 to 9, and times that do not exist.
+    for value in ("\u00b22:00", "24:00", "12:60"):
+        assert send("alarm_set", value) == 422, value
+
+
+def test_a_phone_key_reads_nothing(client, tokens):
+    phone = tokens("phone")
+    for path in ("/api/widgets", "/api/sleep", "/api/observer", "/api/layout", "/api/devices"):
+        assert client.get(path, headers=phone).status_code == 403, path
+
+
+def test_the_pi_screen_is_sent_only_what_it_shows(client, tokens, core):
+    import asyncio
+
+    asyncio.run(core.widgets.refresh("activity"))
+    assert "activity" not in client.get("/api/widgets", headers=tokens("kiosk")).json()
+    assert "activity" in client.get("/api/widgets", headers=tokens("web")).json()
+
+
+def test_the_pi_screen_cannot_flap_the_sleep_state(client, tokens):
+    kiosk = tokens("kiosk")
+    codes = [
+        client.post("/api/sleep/toggle", json={"state": "awake"}, headers=kiosk).status_code
+        for _ in range(20)
+    ]
+    assert codes[0] == 200 and codes[-1] == 429
+
+
+def test_settings_shows_where_a_key_was_last_used(client, core):
+    _, key = core.auth.create("pi", PRESETS["kiosk"])
+    client.get("/api/widgets", headers={"Authorization": f"Bearer {key}"})
+    assert core.auth.list()[0]["last_ip"] == "100.64.0.5"

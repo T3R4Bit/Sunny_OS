@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import __version__
 from ..auth import Device
@@ -34,7 +35,18 @@ from ..sleep.service import parse_phrase
 from .deps import Core, get_core, require
 
 router = APIRouter(prefix="/api", tags=["dashboard"])
-TOGGLE = require("read", kiosk=True, any_of=("chat", "kiosk"))
+_MAY_TOGGLE = require("read", kiosk=True, any_of=("chat", "kiosk"))
+#: All a signals-only key may send: what the iPhone shortcuts send.
+PHONE_SIGNALS = ("sleep_focus", "alarm", "alarm_set")
+_ALARM_TIME = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]")
+
+
+def TOGGLE(request: Request) -> Device:
+    """The sleep buttons. A Pi screen is limited, so its key cannot flap the state."""
+    device = _MAY_TOGGLE(request)
+    if device.is_kiosk and not get_core(request).toggle_limit.allow(device.id):
+        raise HTTPException(429, "too many changes; wait a minute")
+    return device
 
 
 @router.get("/widgets", response_model=dict[str, WidgetState])
@@ -168,8 +180,10 @@ async def signals(
         "pi_touch": {"touch"},
     }
     value = body.value.strip().lower()
+    if "read" not in device.scopes and body.kind not in PHONE_SIGNALS:
+        raise HTTPException(403, f"this key may only send: {', '.join(PHONE_SIGNALS)}")
     if body.kind == "alarm_set":
-        if value and not (len(value) == 5 and value[2] == ":" and value.replace(":", "").isdigit()):
+        if value and not _ALARM_TIME.fullmatch(value):
             raise HTTPException(422, "alarm_set takes HH:MM")
     elif value not in allowed[body.kind]:
         raise HTTPException(422, f"{body.kind} accepts: {', '.join(sorted(allowed[body.kind]))}")
@@ -183,6 +197,8 @@ async def activity(
     device: Device = Depends(require("read", kiosk=True)),
     core: Core = Depends(get_core),
 ) -> Ok:
+    if not core.activity_limit.allow(device.id):
+        raise HTTPException(429, "too much activity")
     if device.is_kiosk or body.kind == "touch":
         core.sleep.signal("pi_touch", "touch", device.id)
     else:

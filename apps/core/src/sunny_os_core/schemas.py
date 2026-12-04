@@ -53,6 +53,8 @@ class DeviceRow(Model):
     scopes: list[str]
     created_at: str
     last_seen: str | None = None
+    #: The tailnet address it was last used from.
+    last_ip: str | None = None
     revoked_at: str | None = None
 
 

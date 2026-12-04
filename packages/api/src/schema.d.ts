@@ -2045,6 +2045,8 @@ export interface components {
              * @enum {string}
              */
             kind: "session" | "key";
+            /** Last Ip */
+            last_ip?: string | null;
             /** Last Seen */
             last_seen?: string | null;
             /** Name */

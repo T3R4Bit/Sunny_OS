@@ -95,6 +95,9 @@ class Core:
         self.auth = AuthStore(self.db, self.clock)
         self.signal_limit = RateLimiter(30, 60)
         self.login_limit = RateLimiter(10, 60)
+        # The Pi screen and its taps, per device.
+        self.toggle_limit = RateLimiter(12, 60)
+        self.activity_limit = RateLimiter(60, 60)
         self.check_limit = RateLimiter(6, 60)
         self.test_limit = RateLimiter(10, 60)
         self.ask_limit = RateLimiter(12, 60)
@@ -343,7 +346,7 @@ class Core:
             Source("weather", 900, weather_now),
             Source("money", 900, self.money.snapshot, "finance:read"),
             Source("system", 15, system_hosts),
-            Source("activity", 120, self.activity.summary),
+            Source("activity", 120, self.activity.summary, kiosk=False),
         ]
 
     def _record_metrics(self, hosts: list) -> None:

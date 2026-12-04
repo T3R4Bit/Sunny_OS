@@ -119,6 +119,8 @@ class Database:
         columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(devices)")}
         if "kind" not in columns:
             self._conn.execute("ALTER TABLE devices ADD COLUMN kind TEXT NOT NULL DEFAULT 'key'")
+        if "last_ip" not in columns:
+            self._conn.execute("ALTER TABLE devices ADD COLUMN last_ip TEXT")
 
     def close(self) -> None:
         with self._lock:

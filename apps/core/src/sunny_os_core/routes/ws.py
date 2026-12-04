@@ -64,7 +64,7 @@ async def socket(ws: WebSocket) -> None:
                 subscriber.chats.add(message.session_id)
             elif message.type == "unwatch_chat" and message.session_id:
                 subscriber.chats.discard(message.session_id)
-            elif message.type == "activity":
+            elif message.type == "activity" and core.activity_limit.allow(device.id):
                 if device.is_kiosk or message.kind == "touch":
                     core.sleep.signal("pi_touch", "touch", device.id)
                 else:

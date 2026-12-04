@@ -89,7 +89,8 @@ class AuthStore:
         )
         return device, token
 
-    def verify(self, token: str) -> Device | None:
+    def verify(self, token: str, source: str | None = None) -> Device | None:
+        """The device behind a token. ``source`` is kept, so a key used from elsewhere shows."""
         if not token.startswith(TOKEN_PREFIX):
             return None
         row = self.db.one(
@@ -102,8 +103,12 @@ class AuthStore:
             self.revoke(row["id"])
             return None
         now = iso(self.clock.now())
-        if (row["last_seen"] or "")[:16] != now[:16]:
-            self.db.run("UPDATE devices SET last_seen = ? WHERE id = ?", (now, row["id"]))
+        moved = source is not None and source != row["last_ip"]
+        if moved or (row["last_seen"] or "")[:16] != now[:16]:
+            self.db.run(
+                "UPDATE devices SET last_seen = ?, last_ip = ? WHERE id = ?",
+                (now, source or row["last_ip"], row["id"]),
+            )
         return Device(row["id"], row["name"], frozenset(json.loads(row["scopes"])))
 
     def active(self, device_id: str) -> bool:
@@ -161,9 +166,9 @@ class AuthStore:
             return None
         return self.create(name, scopes, kind="session")
 
-    def key_for(self, token: str) -> Device | None:
+    def key_for(self, token: str, source: str | None = None) -> Device | None:
         """The device behind a kiosk key. A session or any other token is not one."""
-        device = self.verify(token)
+        device = self.verify(token, source)
         if not device or not device.is_kiosk:
             return None
         row = self.db.one("SELECT kind FROM devices WHERE id = ?", (device.id,))
@@ -181,8 +186,8 @@ class AuthStore:
             if self._lapsed(row):
                 self.revoke(row["id"])
         rows = self.db.all(
-            "SELECT id, name, kind, scopes, created_at, last_seen, revoked_at FROM devices "
-            "ORDER BY created_at DESC"
+            "SELECT id, name, kind, scopes, created_at, last_seen, last_ip, revoked_at "
+            "FROM devices ORDER BY created_at DESC"
         )
         for row in rows:
             row["scopes"] = json.loads(row["scopes"])

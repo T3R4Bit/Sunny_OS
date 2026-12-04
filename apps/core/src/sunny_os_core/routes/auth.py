@@ -14,7 +14,7 @@ from ..schemas import (
     Ok,
     SessionInfo,
 )
-from .deps import COOKIE, Core, authenticate, get_core, require, same_origin
+from .deps import COOKIE, Core, authenticate, get_core, require, same_origin, source_ip
 
 router = APIRouter(prefix="/api", tags=["auth"])
 
@@ -103,7 +103,7 @@ def key_login(
     """The Pi screen's way in: its own key, which can only ever show the kiosk."""
     _guard_login(core, request)
     token = body.key.strip()
-    device = core.auth.key_for(token)
+    device = core.auth.key_for(token, source_ip(request))
     if not device:
         raise HTTPException(401, "that is not a Pi screen key")
     _set_cookie(core, response, token)

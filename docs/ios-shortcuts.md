@@ -48,6 +48,10 @@ prepared ten minutes before. With the splitter above that text would break at bo
 it its own **Get Contents of URL** action with `kind` = `alarm_set`, `value` = `07:00`. The same
 time can be set in Sunny OS under Settings → Sleep.
 
+A phone key may send `sleep_focus`, `alarm` and `alarm_set`, and nothing else. Settings → Sign-ins
+and keys shows the tailnet address it was last used from; if that is not your phone, revoke it and
+make a new one.
+
 ## What Sunny OS does with them
 
 | Signal | Effect |

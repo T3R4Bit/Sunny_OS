@@ -390,7 +390,10 @@ function Devices() {
                     )}
                   </span>
                 </td>
-                <td className="mono">{ago(d.last_seen)}</td>
+                <td className="mono">
+                  {ago(d.last_seen)}
+                  {d.last_ip && <div className="faint">{d.last_ip}</div>}
+                </td>
                 <td>
                   <Button
                     tone="alert"

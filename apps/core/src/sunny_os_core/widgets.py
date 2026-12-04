@@ -27,6 +27,8 @@ class Source:
     every: float
     fetch: Callable[[], Awaitable[BaseModel]]
     scope: str = "read"
+    #: Whether the Pi screen shows it. What it does not show, it is not sent.
+    kiosk: bool = True
 
 
 class WidgetHub:
@@ -45,7 +47,12 @@ class WidgetHub:
             )
 
     def visible(self, scopes: frozenset[str]) -> dict[str, WidgetState]:
-        return {k: self.states[k] for k, s in self.sources.items() if s.scope in scopes}
+        screen = "kiosk" in scopes
+        return {
+            k: self.states[k]
+            for k, s in self.sources.items()
+            if s.scope in scopes and (s.kiosk or not screen)
+        }
 
     async def refresh(self, key: str) -> WidgetState:
         source = self.sources[key]
@@ -74,7 +81,9 @@ class WidgetHub:
             self._running.discard(key)
         self.states[key] = state
         self.db.put(f"widget.{key}", state.model_dump(mode="json"))
-        self.bus.publish("widget", state.model_dump(mode="json"), scope=source.scope)
+        self.bus.publish(
+            "widget", state.model_dump(mode="json"), scope=source.scope, kiosk=source.kiosk
+        )
         return state
 
     async def poll_due(self, now: float) -> None:
