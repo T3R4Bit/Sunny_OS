@@ -1683,10 +1683,10 @@ export interface components {
         };
         /** Build */
         Build: {
+            /** Assets */
+            assets: string[];
             /** Version */
             version: string;
-            /** Web */
-            web: string;
         };
         /** CalendarEvent */
         CalendarEvent: {
@@ -3701,7 +3701,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "reminders" | "queue" | "pong";
+            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "reminders" | "queue" | "pi" | "pong";
         };
     };
     responses: never;

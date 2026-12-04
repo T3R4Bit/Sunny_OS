@@ -510,18 +510,21 @@
       },
       "Build": {
         "properties": {
+          "assets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
           "version": {
             "title": "Version",
-            "type": "string"
-          },
-          "web": {
-            "title": "Web",
             "type": "string"
           }
         },
         "required": [
           "version",
-          "web"
+          "assets"
         ],
         "title": "Build",
         "type": "object"
@@ -5922,6 +5925,7 @@
               "alert",
               "reminders",
               "queue",
+              "pi",
               "pong"
             ],
             "title": "Type",

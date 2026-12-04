@@ -110,8 +110,8 @@ class PiReport(Model):
 
 class Build(Model):
     version: str
-    #: Changes whenever the web app core serves changes.
-    web: str
+    #: The scripts and styles the page core serves now asks for. Their names change with each build.
+    assets: list[str]
 
 
 # ── sleep ─────────────────────────────────────────────────────────────────────
@@ -1291,6 +1291,7 @@ class WsServerMessage(Model):
         "alert",
         "reminders",
         "queue",
+        "pi",
         "pong",
     ]
     seq: int

@@ -73,3 +73,33 @@ def test_setting_the_password_keeps_the_updater_key(core):
     _, token = core.auth.create("pi updater", PRESETS["updater"])
     core.auth.set_password("owner", "correct horse battery")
     assert core.auth.verify(token)
+
+
+def test_open_pages_are_told_of_every_change(client, tokens, core):
+    web, agent = tokens("web"), keyed(core, "updater")
+    with client.websocket_connect("/api/ws", headers=tokens("kiosk")) as socket:
+        socket.receive_json()
+
+        def told():
+            while socket.receive_json()["type"] != "pi":
+                pass
+            return True
+
+        asked = client.post("/api/pi/update", json={"action": "check"}, headers=web).json()
+        assert told()
+        client.get("/api/pi/task", headers=agent)
+        assert told()
+        report = {"request_id": asked["request_id"], "ok": True}
+        client.post("/api/pi/report", json=report, headers=agent)
+        assert told()
+
+
+def test_the_build_names_what_the_page_loads(client, tokens, tmp_path):
+    page = (
+        '<script type="module" src="/assets/index-a1.js"></script>'
+        '<link rel="stylesheet" href="/assets/index-b2.css"><link rel="icon" href="/mark.svg">'
+    )
+    (tmp_path / "index.html").write_text(page, "utf-8")
+    client.app.state.web_dist = tmp_path
+    found = client.get("/api/build", headers=tokens("kiosk")).json()
+    assert found["assets"] == ["/assets/index-a1.js", "/assets/index-b2.css"]

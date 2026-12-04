@@ -32,6 +32,8 @@ export interface AppState {
   reminderRevision: number;
   /** The same for the compute queue. */
   queueRevision: number;
+  /** The same for updates to the Pi screen. */
+  piRevision: number;
   /** A question typed into the command palette, waiting for the Ask page. */
   question: string | null;
   notice: string | null;
@@ -48,6 +50,7 @@ export const store = createStore<AppState>({
   alerts: [],
   reminderRevision: 0,
   queueRevision: 0,
+  piRevision: 0,
   question: null,
   notice: null,
   confirmUrl: null,
@@ -117,6 +120,7 @@ function receive(message: ServerMessage) {
         sleep: message.data.sleep,
         reminderRevision: s.reminderRevision + 1,
         queueRevision: s.queueRevision + 1,
+        piRevision: s.piRevision + 1,
       }));
       persist();
       break;
@@ -142,6 +146,9 @@ function receive(message: ServerMessage) {
       break;
     case "queue":
       store.set((s) => ({ queueRevision: s.queueRevision + 1 }));
+      break;
+    case "pi":
+      store.set((s) => ({ piRevision: s.piRevision + 1 }));
       break;
     case "alert": {
       const id = ++alertId;

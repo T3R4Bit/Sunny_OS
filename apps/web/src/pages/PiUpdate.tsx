@@ -1,15 +1,30 @@
 /** Asking the Pi screen to check for, or install, updates. Used in Settings and on the Pi. */
 import { type Schemas, unwrap } from "@sunny-os/api";
 import { ago, Button, Tag } from "@sunny-os/ui";
-import { useEffect, useRef, useState } from "react";
-import { api, report } from "../lib/core";
+import { useEffect, useState } from "react";
+import { api, report, useApp } from "../lib/core";
 import { useNow, useResource } from "../lib/hooks";
+import { connected, outdated, waitingOn } from "./piState";
 
 type State = Schemas["PiUpdate"];
 
+/** The scripts and styles this page itself asked for. */
+function loadedAssets(): string[] {
+  return [...document.querySelectorAll("script[src], link[href]")].map(
+    (node) => node.getAttribute("src") ?? node.getAttribute("href") ?? "",
+  );
+}
+
+async function newerScreen(): Promise<boolean> {
+  return outdated((await unwrap(api.GET("/api/build"))).assets, loadedAssets());
+}
+
 function summary(state: State, now: number): string {
+  if (state.pending && !waitingOn(state, now)) {
+    return `The last ${state.pending} never finished. You can try again.`;
+  }
   if (state.pending) {
-    return state.online
+    return connected(state.seen_at, now)
       ? `${state.pending === "check" ? "Checking" : "Installing"}…`
       : "Waiting for the Pi to connect.";
   }
@@ -22,31 +37,23 @@ function summary(state: State, now: number): string {
 /** The buttons and what came of them. `screen` is set on the Pi, which also reloads itself. */
 export function PiUpdateControls({ screen = false }: { screen?: boolean }) {
   const state = useResource<State>(() => unwrap(api.GET("/api/pi/update")), "pi-update");
-  const build = useRef<string | null>(null);
+  const revision = useApp((s) => s.piRevision);
   const [stale, setStale] = useState(false);
   const now = useNow(5_000);
-  const pending = state.data?.pending;
+  const busy = !!state.data && waitingOn(state.data, now);
   const reload = state.reload;
 
   useEffect(() => {
-    if (!screen) return;
-    void unwrap(api.GET("/api/build")).then((b) => {
-      build.current = b.web;
-    }, report);
-  }, [screen]);
+    if (revision) reload();
+  }, [revision, reload]);
 
   useEffect(() => {
-    if (!pending) return;
-    const timer = setInterval(reload, 5_000);
-    return () => clearInterval(timer);
-  }, [pending, reload]);
+    if (screen) void newerScreen().then(setStale, report);
+  }, [screen]);
 
   const ask = async (action: "check" | "install") => {
     try {
-      if (screen) {
-        const latest = (await unwrap(api.GET("/api/build"))).web;
-        setStale(build.current !== null && latest !== build.current);
-      }
+      if (screen) setStale(await newerScreen());
       await unwrap(api.POST("/api/pi/update", { body: { action } }));
       reload();
     } catch (error) {
@@ -58,11 +65,11 @@ export function PiUpdateControls({ screen = false }: { screen?: boolean }) {
   return (
     <div className="stack">
       <div className="row wrap">
-        <Button tone="action" disabled={!!pending} onClick={() => void ask("check")}>
+        <Button tone="action" disabled={busy} onClick={() => void ask("check")}>
           Check for update
         </Button>
         {waiting > 0 && (
-          <Button disabled={!!pending} onClick={() => void ask("install")}>
+          <Button disabled={busy} onClick={() => void ask("install")}>
             Install {waiting} update{waiting === 1 ? "" : "s"}
           </Button>
         )}
@@ -70,8 +77,8 @@ export function PiUpdateControls({ screen = false }: { screen?: boolean }) {
       </div>
       {state.data && (
         <div className="row wrap" role="status">
-          <Tag tone={state.data.online ? "action" : "neutral"}>
-            {state.data.online ? "updater connected" : "updater not seen"}
+          <Tag tone={connected(state.data.seen_at, now) ? "action" : "neutral"}>
+            {connected(state.data.seen_at, now) ? "updater connected" : "updater not seen"}
           </Tag>
           <span>{summary(state.data, now)}</span>
         </div>
