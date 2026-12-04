@@ -37,6 +37,12 @@ class Device:
     id: str
     name: str
     scopes: frozenset[str]
+    #: Set for password sign-ins, so that signing in again finds the same dashboard.
+    layout_id: str | None = None
+
+    @property
+    def layout_key(self) -> str:
+        return self.layout_id or self.id
 
     @property
     def is_kiosk(self) -> bool:
@@ -65,7 +71,11 @@ class AuthStore:
         self.clock = clock
 
     def create(
-        self, name: str, scopes: list[str] | tuple[str, ...], kind: str = "key"
+        self,
+        name: str,
+        scopes: list[str] | tuple[str, ...],
+        kind: str = "key",
+        layout_id: str | None = None,
     ) -> tuple[Device, str]:
         unknown = set(scopes) - set(SCOPES)
         if unknown:
@@ -74,10 +84,10 @@ class AuthStore:
         if "kiosk" in granted:
             granted &= {"read", "kiosk"}
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)
-        device = Device(secrets.token_hex(8), name, frozenset(granted))
+        device = Device(secrets.token_hex(8), name, frozenset(granted), layout_id)
         self.db.run(
-            "INSERT INTO devices (id, name, token_hash, scopes, created_at, kind) "
-            "VALUES (?,?,?,?,?,?)",
+            "INSERT INTO devices (id, name, token_hash, scopes, created_at, kind, layout_id) "
+            "VALUES (?,?,?,?,?,?,?)",
             (
                 device.id,
                 name,
@@ -85,6 +95,7 @@ class AuthStore:
                 json.dumps(sorted(granted)),
                 iso(self.clock.now()),
                 kind,
+                layout_id,
             ),
         )
         return device, token
@@ -109,15 +120,24 @@ class AuthStore:
                 "UPDATE devices SET last_seen = ?, last_ip = ? WHERE id = ?",
                 (now, source or row["last_ip"], row["id"]),
             )
-        return Device(row["id"], row["name"], frozenset(json.loads(row["scopes"])))
+        scopes = frozenset(json.loads(row["scopes"]))
+        return Device(row["id"], row["name"], scopes, row["layout_id"])
 
     def active(self, device_id: str) -> bool:
-        return (
-            self.db.one(
-                "SELECT 1 AS x FROM devices WHERE id = ? AND revoked_at IS NULL", (device_id,)
+        """Whether a device may still be served. A sign-in left unused too long is ended here."""
+        row = self.db.one("SELECT * FROM devices WHERE id = ? AND revoked_at IS NULL", (device_id,))
+        if row and self._lapsed(row):
+            self.revoke(device_id)
+            return False
+        return row is not None
+
+    def touch(self, device_id: str) -> None:
+        """Counts use that is not a request, such as activity reported on an open socket."""
+        if self.active(device_id):
+            self.db.run(
+                "UPDATE devices SET last_seen = ? WHERE id = ?",
+                (iso(self.clock.now()), device_id),
             )
-            is not None
-        )
 
     def _lapsed(self, row: dict) -> bool:
         if row["kind"] != "session":
@@ -164,7 +184,8 @@ class AuthStore:
         # Read again: the password may have changed while it was being checked.
         if not (known and matches) or self.db.get("account") != stored:
             return None
-        return self.create(name, scopes, kind="session")
+        # By the kind of sign-in ("Desktop app", "Browser on iPhone"), not by this one.
+        return self.create(name, scopes, kind="session", layout_id=f"sign-in: {name}")
 
     def key_for(self, token: str, source: str | None = None) -> Device | None:
         """The device behind a kiosk key. A session or any other token is not one."""
@@ -194,13 +215,11 @@ class AuthStore:
         return rows
 
     def revoke(self, device_id: str) -> bool:
-        if not self.active(device_id):
-            return False
-        self.db.run(
-            "UPDATE devices SET revoked_at = ? WHERE id = ?",
+        changed = self.db.change(
+            "UPDATE devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
             (iso(self.clock.now()), device_id),
         )
-        return True
+        return changed > 0
 
     def reuse(self, name: str, scopes: tuple[str, ...]) -> tuple[Device, str]:
         """Fixture logins: keep one live device per name instead of piling them up."""

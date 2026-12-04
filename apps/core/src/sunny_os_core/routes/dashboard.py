@@ -61,8 +61,15 @@ def get_layout(
     device: Device = Depends(require("read", kiosk=True)), core: Core = Depends(get_core)
 ) -> Layout:
     row = core.db.one(
-        "SELECT body FROM layouts WHERE device_id = ? AND name = 'dashboard'", (device.id,)
+        "SELECT body FROM layouts WHERE device_id = ? AND name = 'dashboard'",
+        (device.layout_key,),
     )
+    if not row and device.layout_id:
+        # A first password sign-in takes over the layout last used with a device token.
+        row = core.db.one(
+            "SELECT l.body FROM layouts l JOIN devices d ON d.id = l.device_id "
+            "WHERE l.name = 'dashboard' ORDER BY d.last_seen DESC LIMIT 1"
+        )
     return Layout(**json.loads(row["body"])) if row else Layout(items=[])
 
 
@@ -77,7 +84,7 @@ def put_layout(
     core.db.run(
         "INSERT INTO layouts (device_id, name, body) VALUES (?, 'dashboard', ?) "
         "ON CONFLICT(device_id, name) DO UPDATE SET body = excluded.body",
-        (device.id, body.model_dump_json()),
+        (device.layout_key, body.model_dump_json()),
     )
     return body
 

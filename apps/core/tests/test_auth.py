@@ -327,3 +327,53 @@ def test_settings_shows_where_a_key_was_last_used(client, core):
     _, key = core.auth.create("pi", PRESETS["kiosk"])
     client.get("/api/widgets", headers={"Authorization": f"Bearer {key}"})
     assert core.auth.list()[0]["last_ip"] == "100.64.0.5"
+
+
+LAYOUT = {"items": [{"id": "clock", "size": "S", "x": 0, "y": 0}]}
+
+
+def test_the_dashboard_layout_survives_signing_in_again(client, core):
+    core.auth.set_password("owner", PASSWORD)
+    sign_in(client)
+    saved = client.put("/api/layout", json=LAYOUT).json()
+    client.post("/api/auth/logout")
+    sign_in(client)
+    assert client.get("/api/layout").json() == saved
+
+
+def test_the_first_sign_in_takes_over_the_old_layout(client, core):
+    _, old = core.auth.create("old browser", PRESETS["web"])
+    headers = {"Authorization": f"Bearer {old}"}
+    saved = client.put("/api/layout", json=LAYOUT, headers=headers).json()
+    core.auth.set_password("owner", PASSWORD)
+    sign_in(client)
+    assert client.get("/api/layout").json() == saved
+
+
+def test_an_open_socket_follows_the_idle_rule(core, clock):
+    core.auth.set_password("owner", PASSWORD)
+    used, _ = core.auth.sign_in("owner", PASSWORD, "Browser", PRESETS["web"])
+    idle, _ = core.auth.sign_in("owner", PASSWORD, "Browser", PRESETS["web"])
+    clock.advance(days=20)
+    core.auth.touch(used.id)
+    clock.advance(days=20)
+    assert core.auth.active(used.id)
+    assert not core.auth.active(idle.id)
+    core.auth.touch(idle.id)
+    assert not core.auth.active(idle.id)
+
+
+def test_activity_on_the_socket_counts_as_use(client, tokens, core, clock):
+    core.auth.set_password("owner", PASSWORD)
+    device, token = core.auth.sign_in("owner", PASSWORD, "Browser", PRESETS["web"])
+    with client.websocket_connect(
+        "/api/ws", headers={"Authorization": f"Bearer {token}"}
+    ) as socket:
+        socket.receive_json()
+        clock.advance(days=2)
+        socket.send_json({"type": "activity", "kind": "app"})
+        socket.send_json({"type": "ping"})
+        while socket.receive_json()["type"] != "pong":
+            pass
+    row = core.db.one("SELECT last_seen FROM devices WHERE id = ?", (device.id,))
+    assert row["last_seen"].startswith("2026-11-12")

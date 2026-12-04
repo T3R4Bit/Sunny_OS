@@ -351,7 +351,9 @@ page can change it. Signing in makes a session that lapses after 30 days unused.
 the iPhone shortcuts keep a key, limited to the kiosk or to sending signals; Settings and the
 command line make no other kind. Setting the password ends every session and every older token that
 could do more. Until it is first set, older tokens keep working, so an upgrade locks nobody out.
-Password tries are limited per source address. A phone key sends only what the shortcuts send; a
+A dashboard layout belongs to the kind of sign-in, so it survives signing in again. An open
+socket follows the same 30-day rule, and activity on it counts as use. Password tries are limited
+per source address. A phone key sends only what the shortcuts send; a
 Pi screen is sent only the widgets it shows, and its taps are limited. A key is not tied to an
 address, since a device may reach core over IPv4 or IPv6; Settings shows the last one instead.
 

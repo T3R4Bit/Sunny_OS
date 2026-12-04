@@ -121,6 +121,8 @@ class Database:
             self._conn.execute("ALTER TABLE devices ADD COLUMN kind TEXT NOT NULL DEFAULT 'key'")
         if "last_ip" not in columns:
             self._conn.execute("ALTER TABLE devices ADD COLUMN last_ip TEXT")
+        if "layout_id" not in columns:
+            self._conn.execute("ALTER TABLE devices ADD COLUMN layout_id TEXT")
 
     def close(self) -> None:
         with self._lock:
