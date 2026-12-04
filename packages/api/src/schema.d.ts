@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Key Login
+         * @description The Pi screen's way in: its own key, which can only ever show the kiosk.
+         */
+        post: operations["key_login_api_auth_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -2003,7 +2023,7 @@ export interface components {
              * Preset
              * @enum {string}
              */
-            preset: "desktop" | "web" | "phone" | "kiosk";
+            preset: "phone" | "kiosk";
         };
         /** DeviceCreated */
         DeviceCreated: {
@@ -2020,6 +2040,13 @@ export interface components {
             created_at: string;
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "session" | "key";
+            /** Last Ip */
+            last_ip?: string | null;
             /** Last Seen */
             last_seen?: string | null;
             /** Name */
@@ -2270,6 +2297,11 @@ export interface components {
              */
             ram: number | null;
         };
+        /** KeyRequest */
+        KeyRequest: {
+            /** Key */
+            key: string;
+        };
         /** Layout */
         Layout: {
             /** Items */
@@ -2322,8 +2354,31 @@ export interface components {
         };
         /** LoginRequest */
         LoginRequest: {
+            /**
+             * Client
+             * @default web
+             * @enum {string}
+             */
+            client: "web" | "desktop";
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /** LoginResult */
+        LoginResult: {
+            /** Authenticated */
+            authenticated: boolean;
+            /** Device Id */
+            device_id?: string | null;
+            /** Device Name */
+            device_name?: string | null;
+            /** Fixtures */
+            fixtures: boolean;
+            /** Scopes */
+            scopes?: string[];
             /** Token */
-            token: string;
+            token?: string | null;
         };
         /**
          * MigraineSpan
@@ -3670,6 +3725,39 @@ export interface operations {
             };
         };
     };
+    key_login_api_auth_key_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_auth_login_post: {
         parameters: {
             query?: never;
@@ -3689,7 +3777,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SessionInfo"];
+                    "application/json": components["schemas"]["LoginResult"];
                 };
             };
             /** @description Validation Error */

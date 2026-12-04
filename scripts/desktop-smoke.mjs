@@ -3,14 +3,17 @@
  * Windows only. It signs in, checks that data arrives through the Rust connection, then signs out
  * (which removes the stored credential).
  *
- *   node scripts/desktop-smoke.mjs <core url> <desktop device token>
+ *   SUNNY_OS_SMOKE_PASSWORD=<password> node scripts/desktop-smoke.mjs <core url> <username>
  */
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 
-const [url, token] = process.argv.slice(2);
-if (!url || !token) throw new Error("usage: desktop-smoke.mjs <core url> <token>");
+const [url, username] = process.argv.slice(2);
+const password = process.env.SUNNY_OS_SMOKE_PASSWORD;
+if (!url || !username || !password) {
+  throw new Error("usage: SUNNY_OS_SMOKE_PASSWORD=… desktop-smoke.mjs <core url> <username>");
+}
 const exe = fileURLToPath(
   new URL("../apps/desktop/src-tauri/target/release/sunny-os-desktop.exe", import.meta.url),
 );
@@ -63,7 +66,8 @@ try {
   );
 
   await page.getByLabel("Core address").fill(url);
-  await page.getByLabel("Device token").fill(token);
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("[data-widget]")).toHaveCount(12, { timeout: 20_000 });
   await expect(page.locator(".skeleton")).toHaveCount(0, { timeout: 20_000 });
@@ -71,11 +75,11 @@ try {
   console.log("signed in: 12 widgets, socket connected");
   await page.screenshot({ path: "docs/screenshots/desktop.png", scale: "css" });
 
-  const secret = await page.evaluate(
-    (t) => JSON.stringify([localStorage, sessionStorage, document.cookie]).includes(t),
-    token,
-  );
-  if (secret) throw new Error("the token is readable in the webview");
+  const secret = await page.evaluate((p) => {
+    const kept = JSON.stringify([localStorage, sessionStorage, document.cookie]);
+    return kept.includes(p) || kept.includes("sos_");
+  }, password);
+  if (secret) throw new Error("the password or token is readable in the webview");
 
   await page.getByRole("link", { name: "Chats" }).click();
   await page.getByRole("link", { name: /Compare M-700/ }).click();

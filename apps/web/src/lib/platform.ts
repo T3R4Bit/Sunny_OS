@@ -13,9 +13,14 @@ export async function desktopCredentials(): Promise<{ configured: boolean; url: 
   return invoke("credentials_status");
 }
 
-export async function saveDesktopCredentials(url: string, token: string): Promise<void> {
+/** The Rust side sends the password and keeps what core returns; the webview never sees it. */
+export async function signInDesktop(
+  url: string,
+  username: string,
+  password: string,
+): Promise<void> {
   const { invoke } = await tauri();
-  await invoke("save_credentials", { url, token });
+  await invoke("sign_in", { url, username, password });
 }
 
 export async function clearDesktopCredentials(): Promise<void> {

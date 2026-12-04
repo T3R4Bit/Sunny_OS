@@ -119,3 +119,26 @@ test("compute queue widget: says when it could not refresh", async ({ page, prob
   // The failed read is the point of the test.
   problems.length = 0;
 });
+
+test("sign-in: settings makes only narrow keys, and signing out asks for a password", async ({
+  page,
+  problems,
+}) => {
+  await open(page, "/settings");
+  const panel = page.locator("section.panel").filter({ hasText: "Sign-ins and keys" });
+  await expect(panel.getByLabel("Key type").locator("option")).toHaveText([
+    "iPhone shortcuts (signals only)",
+    "Pi screen (kiosk only)",
+  ]);
+  await expect(panel.getByText("this one")).toBeVisible();
+  // Fixtures sign a new visitor in by themselves; refuse that, so the page stays signed out.
+  await page.route("**/api/auth/fixture-login", (route) => route.abort());
+  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await page.getByLabel("Username").fill("owner");
+  await page.getByLabel("Password").fill("a guess at the password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(/no password is set yet/)).toBeVisible();
+  await page.screenshot({ path: "docs/screenshots/sign-in.png" });
+  // The refused sign-in is the point of the test.
+  problems.length = 0;
+});

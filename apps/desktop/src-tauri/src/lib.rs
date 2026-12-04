@@ -1,4 +1,4 @@
-//! The desktop shell. The webview never sees the device token: this side keeps it in the OS
+//! The desktop shell. The webview never sees the sign-in token: this side keeps it in the OS
 //! keychain and owns the single connection to core. It also reports idle, lock and power changes.
 
 mod connection;
@@ -84,8 +84,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_ready,
             credentials::credentials_status,
-            credentials::save_credentials,
             credentials::clear_credentials,
+            connection::sign_in,
             connection::core_request,
             connection::core_socket_open,
             connection::core_socket_send,

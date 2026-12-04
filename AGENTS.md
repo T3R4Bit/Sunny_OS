@@ -17,11 +17,11 @@ Source of truth: [docs/SPEC.md](docs/SPEC.md). Do not edit it. Current state and
 | Tests                                | `pnpm test`                                                   |
 | Budgets (after build)                | `pnpm budgets`                                                |
 | End-to-end and screenshots           | `pnpm build` then `pnpm e2e`                                  |
-| Pair a device                        | `uv run core pair --name laptop --preset desktop`             |
+| Set the sign-in password             | `uv run core set-password`                                    |
 
 Install the Git hooks once with `uvx pre-commit install`. On Windows, `pnpm e2e` drives the installed
 Chrome, or Edge without it; CI downloads Playwright's Chromium. The built desktop app can be driven
-against a fixture core with `node scripts/desktop-smoke.mjs <url> <desktop token>`.
+against a fixture core with a password set: `node scripts/desktop-smoke.mjs <url> <username>`.
 
 ## Layout
 

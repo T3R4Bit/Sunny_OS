@@ -47,9 +47,9 @@ From a tailnet device `curl https://<host>.wahoo-sidewinder.ts.net/api/health` r
 ## First sign-in
 
 ```sh
-docker compose -f deploy/docker-compose.yml exec core core pair --name laptop --preset desktop
+docker compose -f deploy/docker-compose.yml exec core core set-password
 docker compose -f deploy/docker-compose.yml exec core core pair --name iphone --preset phone
 docker compose -f deploy/docker-compose.yml exec core core pair --name pi --preset kiosk
 ```
 
-Each token is shown once.
+The password is asked for at the terminal. Each key is shown once.
