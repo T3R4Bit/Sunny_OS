@@ -508,6 +508,27 @@
         "title": "BoardColumn",
         "type": "object"
       },
+      "Build": {
+        "properties": {
+          "assets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "assets"
+        ],
+        "title": "Build",
+        "type": "object"
+      },
       "CalendarEvent": {
         "properties": {
           "end": {
@@ -1535,7 +1556,8 @@
           "preset": {
             "enum": [
               "phone",
-              "kiosk"
+              "kiosk",
+              "updater"
             ],
             "title": "Preset",
             "type": "string"
@@ -3406,6 +3428,215 @@
           "text"
         ],
         "title": "Phrase",
+        "type": "object"
+      },
+      "PiAsk": {
+        "properties": {
+          "action": {
+            "enum": [
+              "check",
+              "install"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "PiAsk",
+        "type": "object"
+      },
+      "PiReport": {
+        "properties": {
+          "message": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "packages": {
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Packages",
+            "type": "array"
+          },
+          "request_id": {
+            "maxLength": 32,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "waiting": {
+            "default": 0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "ok"
+        ],
+        "title": "PiReport",
+        "type": "object"
+      },
+      "PiTask": {
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "check",
+                  "install"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "title": "PiTask",
+        "type": "object"
+      },
+      "PiUpdate": {
+        "properties": {
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "last_action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "check",
+                  "install"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Action"
+          },
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok"
+          },
+          "online": {
+            "default": false,
+            "title": "Online",
+            "type": "boolean"
+          },
+          "packages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Packages",
+            "type": "array"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "enum": [
+                  "check",
+                  "install"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting"
+          }
+        },
+        "title": "PiUpdate",
         "type": "object"
       },
       "PlannedFile": {
@@ -5694,6 +5925,7 @@
               "alert",
               "reminders",
               "queue",
+              "pi",
               "pong"
             ],
             "title": "Type",
@@ -6035,6 +6267,27 @@
         "summary": "Session",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/build": {
+      "get": {
+        "operationId": "build_api_build_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Build"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Build",
+        "tags": [
+          "pi"
         ]
       }
     },
@@ -7612,6 +7865,128 @@
         "summary": "Observer",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/pi/report": {
+      "post": {
+        "operationId": "report_api_pi_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PiReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiTask"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report",
+        "tags": [
+          "pi"
+        ]
+      }
+    },
+    "/api/pi/task": {
+      "get": {
+        "operationId": "task_api_pi_task_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiTask"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Task",
+        "tags": [
+          "pi"
+        ]
+      }
+    },
+    "/api/pi/update": {
+      "get": {
+        "operationId": "status_api_pi_update_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiUpdate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "pi"
+        ]
+      },
+      "post": {
+        "operationId": "ask_api_pi_update_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PiAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiUpdate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "pi"
         ]
       }
     },

@@ -49,7 +49,8 @@ Projects, Money, Health, Chats and Settings. [docs/GUIDE.md](docs/GUIDE.md) says
 4. Set your sign-in: `docker compose -f deploy/docker-compose.yml exec core core set-password`
 5. Check Hermes: `docker compose -f deploy/docker-compose.yml exec core core hermes-check`
 6. iPhone: [docs/ios-shortcuts.md](docs/ios-shortcuts.md).
-7. Pi: `bash deploy/pi-kiosk.sh https://<core-host>/kiosk`
+7. Pi: `bash deploy/pi-kiosk.sh https://<core-host>/kiosk`, then, for **Check for update**,
+   `bash deploy/pi-updater.sh https://<core-host>` with `deploy/pi-update.py` beside it.
 
 To run on `sunshine-m700` instead of TrueNAS, change `SUNNY_OS_HERMES_HOST`.
 

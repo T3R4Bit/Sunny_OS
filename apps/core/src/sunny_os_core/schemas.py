@@ -60,13 +60,58 @@ class DeviceRow(Model):
 
 class DeviceCreate(Model):
     name: str = Field(min_length=1, max_length=60)
-    preset: Literal["phone", "kiosk"]
+    preset: Literal["phone", "kiosk", "updater"]
 
 
 class DeviceCreated(Model):
     id: str
     token: str
     scopes: list[str]
+
+
+# ── the Pi screen ─────────────────────────────────────────────────────────────
+
+PiAction = Literal["check", "install"]
+
+
+class PiAsk(Model):
+    action: PiAction
+
+
+class PiUpdate(Model):
+    pending: PiAction | None = None
+    request_id: str | None = None
+    requested_at: str | None = None
+    last_action: PiAction | None = None
+    ok: bool | None = None
+    message: str = ""
+    finished_at: str | None = None
+    #: How many system packages have a newer version, as of the last report.
+    waiting: int | None = None
+    packages: list[str] = Field(default_factory=list)
+    seen_at: str | None = None
+    online: bool = False
+
+
+class PiTask(Model):
+    request_id: str | None = None
+    action: PiAction | None = None
+
+
+class PiReport(Model):
+    request_id: str = Field(max_length=32)
+    ok: bool
+    waiting: int = Field(default=0, ge=0, le=100_000)
+    packages: list[Annotated[str, Field(max_length=100)]] = Field(
+        default_factory=list, max_length=50
+    )
+    message: str = Field(default="", max_length=300)
+
+
+class Build(Model):
+    version: str
+    #: The scripts and styles the page core serves now asks for. Their names change with each build.
+    assets: list[str]
 
 
 # ── sleep ─────────────────────────────────────────────────────────────────────
@@ -1246,6 +1291,7 @@ class WsServerMessage(Model):
         "alert",
         "reminders",
         "queue",
+        "pi",
         "pong",
     ]
     seq: int

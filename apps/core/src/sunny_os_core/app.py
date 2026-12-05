@@ -23,6 +23,7 @@ from .routes import (
     dashboard,
     debrief,
     foundation,
+    pi,
     subagents,
     workspace,
     ws,
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         alerts.router,
         assistant.router,
         foundation.router,
+        pi.router,
         money_router,
         ws.router,
     ):
@@ -76,6 +78,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         return Ok()
 
     dist = _find_web_dist(settings)
+    app.state.web_dist = dist
 
     @app.get("/{path:path}", include_in_schema=False)
     def web(path: str) -> FileResponse:

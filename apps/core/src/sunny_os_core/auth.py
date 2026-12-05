@@ -16,7 +16,16 @@ from .clock import Clock, iso
 from .db import Database
 from .passwords import DECOY, MAX_LENGTH, MIN_LENGTH, check_password, hash_password
 
-SCOPES = ("read", "chat", "approve", "finance:read", "signals:write", "kiosk", "admin")
+SCOPES = (
+    "read",
+    "chat",
+    "approve",
+    "finance:read",
+    "signals:write",
+    "kiosk",
+    "admin",
+    "update",
+)
 
 PRESETS: dict[str, tuple[str, ...]] = {
     "desktop": ("read", "chat", "approve", "finance:read", "signals:write", "admin"),
@@ -24,9 +33,11 @@ PRESETS: dict[str, tuple[str, ...]] = {
     "phone": ("signals:write",),
     # The Pi: read, kiosk restrictions, and the sleep toggle (granted by the kiosk scope).
     "kiosk": ("read", "kiosk"),
+    # The updater on the Pi: asks whether an update is wanted, and says how it went.
+    "updater": ("update",),
 }
 #: The only presets a key may have. Everything wider needs the password.
-KEY_PRESETS = ("phone", "kiosk")
+KEY_PRESETS = ("phone", "kiosk", "updater")
 SESSION_IDLE = timedelta(days=30)
 
 TOKEN_PREFIX = "sos_"  # noqa: S105 - a prefix, not a secret
