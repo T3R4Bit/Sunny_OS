@@ -11,7 +11,7 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
 - A source check against the installed 0.23.3 is in [hermes-compat.md](hermes-compat.md).
 - Core was not found on `caliop-truenas` over the tailnet on 2026-12-07.
 - Next job: the owner decides on Hermes approvals (below), then deploy core
-  ([deploy/https.md](../deploy/https.md)). The speech servers are planned in
+  ([deploy/https.md](../deploy/https.md)). The speech server is planned in
   [deploy/speech.md](../deploy/speech.md) and not installed.
 
 ## Hermes live test (2026-12-07)

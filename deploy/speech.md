@@ -1,15 +1,17 @@
-# Speech services on TrueNAS (plan)
+# Speech service on TrueNAS (plan)
 
-Not installed yet. Core runs no audio of its own: it calls two OpenAI-style servers
-(`apps/core/src/sunny_os_core/adapters/voice.py`). Both go in **one TrueNAS custom app**, separate
-from Sunny OS and Hermes, so it can be restarted or removed on its own.
+Not installed yet. Core runs no audio of its own: it calls OpenAI-style servers
+(`apps/core/src/sunny_os_core/adapters/voice.py`). One container does both jobs:
+[Speaches](https://github.com/speaches-ai/speaches), which runs faster-whisper for speech to text
+and Kokoro for text to speech. It is its own TrueNAS custom app, separate from Sunny OS and Hermes.
 
-| Service        | Image                                           | Port |
-| -------------- | ----------------------------------------------- | ---- |
-| Text to speech | `ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0`     | 8880 |
-| Speech to text | `ghcr.io/speaches-ai/speaches:0.9.0-rc.3-cpu`   | 8000 |
+Image `ghcr.io/speaches-ai/speaches:0.9.0-rc.3-cpu`, present on ghcr.io on 2026-12-07. 0.9 has only
+release candidates.
 
-Both tags were present on ghcr.io on 2026-12-07. Speaches has only release candidates for 0.9.
+**What one container gives up:** it accepts only Kokoro's built-in voices, not blends such as
+`af_bella(2)+af_heart(1)`, so the original voice in `docs/PLAN.md` is not possible with it. Core
+also treats one address as one server, so speaking and transcribing wait for each other. If either
+matters later, add Kokoro-FastAPI as a second service and point `SUNNY_OS_TTS_URL` at it.
 
 ## Install
 
@@ -17,14 +19,7 @@ TrueNAS: Apps, Discover Apps, Custom App, Install via YAML. Name it `sunny-speec
 
 ```yaml
 services:
-  tts:
-    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
-    restart: unless-stopped
-    ports:
-      - "100.123.58.119:8880:8880"
-    security_opt:
-      - no-new-privileges:true
-  stt:
+  speech:
     image: ghcr.io/speaches-ai/speaches:0.9.0-rc.3-cpu
     restart: unless-stopped
     ports:
@@ -32,9 +27,11 @@ services:
     environment:
       WHISPER__INFERENCE_DEVICE: cpu
       WHISPER__COMPUTE_TYPE: int8
-      # Speaches is set to fetch this at start and keep it loaded.
-      PRELOAD_MODELS: '["Systran/faster-whisper-small"]'
+      # Downloaded at start.
+      PRELOAD_MODELS: '["Systran/faster-whisper-small","speaches-ai/Kokoro-82M-v1.0-ONNX-int8"]'
+      # Once loaded, keep them in memory.
       STT_MODEL_TTL: "-1"
+      TTS_MODEL_TTL: "-1"
     volumes:
       - models:/home/ubuntu/.cache/huggingface/hub
     security_opt:
@@ -47,31 +44,33 @@ volumes:
 cannot be bound (Tailscale running inside its own container can cause this), use the host's LAN
 address instead. Do not drop the address: that publishes on every interface.
 
-**Neither server asks for a password** (core cannot send one yet), so anyone who can reach the
-ports can use them. Keep them off the internet.
+**The server asks for no password** (core cannot send one yet), so anyone who can reach the port can
+use it. Keep it off the internet.
 
 ## Point core at it
 
 ```sh
 SUNNY_OS_STT_URL=http://caliop-truenas.wahoo-sidewinder.ts.net:8000
-SUNNY_OS_TTS_URL=http://caliop-truenas.wahoo-sidewinder.ts.net:8880
+SUNNY_OS_TTS_URL=http://caliop-truenas.wahoo-sidewinder.ts.net:8000
 SUNNY_OS_STT_MODEL=Systran/faster-whisper-small
+SUNNY_OS_TTS_MODEL=speaches-ai/Kokoro-82M-v1.0-ONNX-int8
 SUNNY_OS_TTS_VOICE=af_heart
 ```
 
 ## Order
 
-1. Install the app and wait for the first model download.
-2. From a tailnet device, `/v1/models` on each port must return a list.
+1. Install the app and wait for the model downloads.
+2. From a tailnet device, `http://caliop-truenas.wahoo-sidewinder.ts.net:8000/v1/models` must return
+   a list.
 3. Round trip from the Windows PC: speak a sentence through core's adapter, transcribe the result,
-   compare. Time both; this decides whether CPU is fast enough.
-4. Pick the voice. Kokoro-FastAPI takes weighted blends such as `af_bella(2)+af_heart(1)` in
-   `SUNNY_OS_TTS_VOICE`.
+   compare. Time both; this decides whether CPU is fast enough. If speech is slow, try
+   `speaches-ai/Kokoro-82M-v1.0-ONNX` (not int8) in both places.
+4. Pick a built-in voice.
 5. Set the URLs where core runs.
 
 ## Not covered
 
-- Microphone capture and a voice screen are not built; this only makes the two servers available.
+- Microphone capture and a voice screen are not built; this only makes the server available.
 - Home Assistant's Assist pipeline speaks Wyoming, not these HTTP endpoints. It needs its own
   decision later.
 - A GPU build, sentence-by-sentence streaming and phrase caching (see `docs/PLAN.md`, Voice).
