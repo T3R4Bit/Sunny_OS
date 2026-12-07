@@ -1,18 +1,31 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-11-29.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-07.
 
 ## Where things stand
 
-- v0 is built and runs on fixtures. Hermes is the only real service connected, and only its
-  read-only check has been run.
+- v0 is built and runs on fixtures. Hermes is the only real service connected; see
+  "Hermes live test" below.
 - The project was called Parhelion until 2026-11-28 and is now Sunny OS. Sunny is still the
   assistant; Sunny OS is the app.
-- A source check against the installed 0.23.3 found six problems; see
-  [hermes-compat.md](hermes-compat.md). Missing profiles and prompt cancelling are fixed, with
-  local tests only. Open: chat rename and pin, stored tool names, per-file Git status, stale
-  approval cards.
-- Next job: run Sunny OS against Hermes and try a prompt, streaming, an approval and live events.
+- A source check against the installed 0.23.3 is in [hermes-compat.md](hermes-compat.md).
+- Next job: find out why no approval was asked for in the live test, then deploy core
+  ([deploy/https.md](../deploy/https.md)).
+
+## Hermes live test (2026-12-07)
+
+Run from the Windows PC against 0.23.3, calling the adapter directly. Core's routes and the
+screens were not exercised.
+
+- `hermes-check` passed all nine checks.
+- A prompt streamed and completed, was stored, and gave `session_start` and `session_end`
+  events. A tool call gave `tool_start` and `tool_end`.
+- Rename, pin and unpin were accepted. The result was not read back.
+- **Approvals are untested.** Hermes ran `rm -rf` on a path under `/tmp` that does not exist
+  and asked for no approval. The reason is not known: check Hermes's approval settings.
+- `llm.oneshot` returned clean JSON with the default 800 tokens. With 20 tokens it returned the
+  model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
+- The test left a chat named "Sunny OS live test (done)" in Hermes.
 
 ## Foundation phase (2026-11-29)
 
@@ -139,6 +152,7 @@ because missed days of air pressure cannot be backfilled.
 | 2026-11-28 | Found Hermes on port 9119 and updated the compose file, `.env.example` and docs |
 | 2026-11-28 | Set the Hermes session token and passed `hermes-check` against 0.23.3 |
 | 2026-11-29 | Compared the adapter with Hermes 0.23.3 source and fixed the profile and prompt problems |
+| 2026-12-07 | Live test against Hermes: prompt and events worked, no approval was asked for |
 
 Why things are built as they are: [DECISIONS.md](DECISIONS.md). Hermes API details:
 [hermes-contract.md](hermes-contract.md). Rules for working in the repo: [AGENTS.md](../AGENTS.md).
