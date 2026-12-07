@@ -9,8 +9,10 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
 - The project was called Parhelion until 2026-11-28 and is now Sunny OS. Sunny is still the
   assistant; Sunny OS is the app.
 - A source check against the installed 0.23.3 is in [hermes-compat.md](hermes-compat.md).
-- Next job: find out why no approval was asked for in the live test, then deploy core
-  ([deploy/https.md](../deploy/https.md)).
+- Core was not found on `caliop-truenas` over the tailnet on 2026-12-07.
+- Next job: the owner decides on Hermes approvals (below), then deploy core
+  ([deploy/https.md](../deploy/https.md)). The speech servers are planned in
+  [deploy/speech.md](../deploy/speech.md) and not installed.
 
 ## Hermes live test (2026-12-07)
 
@@ -21,8 +23,11 @@ screens were not exercised.
 - A prompt streamed and completed, was stored, and gave `session_start` and `session_end`
   events. A tool call gave `tool_start` and `tool_end`.
 - Rename, pin and unpin were accepted. The result was not read back.
-- **Approvals are untested.** Hermes ran `rm -rf` on a path under `/tmp` that does not exist
-  and asked for no approval. The reason is not known: check Hermes's approval settings.
+- **Approvals are untested, because Hermes has them off.** It ran `rm -rf` on a path under
+  `/tmp` that does not exist and asked for nothing. Its `default` profile has
+  `approvals.mode: off` and `approvals.timeout: 0` (read from `/api/config`). Turning them on
+  needs both changed: by the v0.23.4 source, `off` approves everything and a timeout of 0 expires
+  a prompt at once. `smart` and 300 are that source's defaults. Nothing was changed.
 - `llm.oneshot` returned clean JSON with the default 800 tokens. With 20 tokens it returned the
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
