@@ -49,6 +49,11 @@ with no reading are filled once a day from Open-Meteo, which needs no key. It is
 rounded to one decimal place and nothing else. The midday value is stored; today's reading still
 comes from OpenWeatherMap.
 
+**One-time codes are optional and set at a terminal** (2026-12-08, owner's request). `core set-2fa`
+turns on RFC 6238 codes. A device is asked at its first sign-in and then remembered until the
+password or the codes are set again. Ending a sign-in in Settings does not forget the device,
+which would still need the password. A lost authenticator is recovered with `core set-2fa --off`.
+
 **Warren, ntfy and Discord are removed** (2026-11-30), at the owner's request. Home Assistant is the
 one notification channel. Saved routes that name a removed channel ignore it, and old settings in
 `.env` are ignored. The spec still describes them.

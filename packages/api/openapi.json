@@ -2499,10 +2499,34 @@
             "title": "Client",
             "type": "string"
           },
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
           "password": {
             "maxLength": 256,
             "title": "Password",
             "type": "string"
+          },
+          "trusted": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusted"
           },
           "username": {
             "maxLength": 64,
@@ -2566,6 +2590,17 @@
               }
             ],
             "title": "Token"
+          },
+          "trusted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusted"
           }
         },
         "required": [

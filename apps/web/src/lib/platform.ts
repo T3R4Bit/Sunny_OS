@@ -18,9 +18,10 @@ export async function signInDesktop(
   url: string,
   username: string,
   password: string,
+  code: string,
 ): Promise<void> {
   const { invoke } = await tauri();
-  await invoke("sign_in", { url, username, password });
+  await invoke("sign_in", { url, username, password, code: code || null });
 }
 
 export async function clearDesktopCredentials(): Promise<void> {

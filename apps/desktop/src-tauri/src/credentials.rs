@@ -6,6 +6,8 @@ use url::{Host, Url};
 
 const SERVICE: &str = "dev.sunnyos.desktop";
 const ACCOUNT: &str = "core";
+/// Kept through sign-out, so this computer is not asked for a one-time code again.
+const TRUSTED: &str = "trusted";
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Credentials {
@@ -72,6 +74,33 @@ pub fn save(url: String, token: String) -> Result<(), String> {
     let value = serde_json::to_string(&Credentials { url, token })
         .map_err(|e| e.to_string())?;
     entry()?.set_password(&value).map_err(|e| e.to_string())
+}
+
+#[derive(Serialize, Deserialize)]
+struct Trusted {
+    url: String,
+    value: String,
+}
+
+/// The value core gave after a one-time code, only for the address that gave it.
+pub fn trusted_for(url: &str) -> Option<String> {
+    let raw = keyring::Entry::new(SERVICE, TRUSTED)
+        .ok()?
+        .get_password()
+        .ok()?;
+    let saved: Trusted = serde_json::from_str(&raw).ok()?;
+    (saved.url == url).then_some(saved.value)
+}
+
+pub fn save_trusted(url: &str, value: &str) -> Result<(), String> {
+    let saved = Trusted {
+        url: url.to_string(),
+        value: value.to_string(),
+    };
+    let raw = serde_json::to_string(&saved).map_err(|e| e.to_string())?;
+    keyring::Entry::new(SERVICE, TRUSTED)
+        .and_then(|entry| entry.set_password(&raw))
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

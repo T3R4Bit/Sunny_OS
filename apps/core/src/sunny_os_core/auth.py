@@ -12,6 +12,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from . import totp
 from .clock import Clock, iso
 from .db import Database
 from .passwords import DECOY, MAX_LENGTH, MIN_LENGTH, check_password, hash_password
@@ -41,6 +42,12 @@ KEY_PRESETS = ("phone", "kiosk", "updater")
 SESSION_IDLE = timedelta(days=30)
 
 TOKEN_PREFIX = "sos_"  # noqa: S105 - a prefix, not a secret
+#: How many devices are remembered as having given a code.
+TRUSTED_LIMIT = 20
+
+
+class CodeNeeded(Exception):
+    """The password was right, and a one-time code is still owed."""
 
 
 @dataclass(frozen=True)
@@ -175,6 +182,7 @@ class AuthStore:
         stored = {"username": username, "password": hash_password(password)}
         with self.db.transaction():
             self.db.put("account", stored)
+            self.db.put("trusted", [])
             ended = [
                 row["id"]
                 for row in self.db.all("SELECT * FROM devices WHERE revoked_at IS NULL")
@@ -184,9 +192,55 @@ class AuthStore:
                 self.revoke(device_id)
         return len(ended)
 
+    def two_factor(self) -> bool:
+        return bool(self.db.get("totp"))
+
+    def enable_two_factor(self, secret: str, code: str) -> bool:
+        """Turns codes on once one from the new secret proves the app has it."""
+        used = totp.match(secret, code, self.clock.now().timestamp())
+        if used is None:
+            return False
+        with self.db.transaction():
+            self.db.put("totp", {"secret": secret, "used": used})
+            self.db.put("trusted", [])
+        return True
+
+    def disable_two_factor(self) -> None:
+        with self.db.transaction():
+            self.db.put("totp", None)
+            self.db.put("trusted", [])
+
+    def is_trusted(self, token: str | None) -> bool:
+        return token is not None and hash_token(token) in self.db.get("trusted", [])
+
+    def trust(self) -> str:
+        """Remembers the device that just gave a code, so it is not asked again."""
+        token = secrets.token_urlsafe(32)
+        with self.db.transaction():
+            kept = [*self.db.get("trusted", []), hash_token(token)]
+            self.db.put("trusted", kept[-TRUSTED_LIMIT:])
+        return token
+
+    def _use_code(self, code: str) -> bool:
+        """Accepts a current code once. The same code cannot be replayed."""
+        with self.db.transaction():
+            stored = self.db.get("totp")
+            used = totp.match(stored["secret"], code, self.clock.now().timestamp())
+            if used is None or used <= stored["used"]:
+                return False
+            self.db.put("totp", {**stored, "used": used})
+        return True
+
     def sign_in(
-        self, username: str, password: str, name: str, scopes: tuple[str, ...]
+        self,
+        username: str,
+        password: str,
+        name: str,
+        scopes: tuple[str, ...],
+        code: str | None = None,
+        trusted: str | None = None,
     ) -> tuple[Device, str] | None:
+        """``None`` for a wrong name or password. Raises ``CodeNeeded`` for the second step."""
         stored = self.db.get("account")
         if not stored or len(password) > MAX_LENGTH:
             return None
@@ -195,6 +249,11 @@ class AuthStore:
         # Read again: the password may have changed while it was being checked.
         if not (known and matches) or self.db.get("account") != stored:
             return None
+        if self.two_factor() and not self.is_trusted(trusted):
+            if not code:
+                raise CodeNeeded("code required")
+            if not self._use_code(code):
+                raise CodeNeeded("wrong code")
         # By the kind of sign-in ("Desktop app", "Browser on iPhone"), not by this one.
         return self.create(name, scopes, kind="session", layout_id=f"sign-in: {name}")
 

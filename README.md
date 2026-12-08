@@ -86,6 +86,7 @@ things are as they are, and [docs/PROGRESS.md](docs/PROGRESS.md) for status and 
 - You sign in with a password, set at a terminal with `core set-password` and stored as a scrypt
   hash. A sign-in lapses after 30 days unused and can be ended in Settings. The web keeps it in an
   httpOnly, Secure, SameSite=Strict cookie; the desktop keeps it in the OS keychain.
+- `core set-2fa` adds a one-time code from an authenticator app, asked once on each new device.
 - The Pi screen and the iPhone shortcuts cannot type a password, so each has a key that can only
   show the kiosk or only send signals.
 - Hermes credentials stay in core.
