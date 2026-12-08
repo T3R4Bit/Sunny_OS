@@ -1,6 +1,6 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-11-29.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-08.
 
 ## Where things stand
 
@@ -53,6 +53,21 @@ Built on `feat/compute-queue`, on top of the branch above. Run on fixtures and t
 - It cannot order chat prompts (`hermes.submit`) or Hermes's own cron and subagent work.
 
 See "Compute queue" in [DECISIONS.md](DECISIONS.md).
+
+## UI refresh (2026-12-08)
+
+Built on `feat/ui-refresh`. Web client only, run on fixtures and the browser tests.
+
+- Tokens in `packages/ui/tokens.ts`: warm near-black neutrals (no blue), tones named `brand`,
+  `warning`, `danger`, type and control scales. See "No blue in the neutrals" and the entries after
+  it in [DECISIONS.md](DECISIONS.md).
+- Shared kit in `packages/ui/src/primitives.tsx`: button tones with `busy`, `Status`, `ErrorState`,
+  `Empty` with an action, `Confirm`, `Keys`. Use these rather than new one-off markup.
+- Keyboard shortcuts in `apps/web/src/lib/hotkeys.ts`, listed in [GUIDE.md](GUIDE.md). A page adds
+  its own keys with `useHotkeys`.
+- Settings sections have addresses such as `/settings#devices`.
+
+Next: try it on a real phone and with a screen reader.
 
 ## Set up a new device
 
@@ -139,6 +154,7 @@ because missed days of air pressure cannot be backfilled.
 | 2026-11-28 | Found Hermes on port 9119 and updated the compose file, `.env.example` and docs |
 | 2026-11-28 | Set the Hermes session token and passed `hermes-check` against 0.23.3 |
 | 2026-11-29 | Compared the adapter with Hermes 0.23.3 source and fixed the profile and prompt problems |
+| 2026-12-08 | UI refresh: neutral tokens, shared states, shortcuts, Settings sections, phone menu |
 
 Why things are built as they are: [DECISIONS.md](DECISIONS.md). Hermes API details:
 [hermes-contract.md](hermes-contract.md). Rules for working in the repo: [AGENTS.md](../AGENTS.md).

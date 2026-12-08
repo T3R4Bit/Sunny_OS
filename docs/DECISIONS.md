@@ -171,7 +171,58 @@ follow the device's locale.
 and six `M` widgets make the default exactly one 12 by 3 screen.
 
 **Panels are translucent without blur.** Twelve blurred widgets would break the four-layer limit, so
-only the sidebar, banner, dialog and kiosk bar blur.
+only the sidebar, banner, dialog and kiosk bar blurred. Since 2026-12-08 none of them do: the
+sidebar, menus, dialogs and toasts are solid tonal steps of the neutral scale, which reads more
+clearly and costs nothing. The `.glass` class and the four-layer test remain.
+
+**No blue in the neutrals** (2026-12-08). At the owner's request the grounds, sidebar and grey text
+are warm near-black (`#0c0b0a` to `#23211f`) instead of navy. Paper text, orange, gold and red are
+unchanged, and every text colour still meets WCAG AA on every surface (`tokens.test.ts`, which also
+fails if a neutral's blue channel exceeds its red). `docs/SPEC.md` §6 still says navy and is left as
+received, per AGENTS.md. The brand kit's icons and the favicon keep their navy tile.
+
+**Tokens name jobs, not colours** (2026-12-08). `sunny`, `action` and `alert` became `brand`,
+`warning` and `danger`, because `tone="action"` meant orange on a button and gold on a tag. Buttons
+are `primary`, `secondary`, `ghost` or `danger`; one primary per view. Tokens also carry the type
+scale with line heights on the 4 px grid, control heights (28, 32, 44 px), a 48 px page header and
+one shadow for layers that float. Spacing is 4 to 48 px in steps of the 4 px grid; the grid gap went
+from 10 to 12 px.
+
+**Health reads quiet** (2026-12-08). Connected, online, sent and fine show a small orange square
+and plain words (`Status`), not an outlined tag; problems show red, waiting gold, off a hollow
+square. Orange stays the colour of live state, as the spec says, so there is no green. Load meters
+are grey until 75 percent (gold) and 90 percent (red). Tags are kept for kinds and counts.
+
+**Type: mono for data only** (2026-12-08). Panel titles are 14 px semibold sans instead of 11 px
+uppercase mono, page titles 22 px. Mono stays for numbers, times, paths, commands and logs, as the
+spec says; debrief lines, captions and hints moved to sans. The uppercase overline is kept for stat
+labels and groups inside a panel.
+
+**Errors are not empty states** (2026-12-08). A failed load shows `ErrorState`: what failed, the
+reason and Try again. Failed actions show a red toast that stays 10 seconds and is announced at
+once; information toasts stay neutral for 6. Empty states still state facts and may add a next step
+(a link to the Settings section that connects the source).
+
+**One way to delete** (2026-12-08). To-dos, alarms, keys, other devices' sign-ins and subagents all
+ask in the same `Confirm` dialog, which names the action and focuses Cancel. The two-click
+"Confirm delete" button and the immediate Revoke are gone. Signing yourself out from the page header
+does not ask.
+
+**Keyboard shortcuts** (2026-12-08). One listener in `lib/hotkeys.ts`; pages add keys while shown.
+`?` lists them, `/` focuses the page's search or opens the palette, G then a letter opens a page, N
+makes something new on Chats, To-dos, Alarms and Projects, E edits the dashboard, and `[` `]` step
+through debrief days. Nothing fires while typing in a field, with Ctrl, Alt or Command held, or
+while a dialog is open. Hints show on hover in the sidebar and beside pages in the palette, never on
+touch screens.
+
+**Settings is one page with sections** (2026-12-08). Connections, notifications, sleep, night jobs,
+models and compute, devices and the installation each have a heading and an address
+(`/settings#sleep`), with a side menu on wide screens. The palette and the queue widget link to
+their section. The sections are not landmark regions, so the panels' own regions keep unique names.
+
+**A menu on phones** (2026-12-08). Under 760 px a top bar holds Menu, the wordmark, the connection
+square (with words when not connected) and Search; the sidebar slides in over a scrim. Chats and
+Projects detail views gain a link back to their list.
 
 **One renderer contract.** Both Observer renderers draw the same shape list from one model.
 
