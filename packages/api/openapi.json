@@ -1545,6 +1545,34 @@
         "title": "Delivery",
         "type": "object"
       },
+      "DesktopUpdate": {
+        "properties": {
+          "signature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "title": "DesktopUpdate",
+        "type": "object"
+      },
       "DeviceCreate": {
         "properties": {
           "name": {
@@ -7117,6 +7145,46 @@
         "summary": "Request Debrief",
         "tags": [
           "debrief"
+        ]
+      }
+    },
+    "/api/desktop/installer": {
+      "get": {
+        "operationId": "installer_api_desktop_installer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Installer",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/update": {
+      "get": {
+        "operationId": "update_api_desktop_update_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopUpdate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Update",
+        "tags": [
+          "desktop"
         ]
       }
     },

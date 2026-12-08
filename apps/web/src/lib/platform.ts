@@ -24,6 +24,17 @@ export async function signInDesktop(
   await invoke("sign_in", { url, username, password, code: code || null });
 }
 
+export async function desktopUpdate(): Promise<{ current: string; available: string | null }> {
+  const { invoke } = await tauri();
+  return invoke("update_check");
+}
+
+/** Closes the app: the installer opens it again when it is done. */
+export async function installDesktopUpdate(): Promise<void> {
+  const { invoke } = await tauri();
+  await invoke("update_install");
+}
+
 export async function clearDesktopCredentials(): Promise<void> {
   const { invoke } = await tauri();
   await invoke("clear_credentials");

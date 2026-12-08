@@ -20,6 +20,7 @@ import { useState } from "react";
 import { api, report, signedOut, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
+import AppUpdate from "./AppUpdate";
 import { HermesNotes } from "./HermesNotes";
 import Integrations from "./Integrations";
 import { DefaultModel } from "./ModelPicker";
@@ -62,6 +63,7 @@ export default function Settings() {
           </Panel>
         )}
         <Notifications />
+        {isDesktop && <AppUpdate />}
         {admin && <DefaultModel />}
         {admin && <HermesNotes />}
         <Panel title="This installation" className="span-all">
