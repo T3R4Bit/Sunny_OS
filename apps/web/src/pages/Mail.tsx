@@ -1,14 +1,15 @@
 import { type Schemas, unwrap } from "@sunny-os/api";
 import { Button, Empty, Panel, Skeleton, Tag } from "@sunny-os/ui";
-import { api, report } from "../lib/core";
+import { Markdown } from "@sunny-os/ui/markdown";
+import { api, confirmLink, report } from "../lib/core";
 import { useResource } from "../lib/hooks";
 
 /** From this score up a message is marked. A low score unlocks nothing. */
 const SUSPICIOUS = 60;
 
 /**
- * Everything shown here was written by outsiders, or shaped by what they wrote, so it is plain
- * text: no links, no markdown.
+ * Everything shown here was written by outsiders, or shaped by what they wrote. Header facts are
+ * plain text; the model's summary goes through ``Markdown``, like all agent output.
  */
 export default function Mail() {
   const mail = useResource<Schemas["MailData"]>(() => unwrap(api.GET("/api/mail")), "mail");
@@ -51,7 +52,11 @@ export default function Mail() {
                   <span className="mono faint">
                     {message.sender_name} {message.sender_address}
                   </span>
-                  <span>{message.summary || "Not read: the reader's reply was rejected."}</span>
+                  {message.summary ? (
+                    <Markdown text={message.summary} onLink={confirmLink} />
+                  ) : (
+                    <span>Not read: the reader's reply was rejected.</span>
+                  )}
                   {message.attachments.length > 0 && (
                     <span className="faint">Attached: {message.attachments.join(", ")}</span>
                   )}
