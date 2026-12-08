@@ -26,8 +26,8 @@ pub struct Core {
 
 #[derive(Serialize)]
 pub struct Reply {
-    status: u16,
-    body: String,
+    pub(crate) status: u16,
+    pub(crate) body: String,
 }
 
 #[derive(Serialize, Clone)]
@@ -99,18 +99,39 @@ impl Core {
         Ok(Reply { status, body })
     }
 
+    /// A file from core's API, as bytes.
+    pub async fn download(&self, path: &str) -> Result<Vec<u8>, String> {
+        let credentials = signed_in()?;
+        let url = format!("{}{}", credentials.url, checked_path(path)?);
+        let response = self
+            .http
+            .get(url)
+            .bearer_auth(&credentials.token)
+            .send()
+            .await
+            .map_err(|e| format!("core is unreachable: {}", e.without_url()))?;
+        if !response.status().is_success() {
+            return Err(format!("download failed ({})", response.status()));
+        }
+        let bytes = response.bytes().await.map_err(|e| e.without_url().to_string())?;
+        Ok(bytes.to_vec())
+    }
+
     /// Sends the password to core once and keeps the token it answers with.
     pub async fn sign_in(
         &self,
         address: &str,
         username: &str,
         password: &str,
+        code: Option<&str>,
     ) -> Result<(), String> {
         let url = credentials::normalise(address)?;
         let body = serde_json::json!({
             "username": username,
             "password": password,
             "client": "desktop",
+            "code": code,
+            "trusted": credentials::trusted_for(&url),
         });
         let response = self
             .http
@@ -132,6 +153,9 @@ impl Core {
                 None => format!("sign-in failed ({status})"),
             });
         }
+        if let Some(value) = reply["trusted"].as_str() {
+            credentials::save_trusted(&url, value)?;
+        }
         let token = reply["token"].as_str().unwrap_or_default().to_string();
         credentials::save(url, token)
     }
@@ -150,8 +174,10 @@ pub async fn sign_in(
     url: String,
     username: String,
     password: String,
+    code: Option<String>,
 ) -> Result<(), String> {
-    core.sign_in(&url, &username, &password).await
+    core.sign_in(&url, &username, &password, code.as_deref())
+        .await
 }
 
 #[tauri::command]

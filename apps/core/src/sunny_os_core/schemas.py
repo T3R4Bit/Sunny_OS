@@ -31,11 +31,23 @@ class LoginRequest(Model):
     username: str = Field(max_length=64)
     password: str = Field(max_length=256)
     client: Literal["web", "desktop"] = "web"
+    #: A one-time code, when core asks for one.
+    code: str | None = Field(default=None, max_length=12)
+    #: What the desktop app was given after its last code. A browser sends a cookie.
+    trusted: str | None = Field(default=None, max_length=200)
 
 
 class LoginResult(SessionInfo):
     #: Given to the desktop app only, which keeps it in the OS keychain. A browser gets a cookie.
     token: str | None = None
+    #: Desktop only: send this next time instead of a code.
+    trusted: str | None = None
+
+
+class DesktopUpdate(Model):
+    #: Empty when this core was built without a desktop installer.
+    version: str | None = None
+    signature: str | None = None
 
 
 class KeyRequest(Model):

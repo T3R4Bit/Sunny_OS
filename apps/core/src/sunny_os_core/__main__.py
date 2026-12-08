@@ -1,4 +1,4 @@
-"""``uv run core [serve|set-password|pair|devices|revoke|openapi|hermes-check]``."""
+"""``uv run core [serve|set-password|set-2fa|pair|devices|revoke|openapi|hermes-check]``."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import totp
 from .auth import KEY_PRESETS, PRESETS, AuthStore
 from .clock import Clock
 from .config import Settings
@@ -89,11 +90,33 @@ def set_password(store: AuthStore) -> None:
     print(f"password set. Signed out: {ended}")
 
 
+def set_two_factor(store: AuthStore, off: bool) -> None:
+    """Asks at the terminal, so the setup key is never in a command line or a file."""
+    if not sys.stdin.isatty():
+        sys.exit("run this in a terminal, where it can ask for the code")
+    username = store.account()
+    if not username:
+        sys.exit("set a password first: core set-password")
+    if off:
+        store.disable_two_factor()
+        print("one-time codes are off")
+        return
+    secret = totp.new_secret()
+    print("Add this to an authenticator app as a time-based key. It is shown once.")
+    print(f"setup key: {secret}")
+    print(f"or link:   {totp.setup_uri(secret, username)}")
+    if not store.enable_two_factor(secret, input("Code the app shows now: ").strip()):
+        sys.exit("that code does not match; nothing changed")
+    print("one-time codes are on. Each new device is asked for one at its first sign-in.")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="core")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("serve", help="run the service (default)")
     sub.add_parser("set-password", help="set the sign-in username and password")
+    codes = sub.add_parser("set-2fa", help="require a one-time code on new devices")
+    codes.add_argument("--off", action="store_true", help="stop asking for codes")
     pair = sub.add_parser("pair", help="create a key for the Pi screen or iPhone shortcuts")
     pair.add_argument("--name", required=True)
     pair.add_argument("--preset", choices=KEY_PRESETS, required=True)
@@ -108,6 +131,8 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.command == "set-password":
         set_password(_auth(settings))
+    elif args.command == "set-2fa":
+        set_two_factor(_auth(settings), args.off)
     elif args.command == "pair":
         device, token = _auth(settings).create(args.name, PRESETS[args.preset])
         print(f"key {device.id}  scopes: {' '.join(sorted(device.scopes))}")

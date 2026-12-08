@@ -443,6 +443,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/installer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Installer */
+        get: operations["installer_api_desktop_installer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Update */
+        get: operations["update_api_desktop_update_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices": {
         parameters: {
             query?: never;
@@ -2193,6 +2227,13 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** DesktopUpdate */
+        DesktopUpdate: {
+            /** Signature */
+            signature?: string | null;
+            /** Version */
+            version?: string | null;
+        };
         /** DeviceCreate */
         DeviceCreate: {
             /** Name */
@@ -2538,8 +2579,12 @@ export interface components {
              * @enum {string}
              */
             client: "web" | "desktop";
+            /** Code */
+            code?: string | null;
             /** Password */
             password: string;
+            /** Trusted */
+            trusted?: string | null;
             /** Username */
             username: string;
         };
@@ -2557,6 +2602,8 @@ export interface components {
             scopes?: string[];
             /** Token */
             token?: string | null;
+            /** Trusted */
+            trusted?: string | null;
         };
         /** MailData */
         MailData: {
@@ -4673,6 +4720,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    installer_api_desktop_installer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    update_api_desktop_update_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesktopUpdate"];
                 };
             };
         };

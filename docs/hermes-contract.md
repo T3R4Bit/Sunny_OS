@@ -148,6 +148,10 @@ On 2026-11-28 these passed against 0.23.3, signed in with the session token: `/a
 `/api/chat/workspaces`, `/api/fs/list`, `/api/analytics/usage` and `/api/cron/jobs`. Everything else
 in this file is still unexercised.
 
+On 2026-12-08 each `/api/cron/jobs` item on the live 0.23.3 server carried `id`, `name`,
+`next_run_at`, `last_run_at` and `last_status`, with `error` for a failed run. Core reads these to
+announce finished jobs.
+
 Sunny OS also calls the `session.title` method (`session_id`, `title`) to name a chat that has no
 stored row yet (`tui_gateway/methods_session.py:1118` in 0.23.3 source; not tried live).
 
