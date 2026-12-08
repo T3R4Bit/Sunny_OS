@@ -10,7 +10,7 @@ import {
   type ToolCall,
   unwrap,
 } from "@sunny-os/api";
-import { Button, Empty, Skeleton, Tag, VirtualList } from "@sunny-os/ui";
+import { Button, Empty, ErrorState, Skeleton, Tag, VirtualList } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
 import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import { api, confirmLink, decideApproval, report, useApp, useScope, watchChat } from "../lib/core";
@@ -33,7 +33,7 @@ function ToolCard({ tool }: { tool: ToolCall }) {
   return (
     <details className="tool">
       <summary>
-        <Tag tone={tool.status === "running" ? "sunny" : "neutral"}>{tool.status}</Tag>
+        <Tag tone={tool.status === "running" ? "brand" : "neutral"}>{tool.status}</Tag>
         <span className="mono">{tool.name}</span>
         <span className="mono faint truncate grow">{tool.context || tool.summary}</span>
         {tool.duration_ms != null && (
@@ -49,7 +49,9 @@ const Message = memo(function Message({ message }: { message: ChatMessage }) {
   if (message.tool) return <ToolCard tool={message.tool} />;
   return (
     <div className="message" data-role={message.role}>
-      <span className="label">{message.role === "assistant" ? "Sunny" : message.role}</span>
+      <span className="label">
+        {message.role === "assistant" ? "Sunny" : message.role === "user" ? "You" : message.role}
+      </span>
       <Markdown text={message.text ?? ""} onLink={confirmLink} />
     </div>
   );
@@ -68,7 +70,7 @@ function LiveMessage({ store }: { store: Store<Live> }) {
         {live.text ? (
           <Markdown text={live.text} onLink={confirmLink} />
         ) : (
-          <span className="mono faint">working</span>
+          <span className="caption">Working…</span>
         )}
       </div>
     </div>
@@ -79,30 +81,33 @@ export function Approval({ item }: { item: ApprovalItem }) {
   const allowed = useScope("approve");
   return (
     <div className="approval panel">
-      <div className="mono faint">
-        {item.project ?? "session"} · {item.session_title}
+      <div className="row spread">
+        <span className="panel-title">Approval needed</span>
+        <span className="caption truncate">
+          {item.project ?? "session"} · {item.session_title}
+        </span>
       </div>
-      <code className="mono tone-action tinted command">{item.command}</code>
+      <code className="mono tone-warning tinted command">{item.command}</code>
       {item.description && <div className="dim">{item.description}</div>}
       {allowed ? (
-        <div className="row wrap">
+        <div className="actions">
           {(["once", "session", "always"] as const)
             .filter((choice) => item.choices.includes(choice))
             .map((choice) => (
               <Button
                 key={choice}
-                tone={choice === "once" ? "action" : "default"}
+                tone={choice === "once" ? "primary" : "secondary"}
                 onClick={() => void decideApproval(item.id, choice)}
               >
                 {choice === "once" ? "Approve once" : `Approve for ${choice}`}
               </Button>
             ))}
-          <Button tone="alert" onClick={() => void decideApproval(item.id, "deny")}>
+          <Button tone="danger" onClick={() => void decideApproval(item.id, "deny")}>
             Deny
           </Button>
         </div>
       ) : (
-        <div className="mono faint">This device cannot approve.</div>
+        <div className="caption">This device cannot approve.</div>
       )}
     </div>
   );
@@ -212,12 +217,13 @@ export default function ChatView({
 
   return (
     <div className="chat">
-      <header className="panel-head">
+      <header className="chat-head">
         <h2 className="truncate">{thread.data?.chat.title ?? "Chat"}</h2>
-        <div className="row">
+        <div className="row wrap">
           {running && writable && (
             <Button
-              tone="alert"
+              tone="danger"
+              size="sm"
               onClick={() => {
                 live.set(IDLE);
                 unwrap(
@@ -252,7 +258,11 @@ export default function ChatView({
         </div>
       </header>
       <SplitLinks parent={thread.data?.parent} chats={thread.data?.children ?? []} />
-      {thread.error && <Empty>{thread.error}</Empty>}
+      {thread.error && (
+        <ErrorState title="Could not load this chat." onRetry={thread.reload}>
+          {thread.error}
+        </ErrorState>
+      )}
       {!thread.data && !thread.error && <Skeleton lines={8} />}
       {thread.data && (
         <>
@@ -325,6 +335,8 @@ function Composer({
           {attachments.map((path) => (
             <Button
               key={path}
+              size="sm"
+              aria-label={`Remove ${path.split("/").pop()}`}
               title="Remove attachment"
               onClick={() => setAttachments((c) => c.filter((p) => p !== path))}
             >
@@ -353,10 +365,15 @@ function Composer({
             }
           }}
         />
-        <Button onClick={() => setPicking(!picking)} active={picking}>
+        <Button
+          tone="ghost"
+          title="Attach a server file"
+          onClick={() => setPicking(!picking)}
+          active={picking}
+        >
           @
         </Button>
-        <Button type="submit" tone="action" disabled={!text.trim()}>
+        <Button type="submit" tone="primary" disabled={!text.trim()}>
           Send
         </Button>
       </div>
@@ -376,11 +393,12 @@ function FilePicker({ onPick, onClose }: { onPick: (path: string) => void; onClo
     <div className="picker panel" role="listbox" aria-label="Server files">
       <div className="row spread">
         <span className="mono faint truncate">{current || "…"}</span>
-        <Button tone="ghost" onClick={onClose}>
+        <Button tone="ghost" size="sm" onClick={onClose}>
           Close
         </Button>
       </div>
-      {files.error && <Empty>{files.error}</Empty>}
+      {files.error && <ErrorState onRetry={files.reload}>{files.error}</ErrorState>}
+      {!files.data && !files.error && <Skeleton lines={4} />}
       <ul>
         {parent && (
           <li>

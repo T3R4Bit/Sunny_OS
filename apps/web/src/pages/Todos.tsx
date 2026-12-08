@@ -1,8 +1,20 @@
 import { type Schemas, unwrap, type WidgetData } from "@sunny-os/api";
-import { Button, Empty, Panel, Skeleton, shortDate, Tag, weekday } from "@sunny-os/ui";
-import { useState } from "react";
+import {
+  Button,
+  Confirm,
+  Empty,
+  ErrorState,
+  Keys,
+  Panel,
+  Skeleton,
+  shortDate,
+  Tag,
+  weekday,
+} from "@sunny-os/ui";
+import { useRef, useState } from "react";
 import { BrainDump } from "../components/BrainDump";
 import { api, report, toggleTask, useApp } from "../lib/core";
+import { useHotkeys } from "../lib/hotkeys";
 
 type Task = Schemas["TaskItem"];
 
@@ -10,17 +22,22 @@ type Task = Schemas["TaskItem"];
 const localDate = () => new Date().toLocaleDateString("en-CA");
 
 export default function Todos() {
-  const data = useApp((s) => s.widgets.tasks?.data) as WidgetData["tasks"] | null | undefined;
+  const source = useApp((s) => s.widgets.tasks);
+  const data = source?.data as WidgetData["tasks"] | null | undefined;
   const writable = useApp((s) => s.session?.scopes?.includes("chat") ?? false);
+  const field = useRef<HTMLInputElement>(null);
+  useHotkeys({ n: () => field.current?.focus() }, writable);
+
   return (
     <div className="page narrow">
       <header className="page-head">
         <h1>To-dos</h1>
-        {data && <span className="mono faint">{data.open.length} open</span>}
+        {data && <span className="caption">{data.open.length} open</span>}
       </header>
       {writable && (
-        <Panel title="Add a to-do">
+        <Panel title="Add a to-do" actions={<Keys keys={["N"]} />}>
           <TaskForm
+            field={field}
             label="Add"
             onSave={async (body) => {
               await unwrap(api.POST("/api/tasks", { body }));
@@ -30,20 +47,27 @@ export default function Todos() {
       )}
       <Panel title="Open">
         {!data ? (
-          <Skeleton lines={4} />
+          source?.status === "error" || source?.status === "unconfigured" ? (
+            <ErrorState title="To-dos are unavailable.">{source.error}</ErrorState>
+          ) : (
+            <Skeleton lines={4} />
+          )
         ) : data.open.length ? (
-          <ul className="list loose">
+          <ul className="list rows">
             {data.open.map((task) => (
               <Row key={task.id} task={task} writable={writable} />
             ))}
           </ul>
         ) : (
-          <Empty>Nothing to do. Add one above, or use the brain dump below.</Empty>
+          <Empty>
+            No open to-dos.
+            {writable && " Add one above, or let the brain dump below find them in your notes."}
+          </Empty>
         )}
       </Panel>
       {data && data.done_today.length > 0 && (
         <Panel title="Done today">
-          <ul className="list loose">
+          <ul className="list rows">
             {data.done_today.map((task) => (
               <Row key={task.id} task={task} writable={writable} />
             ))}
@@ -88,29 +112,39 @@ function Row({ task, writable }: { task: Task; writable: boolean }) {
         <span className={task.done ? "done" : ""}>{task.title}</span>
       </label>
       {task.due && !task.done && (
-        <Tag tone={late ? "alert" : "neutral"}>
+        <Tag tone={late ? "danger" : "neutral"}>
           {late ? "overdue " : ""}
           {weekday(task.due)} {shortDate(task.due)}
         </Tag>
       )}
       {writable && (
-        <div className="row">
-          {!task.done && <Button onClick={() => setEditing(true)}>Edit</Button>}
-          <Button
-            tone={deleting ? "action" : "default"}
-            onBlur={() => setDeleting(false)}
-            onClick={async () => {
-              if (!deleting) return setDeleting(true);
-              try {
-                await unwrap(api.DELETE("/api/tasks/{task_id}", { params }));
-              } catch (error) {
-                report(error);
-              }
-            }}
-          >
-            {deleting ? "Confirm delete" : "Delete"}
+        <div className="row-actions">
+          {!task.done && (
+            <Button tone="ghost" size="sm" onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+          )}
+          <Button tone="ghost" size="sm" onClick={() => setDeleting(true)}>
+            Delete
           </Button>
         </div>
+      )}
+      {deleting && (
+        <Confirm
+          title="Delete this to-do?"
+          confirm="Delete"
+          onClose={() => setDeleting(false)}
+          onConfirm={async () => {
+            try {
+              await unwrap(api.DELETE("/api/tasks/{task_id}", { params }));
+              setDeleting(false);
+            } catch (error) {
+              report(error);
+            }
+          }}
+        >
+          <p>{task.title}</p>
+        </Confirm>
       )}
     </li>
   );
@@ -119,11 +153,13 @@ function Row({ task, writable }: { task: Task; writable: boolean }) {
 function TaskForm({
   task,
   label,
+  field,
   onSave,
   onCancel,
 }: {
   task?: Task;
   label: string;
+  field?: React.Ref<HTMLInputElement>;
   onSave: (body: Schemas["TaskInput"]) => Promise<void>;
   onCancel?: () => void;
 }) {
@@ -150,6 +186,7 @@ function TaskForm({
       }}
     >
       <input
+        ref={field}
         type="text"
         className="grow"
         aria-label="To-do"
@@ -165,10 +202,14 @@ function TaskForm({
         value={due}
         onChange={(e) => setDue(e.target.value)}
       />
-      <Button type="submit" tone="action" disabled={busy || !title.trim()}>
+      <Button type="submit" tone="primary" busy={busy} disabled={!title.trim()}>
         {label}
       </Button>
-      {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+      {onCancel && (
+        <Button tone="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      )}
     </form>
   );
 }

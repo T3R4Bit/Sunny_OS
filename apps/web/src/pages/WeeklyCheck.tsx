@@ -1,5 +1,5 @@
 import { type Schemas, unwrap } from "@sunny-os/api";
-import { ago, Button, Empty, Panel, Skeleton, Tag } from "@sunny-os/ui";
+import { ago, Button, Empty, ErrorState, Panel, Skeleton, Status } from "@sunny-os/ui";
 import { useState } from "react";
 import { api, report } from "../lib/core";
 import { useResource } from "../lib/hooks";
@@ -15,10 +15,11 @@ export function WeeklyCheck() {
   return (
     <Panel
       title="Weekly check"
-      className="span-all"
       actions={
         <Button
-          disabled={busy || !status.data}
+          size="sm"
+          busy={busy}
+          disabled={!status.data}
           onClick={async () => {
             setBusy(true);
             try {
@@ -30,26 +31,32 @@ export function WeeklyCheck() {
             }
           }}
         >
-          {busy ? "Checking…" : "Run now"}
+          Run now
         </Button>
       }
     >
-      {status.error && <Empty>{status.error}</Empty>}
+      {status.error && (
+        <ErrorState title="Could not load the weekly check." onRetry={status.reload}>
+          {status.error}
+        </ErrorState>
+      )}
       {!status.data && !status.error && <Skeleton lines={4} />}
       {status.data && !found && <Empty>Not run yet. It runs on Sundays at 04:00.</Empty>}
       {found && (
         <div className="stack">
-          <span className="mono faint">
+          <span className="caption">
             Checked {ago(found.created_at)}. Runs on Sundays at 04:00.
             {found.file ? ` Saved in the vault as ${found.file}.` : ""}
           </span>
           {found.sections.map((section) => (
             <section key={section.title} className="stack" aria-label={section.title}>
               <div className="row spread">
-                <span>{section.title}</span>
-                <Tag tone={section.ok ? "sunny" : "alert"}>{section.ok ? "fine" : "look"}</Tag>
+                <span className="strong">{section.title}</span>
+                <Status tone={section.ok ? "ok" : "danger"}>
+                  {section.ok ? "fine" : "needs a look"}
+                </Status>
               </div>
-              <span className="faint">{section.summary}</span>
+              <span className="dim">{section.summary}</span>
               {section.items.length > 0 && (
                 <details>
                   <summary>Show details</summary>

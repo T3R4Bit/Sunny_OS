@@ -1,8 +1,19 @@
 import { type Money as MoneyData, unwrap } from "@sunny-os/api";
-import { Empty, money, Panel, Skeleton, Stat, shortDate, signed, Tag } from "@sunny-os/ui";
+import {
+  Empty,
+  ErrorState,
+  money,
+  Panel,
+  Skeleton,
+  Stat,
+  shortDate,
+  signed,
+  Tag,
+} from "@sunny-os/ui";
 import { Bars } from "@sunny-os/ui/charts";
 import { api, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
+import { Link } from "../lib/router";
 
 export default function Money() {
   const allowed = useScope("finance:read");
@@ -12,7 +23,9 @@ export default function Money() {
         <header className="page-head">
           <h1>Money</h1>
         </header>
-        <Empty>This device does not have the finance:read scope.</Empty>
+        <Panel>
+          <Empty>This device cannot read money: it lacks the finance:read scope.</Empty>
+        </Panel>
       </div>
     );
   }
@@ -28,22 +41,36 @@ function Overview() {
         <h1>Money</h1>
         <span className="row">
           <Tag>read only</Tag>
-          {data && <span className="mono faint">source: {data.source}</span>}
+          {data && <span className="caption">Source: {data.source}</span>}
         </span>
       </header>
-      {resource.error && <Empty>Money unavailable. {resource.error}</Empty>}
+      {resource.error && (
+        <ErrorState title="Money is unavailable." onRetry={resource.reload}>
+          {resource.error}
+        </ErrorState>
+      )}
       {!data && !resource.error && (
         <Panel>
           <Skeleton lines={8} />
         </Panel>
       )}
-      {data && data.status !== "ok" && (
+      {data?.status === "unconfigured" && (
         <Panel>
-          <Empty>
-            {data.status === "unconfigured" ? "No money source is configured." : "Source error."}{" "}
-            {data.error}
+          <Empty
+            action={
+              <Link to="/settings#connections" className="link">
+                See connections in Settings
+              </Link>
+            }
+          >
+            No money source is configured. {data.error}
           </Empty>
         </Panel>
+      )}
+      {data && data.status !== "ok" && data.status !== "unconfigured" && (
+        <ErrorState title="The money source failed." onRetry={resource.reload}>
+          {data.error}
+        </ErrorState>
       )}
       {data?.status === "ok" && (
         <div className="columns">
@@ -61,7 +88,7 @@ function Overview() {
           </Panel>
           <Panel title="Spend by category · this month / last">
             {data.categories?.length ? (
-              <Bars rows={data.categories} tone="alert" format={(v) => money(v, false)} />
+              <Bars rows={data.categories} tone="danger" format={(v) => money(v, false)} />
             ) : (
               <Empty>No spending recorded.</Empty>
             )}
@@ -73,10 +100,10 @@ function Overview() {
                   <li key={f.id} className="stack">
                     <div className="row">
                       <span className="mono faint">{shortDate(f.date)}</span>
-                      <span className="grow">{f.merchant}</span>
-                      <span className="mono tone-alert tinted">{money(f.amount)}</span>
+                      <span className="grow strong">{f.merchant}</span>
+                      <span className="mono tone-danger tinted">{money(f.amount)}</span>
                     </div>
-                    <span className="mono dim">{f.reason}</span>
+                    <span className="caption">{f.reason}</span>
                   </li>
                 ))}
               </ul>
@@ -91,7 +118,7 @@ function Overview() {
                   <li key={`${b.name}${b.due}`}>
                     <span className="mono faint">{shortDate(b.due)}</span>
                     <span className="grow">{b.name}</span>
-                    <span className="mono">{money(b.amount)}</span>
+                    <span className="mono num">{money(b.amount)}</span>
                   </li>
                 ))}
               </ul>
@@ -105,8 +132,8 @@ function Overview() {
                 {data.recurring.map((r) => (
                   <li key={r.name}>
                     <span className="grow truncate">{r.name}</span>
-                    <span className="mono faint">{r.cadence}</span>
-                    <span className="mono">{money(r.amount)}</span>
+                    <span className="caption">{r.cadence}</span>
+                    <span className="mono num">{money(r.amount)}</span>
                   </li>
                 ))}
               </ul>
@@ -121,9 +148,9 @@ function Overview() {
                   <thead>
                     <tr>
                       <th>Symbol</th>
-                      <th>Quantity</th>
-                      <th>Value</th>
-                      <th>Gain</th>
+                      <th className="num">Quantity</th>
+                      <th className="num">Value</th>
+                      <th className="num">Gain</th>
                     </tr>
                   </thead>
                   <tbody className="mono">
@@ -132,9 +159,11 @@ function Overview() {
                         <th scope="row" title={h.name}>
                           {h.symbol}
                         </th>
-                        <td>{h.quantity.toLocaleString("en-US")}</td>
-                        <td>{money(h.value)}</td>
-                        <td>{h.cost_basis == null ? "—" : signed(h.value - h.cost_basis)}</td>
+                        <td className="num">{h.quantity.toLocaleString("en-US")}</td>
+                        <td className="num">{money(h.value)}</td>
+                        <td className="num">
+                          {h.cost_basis == null ? "—" : signed(h.value - h.cost_basis)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

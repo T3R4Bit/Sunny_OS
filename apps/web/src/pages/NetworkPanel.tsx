@@ -1,12 +1,12 @@
 /** The machines core talks to, grouped by how far away they are. */
 import { type Schemas, unwrap } from "@sunny-os/api";
-import { Empty, Panel, Skeleton, Tag, type Tone } from "@sunny-os/ui";
+import { ErrorState, type Health, Panel, Skeleton, Status, Tag } from "@sunny-os/ui";
 import { useEffect } from "react";
 import { api } from "../lib/core";
 import { useResource } from "../lib/hooks";
 
 type Host = Schemas["NetworkHost"];
-type Status = Schemas["NetworkService"]["status"];
+type ServiceStatus = Schemas["NetworkService"]["status"];
 
 const SCOPES: [Host["scope"], string][] = [
   ["core", "Where core runs"],
@@ -14,26 +14,26 @@ const SCOPES: [Host["scope"], string][] = [
   ["lan", "Local network"],
   ["internet", "Internet"],
 ];
-const STATES: Record<Status, { label: string; tone: Tone }> = {
-  connected: { label: "connected", tone: "sunny" },
-  failing: { label: "failing", tone: "alert" },
-  not_configured: { label: "not configured", tone: "neutral" },
-  unchecked: { label: "not checked", tone: "action" },
+const STATES: Record<ServiceStatus, { label: string; tone: Health }> = {
+  connected: { label: "connected", tone: "ok" },
+  failing: { label: "failing", tone: "danger" },
+  not_configured: { label: "not configured", tone: "off" },
+  unchecked: { label: "not checked", tone: "warning" },
 };
 
 function HostCard({ host }: { host: Host }) {
   return (
     <li className="net-host stack" data-host={host.name}>
       <div className="row">
-        <span className="grow truncate">{host.name}</span>
+        <span className="grow truncate strong">{host.name}</span>
         {host.online != null && (
-          <Tag tone={host.online ? "sunny" : "alert"}>{host.online ? "online" : "offline"}</Tag>
+          <Status tone={host.online ? "ok" : "danger"}>{host.online ? "online" : "offline"}</Status>
         )}
       </div>
       {host.address && host.address !== host.name && (
-        <span className="mono faint truncate">{host.address}</span>
+        <span className="caption mono truncate">{host.address}</span>
       )}
-      {host.services.length === 0 && <span className="faint">No local folders in use.</span>}
+      {host.services.length === 0 && <span className="caption">No local folders in use.</span>}
       <ul className="stack">
         {host.services.map((service) => (
           <li key={`${service.id}:${service.port}`} className="row">
@@ -41,7 +41,7 @@ function HostCard({ host }: { host: Host }) {
               {service.name}
               {service.port != null && <span className="mono faint"> :{service.port}</span>}
             </span>
-            <Tag tone={STATES[service.status].tone}>{STATES[service.status].label}</Tag>
+            <Status tone={STATES[service.status].tone}>{STATES[service.status].label}</Status>
           </li>
         ))}
       </ul>
@@ -63,7 +63,11 @@ export default function NetworkPanel({ checks }: { checks: number }) {
       className="span-all"
       actions={map.data?.hosts.some((h) => h.services.some((s) => s.fixture)) && <Tag>fixture</Tag>}
     >
-      {map.error && <Empty>{map.error}</Empty>}
+      {map.error && (
+        <ErrorState title="Could not load the network map." onRetry={reload}>
+          {map.error}
+        </ErrorState>
+      )}
       {!map.data && !map.error && <Skeleton lines={6} />}
       {map.data && (
         <div className="stack">
@@ -84,9 +88,9 @@ export default function NetworkPanel({ checks }: { checks: number }) {
             })}
           </div>
           {map.data.unplaced.length > 0 && (
-            <p className="faint">Not on the map: {map.data.unplaced.join(", ")}.</p>
+            <p className="caption">Not on the map: {map.data.unplaced.join(", ")}.</p>
           )}
-          <p className="faint">
+          <p className="caption">
             Drawn from core's settings and its last checks. Nothing on the network is scanned.
           </p>
         </div>

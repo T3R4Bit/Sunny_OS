@@ -1,8 +1,10 @@
 import { type ApprovalItem, type ProjectDetail, type ProjectList, unwrap } from "@sunny-os/api";
-import { ago, Button, Empty, money, Panel, Skeleton, Tag } from "@sunny-os/ui";
+import { ago, Button, Empty, ErrorState, Keys, money, Panel, Skeleton, Tag } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
+import { useState } from "react";
 import { api, confirmLink, report, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
+import { useHotkeys } from "../lib/hotkeys";
 import { Link, navigate, useLocation } from "../lib/router";
 import { Approval } from "./ChatView";
 import ProjectWizard from "./ProjectWizard";
@@ -13,16 +15,26 @@ export default function Projects() {
   const making = writable && query.has("new");
   const [, , profile, project] = path.split("/").map(decodeURIComponent);
   const list = useResource<ProjectList>(() => unwrap(api.GET("/api/projects")), "projects");
+  const startNew = () => navigate(`${path}?new`);
+  useHotkeys({ n: startNew }, writable && !making);
   return (
     <div className="page">
       <header className="page-head">
         <h1>Projects</h1>
-        {writable && <Button onClick={() => navigate(`${path}?new`)}>New project</Button>}
+        {writable && (
+          <Button onClick={startNew}>
+            New project <Keys keys={["N"]} />
+          </Button>
+        )}
       </header>
       {making && <ProjectWizard onClose={() => navigate(path, true)} />}
       <div className="master" data-selected={project ? "" : undefined}>
         <nav className="panel master-list scroll" aria-label="Projects by profile">
-          {list.error && <Empty>{list.error}</Empty>}
+          {list.error && (
+            <ErrorState title="Could not load projects." onRetry={list.reload}>
+              {list.error}
+            </ErrorState>
+          )}
           {!list.data && !list.error && <Skeleton lines={6} />}
           {list.data?.groups.map((group) => (
             <section key={group.profile} className="stack">
@@ -34,10 +46,15 @@ export default function Projects() {
                   className="item"
                   data-active={(p.id === project && p.profile === profile) || undefined}
                 >
-                  <Link className="grow" to={`/projects/${p.profile}/${encodeURIComponent(p.id)}`}>
+                  <Link
+                    className="grow"
+                    aria-current={p.id === project && p.profile === profile ? "page" : undefined}
+                    to={`/projects/${p.profile}/${encodeURIComponent(p.id)}`}
+                  >
                     <span className="truncate">{p.name}</span>
-                    <span className="mono faint">
-                      {p.session_count} sessions · {ago(p.last_active)}
+                    <span className="item-meta">
+                      {p.session_count} {p.session_count === 1 ? "session" : "sessions"} ·{" "}
+                      {ago(p.last_active)}
                     </span>
                   </Link>
                 </div>
@@ -46,10 +63,17 @@ export default function Projects() {
           ))}
         </nav>
         <div className="master-detail scroll">
+          <Link to="/projects" className="link mobile-only">
+            ← All projects
+          </Link>
           {profile && project ? (
             <Detail key={`${profile}/${project}`} profile={profile} id={project} />
           ) : (
-            <Empty>No project selected.</Empty>
+            <Panel>
+              <Empty>
+                No project selected. Pick one from the list to see its sessions and git state.
+              </Empty>
+            </Panel>
           )}
         </div>
       </div>
@@ -71,7 +95,14 @@ function Detail({ profile, id }: { profile: string; id: string }) {
   const approvals = useApp((s) => s.widgets.approvals?.data) as
     | { pending: ApprovalItem[] }
     | undefined;
-  if (detail.error) return <Empty>{detail.error}</Empty>;
+  const [starting, setStarting] = useState(false);
+  if (detail.error) {
+    return (
+      <ErrorState title="Could not load this project." onRetry={detail.reload}>
+        {detail.error}
+      </ErrorState>
+    );
+  }
   const data = detail.data;
   if (!data) {
     return (
@@ -87,6 +118,7 @@ function Detail({ profile, id }: { profile: string; id: string }) {
     ) ?? [];
   const missing = (name: string) => data.unavailable?.includes(name);
   const start = async () => {
+    setStarting(true);
     try {
       const made = await unwrap(
         api.POST("/api/sessions", {
@@ -96,20 +128,22 @@ function Detail({ profile, id }: { profile: string; id: string }) {
       navigate(`/chats/${encodeURIComponent(made.id)}?profile=${profile}`);
     } catch (error) {
       report(error);
+      setStarting(false);
     }
   };
 
   return (
     <div className="stack">
       <div className="row spread wrap">
-        <div>
-          <h2>{data.project.name}</h2>
-          <div className="mono faint">
-            {data.project.path} · {money(data.project.cost_usd ?? 0)} recorded cost
+        <div className="stack tight">
+          <h2 className="section-title">{data.project.name}</h2>
+          <div className="caption">
+            <span className="mono">{data.project.path}</span> · {money(data.project.cost_usd ?? 0)}{" "}
+            recorded cost
           </div>
         </div>
         {writable && (
-          <Button tone="action" onClick={() => void start()}>
+          <Button tone="primary" busy={starting} onClick={() => void start()}>
             New session in project
           </Button>
         )}
@@ -124,12 +158,12 @@ function Detail({ profile, id }: { profile: string; id: string }) {
               {data.sessions.map((s) => (
                 <li key={s.id}>
                   <Link
-                    className="grow truncate"
+                    className="grow truncate link"
                     to={`/chats/${encodeURIComponent(s.id)}?profile=${profile}`}
                   >
                     {s.title}
                   </Link>
-                  <span className="mono faint">{ago(s.last_active)}</span>
+                  <span className="caption">{ago(s.last_active)}</span>
                 </li>
               ))}
             </ul>
@@ -173,8 +207,11 @@ function Detail({ profile, id }: { profile: string; id: string }) {
           {data.git ? (
             data.git.files?.length ? (
               <>
-                <div className="mono dim">
-                  {data.git.files.length} changed · +{data.git.added} −{data.git.removed}
+                <div className="caption">
+                  {data.git.files.length} changed ·{" "}
+                  <span className="mono">
+                    +{data.git.added} −{data.git.removed}
+                  </span>
                 </div>
                 <ul className="list">
                   {data.git.files.map((f) => (
@@ -205,8 +242,8 @@ function Detail({ profile, id }: { profile: string; id: string }) {
               {data.worktrees.map((w) => (
                 <li key={`${w.path}${w.branch}`} className="stack">
                   <div className="row">
-                    <Tag tone={w.main ? "sunny" : "neutral"}>{w.branch ?? "detached"}</Tag>
-                    <span className="mono faint truncate">{w.path}</span>
+                    <Tag tone={w.main ? "brand" : "neutral"}>{w.branch ?? "detached"}</Tag>
+                    <span className="caption mono truncate">{w.path}</span>
                   </div>
                   <span className="dim truncate">
                     {w.sessions?.length ? w.sessions.join(" · ") : "no sessions"}

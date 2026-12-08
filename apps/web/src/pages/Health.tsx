@@ -3,13 +3,14 @@ import {
   ago,
   duration,
   Empty,
+  ErrorState,
+  type Health as HealthTone,
   Meter,
   Panel,
   Skeleton,
   Stat,
+  Status,
   shortDate,
-  Tag,
-  type Tone,
 } from "@sunny-os/ui";
 import { Bars, LineChart } from "@sunny-os/ui/charts";
 import { api } from "../lib/core";
@@ -19,13 +20,13 @@ import { Link } from "../lib/router";
 type Day = Schemas["HealthDay"];
 type CheckState = Schemas["HealthCheck"]["state"];
 
-const CHECK_TONES: Record<CheckState, Tone> = {
-  complete: "sunny",
-  partial: "action",
-  waiting: "neutral",
-  missing: "alert",
-  failed: "alert",
-  unconfigured: "neutral",
+const CHECK_TONES: Record<CheckState, HealthTone> = {
+  complete: "ok",
+  partial: "warning",
+  waiting: "off",
+  missing: "danger",
+  failed: "danger",
+  unconfigured: "off",
 };
 
 const CHARTS: [string, (d: Day) => number | null | undefined, (v: number) => string][] = [
@@ -48,7 +49,7 @@ function Migraines({ trend }: { trend: Schemas["MigraineTrend"] }) {
       {answered ? (
         <div className="stack">
           <div className="stats">
-            <Stat label="Last 30 days" value={trend.last_30.migraines} tone="sunny" />
+            <Stat label="Last 30 days" value={trend.last_30.migraines} tone="brand" />
             <Stat label="30 days before" value={trend.previous_30.migraines} />
           </div>
           <LineChart
@@ -60,7 +61,7 @@ function Migraines({ trend }: { trend: Schemas["MigraineTrend"] }) {
               value: week.answered ? week.migraines : null,
             }))}
           />
-          <span className="mono faint">
+          <span className="caption">
             Last 30: {share(trend.last_30)}. Before: {share(trend.previous_30)}. Unanswered days are
             not counted.
           </span>
@@ -68,7 +69,10 @@ function Migraines({ trend }: { trend: Schemas["MigraineTrend"] }) {
       ) : (
         <Empty>
           No migraine answers yet. Answer “Migraine today” in the{" "}
-          <Link to="/debrief?mode=night">night check-in</Link>.
+          <Link to="/debrief?mode=night" className="link">
+            night check-in
+          </Link>
+          .
         </Empty>
       )}
     </Panel>
@@ -82,9 +86,13 @@ export default function Health() {
     <div className="page">
       <header className="page-head">
         <h1>Health</h1>
-        {data && <span className="mono faint">last sync {ago(data.last_sync)}</span>}
+        {data && <span className="caption">Last sync {ago(data.last_sync)}</span>}
       </header>
-      {resource.error && <Empty>Health data unavailable. {resource.error}</Empty>}
+      {resource.error && (
+        <ErrorState title="Health data is unavailable." onRetry={resource.reload}>
+          {resource.error}
+        </ErrorState>
+      )}
       {!data && !resource.error && (
         <Panel>
           <Skeleton lines={8} />
@@ -92,13 +100,21 @@ export default function Health() {
       )}
       {data?.status === "unconfigured" && (
         <Panel>
-          <Empty>No watch is connected. Pressure and check-ins still record.</Empty>
+          <Empty
+            action={
+              <Link to="/settings#connections" className="link">
+                See connections in Settings
+              </Link>
+            }
+          >
+            No watch is connected. Pressure and check-ins still record.
+          </Empty>
         </Panel>
       )}
       {data?.status === "error" && (
-        <Panel>
-          <Empty>{data.error}. Showing stored data.</Empty>
-        </Panel>
+        <ErrorState title="The watch did not answer.">
+          {data.error}. Showing stored data.
+        </ErrorState>
       )}
       {data && (
         <div className="columns">
@@ -106,14 +122,14 @@ export default function Health() {
             <Panel
               title={`Daily check · night of ${shortDate(data.check.night)}`}
               className="span-all"
-              actions={<Tag tone={CHECK_TONES[data.check.state]}>{data.check.state}</Tag>}
+              actions={<Status tone={CHECK_TONES[data.check.state]}>{data.check.state}</Status>}
             >
               <p>{data.check.statement}</p>
             </Panel>
           )}
           <Panel title={`Sunny Readiness · night of ${shortDate(data.today.day)}`}>
             <div className="stats">
-              <Stat label="Readiness" value={data.today.score ?? "—"} tone="sunny" />
+              <Stat label="Readiness" value={data.today.score ?? "—"} tone="brand" />
               <Stat label="Sleep" value={duration(data.today.sleep_minutes)} />
               <Stat label="Quality" value={data.today.sleep_quality ?? "—"} />
             </div>
@@ -121,11 +137,14 @@ export default function Health() {
               {data.today.components.map((c) => (
                 <div key={c.name} className="weighted">
                   <Meter label={c.name.replace(/_/g, " ")} value={c.score} />
-                  <span className="mono faint">weight {c.weight.toFixed(2)}</span>
+                  <span className="caption">
+                    weight <span className="mono">{c.weight.toFixed(2)}</span>
+                  </span>
                 </div>
               ))}
-              <span className="mono faint">
-                Weights come from SUNNY_OS_READINESS_WEIGHTS and are normalised.
+              <span className="caption">
+                Weights are normalised. Change them with{" "}
+                <span className="mono">SUNNY_OS_READINESS_WEIGHTS</span> in core's settings.
               </span>
             </div>
           </Panel>
@@ -146,12 +165,12 @@ export default function Health() {
               <Panel
                 key={c.id}
                 title={c.title}
-                actions={<span className="mono faint">{c.days_with_data} days</span>}
+                actions={<span className="caption">{c.days_with_data} days</span>}
               >
                 {c.days_with_data ? (
                   <div className="stack">
                     <Bars rows={c.groups} max={100} format={(v) => `${v}%`} />
-                    <span className="mono faint">{c.note}</span>
+                    <span className="caption">{c.note}</span>
                   </div>
                 ) : (
                   <Empty>No answered check-ins with matching data.</Empty>

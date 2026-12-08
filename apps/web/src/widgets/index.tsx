@@ -5,8 +5,11 @@ import {
   clockTime,
   duration,
   Empty,
+  loadTone,
   Meter,
   money,
+  Segmented,
+  Status,
   shortDate,
   Tag,
   Tick,
@@ -30,6 +33,15 @@ const SLEEP_LABEL = {
   waking: "Waking",
 } as const;
 
+type Settable = "awake" | "sleeping" | "cant_sleep";
+const SLEEP_OPTIONS: { value: Settable; label: string }[] = [
+  { value: "awake", label: "Awake" },
+  { value: "sleeping", label: "Sleep" },
+  { value: "cant_sleep", label: "Can't sleep" },
+];
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
 function ClockWidget() {
   const now = new Date(useNow(1000));
   const logging = useApp((s) => s.sleep?.logging_day);
@@ -40,10 +52,12 @@ function ClockWidget() {
         <Tick value={time!} />
         <span className="clock-period">{period}</span>
       </div>
-      <div className="mono dim">
+      <div className="dim">
         {weekday(now)} {shortDate(now.toISOString())}
       </div>
-      <div className="mono faint">logging day {logging ?? "—"}</div>
+      <div className="caption">
+        Logging day <span className="mono">{logging ?? "—"}</span>
+      </div>
     </div>
   );
 }
@@ -56,23 +70,20 @@ const SleepWidget: View<"sleep"> = ({ data }) => {
       <div className="row spread">
         <Tick
           value={SLEEP_LABEL[live.state]}
-          className={`headline ${live.state === "awake" ? "" : "tone-sunny tinted"}`}
+          className={`headline ${live.state === "awake" ? "" : "tone-brand tinted"}`}
         />
-        <span className="mono faint">since {clockTime(live.since)}</span>
+        <span className="caption">
+          since <span className="mono">{clockTime(live.since)}</span>
+        </span>
       </div>
-      <div className="row wrap">
-        <Button active={live.state === "awake"} onClick={() => void setSleep("awake")}>
-          Awake
-        </Button>
-        <Button active={live.state === "sleeping"} onClick={() => void setSleep("sleeping")}>
-          Sleep
-        </Button>
-        <Button active={live.state === "cant_sleep"} onClick={() => void setSleep("cant_sleep")}>
-          Can't sleep
-        </Button>
-      </div>
+      <Segmented<Settable>
+        label="Sleep state"
+        value={live.state === "waking" ? "awake" : live.state}
+        options={SLEEP_OPTIONS}
+        onChange={(next) => void setSleep(next)}
+      />
       {live.queued_alerts > 0 && (
-        <span className="mono faint">{live.queued_alerts} alerts held</span>
+        <span className="caption">{plural(live.queued_alerts, "alert")} held until you wake</span>
       )}
     </div>
   );
@@ -84,7 +95,7 @@ const EventsWidget: View<"events"> = ({ data, size }) => {
     <ul className="list loose">
       {data.events.slice(0, size === "L" ? 5 : 2).map((event) => (
         <li key={event.id} className="stack">
-          <span className="mono tone-sunny tinted">
+          <span className="mono dim">
             {weekday(event.start)} {clockTime(event.start)}
             {event.location && <span className="faint"> · {event.location}</span>}
           </span>
@@ -102,7 +113,16 @@ const TasksWidget: View<"tasks"> = ({ data, size }) => {
   const limit = size === "L" ? 9 : 3;
   const rows = [...data.open, ...data.done_today].slice(0, limit);
   if (!rows.length) {
-    return <Empty>No open to-dos. {writable && <Link to="/todos">Add one</Link>}</Empty>;
+    return (
+      <Empty>
+        No open to-dos.{" "}
+        {writable && (
+          <Link to="/todos" className="link">
+            Add one
+          </Link>
+        )}
+      </Empty>
+    );
   }
   return (
     <ul className="list">
@@ -117,7 +137,7 @@ const TasksWidget: View<"tasks"> = ({ data, size }) => {
             />
             <span className={task.done ? "done truncate" : "truncate"}>{task.title}</span>
           </label>
-          {task.due && !task.done && <span className="mono faint">{weekday(task.due)}</span>}
+          {task.due && !task.done && <span className="caption">{weekday(task.due)}</span>}
         </li>
       ))}
     </ul>
@@ -133,8 +153,10 @@ const AgentWidget: View<"agent"> = ({ data, size }) => {
           {data.sessions.slice(0, size === "L" ? 4 : 1).map((session) => (
             <li key={session.id} className="stack">
               <div className="row">
-                <Tag tone={session.status === "waiting" ? "action" : "sunny"}>{session.status}</Tag>
-                <span className="mono faint truncate">{session.project}</span>
+                <Tag tone={session.status === "waiting" ? "warning" : "brand"}>
+                  {session.status}
+                </Tag>
+                <span className="caption truncate">{session.project}</span>
               </div>
               <span className="truncate" title={session.title}>
                 {session.title}
@@ -152,7 +174,9 @@ const AgentWidget: View<"agent"> = ({ data, size }) => {
       ) : (
         <Empty>No live sessions.</Empty>
       )}
-      <span className="mono faint">gateway {data.gateway_latency_ms ?? "—"} ms</span>
+      <span className="caption">
+        Gateway <span className="mono">{data.gateway_latency_ms ?? "—"} ms</span>
+      </span>
     </div>
   );
 };
@@ -164,16 +188,16 @@ const ApprovalsWidget: View<"approvals"> = ({ data, size }) => {
     <ul className="list loose">
       {data.pending.slice(0, size === "L" ? 3 : 1).map((item) => (
         <li key={item.id} className="approval">
-          <div className="mono faint truncate">
+          <div className="caption truncate">
             {item.project ?? "session"} · {item.session_title}
           </div>
-          <code className="mono tone-action tinted command">{item.command}</code>
+          <code className="mono tone-warning tinted command">{item.command}</code>
           {allowed && (
-            <div className="row">
-              <Button tone="action" onClick={() => void decideApproval(item.id, "once")}>
+            <div className="row-actions">
+              <Button tone="primary" onClick={() => void decideApproval(item.id, "once")}>
                 Approve once
               </Button>
-              <Button tone="alert" onClick={() => void decideApproval(item.id, "deny")}>
+              <Button tone="danger" onClick={() => void decideApproval(item.id, "deny")}>
                 Deny
               </Button>
             </div>
@@ -181,7 +205,7 @@ const ApprovalsWidget: View<"approvals"> = ({ data, size }) => {
         </li>
       ))}
       {data.pending.length > (size === "L" ? 3 : 1) && (
-        <li className="mono faint">{data.pending.length - (size === "L" ? 3 : 1)} more waiting</li>
+        <li className="caption">{data.pending.length - (size === "L" ? 3 : 1)} more waiting</li>
       )}
     </ul>
   );
@@ -190,10 +214,14 @@ const ApprovalsWidget: View<"approvals"> = ({ data, size }) => {
 const ReadinessWidget: View<"readiness"> = ({ data, size }) => (
   <div className="stack">
     <div className="row spread">
-      <Tick value={data.score ?? "—"} className="figure tone-sunny tinted" />
-      <div className="mono dim right">
-        <div>sleep {duration(data.sleep_minutes)}</div>
-        <div>quality {data.sleep_quality ?? "—"}</div>
+      <Tick value={data.score ?? "—"} className="figure tone-brand tinted" />
+      <div className="caption right">
+        <div>
+          Sleep <span className="mono dim">{duration(data.sleep_minutes)}</span>
+        </div>
+        <div>
+          Quality <span className="mono dim">{data.sleep_quality ?? "—"}</span>
+        </div>
       </div>
     </div>
     {size === "L" ? (
@@ -212,23 +240,23 @@ const WeatherWidget: View<"weather"> = ({ data, size }) => {
     <div className="stack">
       <div className="row spread">
         <Tick value={`${Math.round(data.temp_f)}°`} className="figure" />
-        <div className="mono dim right">
+        <div className="dim right">
           <div>{data.conditions}</div>
-          <div>
+          <div className="mono">
             {Math.round(data.high_f)}° / {Math.round(data.low_f)}°
           </div>
         </div>
       </div>
       <div className="row spread mono">
         <span>{Math.round(data.pressure_hpa)} hPa</span>
-        <span className={change != null && Math.abs(change) >= 6 ? "tone-alert tinted" : "faint"}>
+        <span className={change != null && Math.abs(change) >= 6 ? "tone-danger tinted" : "faint"}>
           {change == null ? "no prior day" : `${change > 0 ? "+" : ""}${change} in 24 h`}
         </span>
       </div>
       {size === "L" && (
         <>
           <Sparkline label="Pressure, recent days" values={data.pressure_series} />
-          <div className="mono faint">tomorrow: {data.tomorrow}</div>
+          <div className="caption">Tomorrow: {data.tomorrow}</div>
         </>
       )}
     </div>
@@ -239,19 +267,25 @@ const MoneyWidget: View<"money"> = ({ data, size }) => (
   <div className="stack">
     <div className="row spread">
       <Tick value={money(data.net_worth, false)} className="headline mono" />
-      <Link to="/money" className="mono faint">
+      <Link to="/money" className="link caption">
         detail
       </Link>
     </div>
-    <div className="mono dim">
-      spent {money(data.spend_month, false)}{" "}
-      <span className="faint">last month {money(data.spend_prev_month, false)}</span>
+    <div className="dim">
+      Spent <span className="mono">{money(data.spend_month, false)}</span>{" "}
+      <span className="caption">
+        last month <span className="mono">{money(data.spend_prev_month, false)}</span>
+      </span>
     </div>
     <div className="row">
-      <Tag>{data.bills_due} bills due</Tag>
-      {data.flags > 0 && <Tag tone="alert">{data.flags} unusual</Tag>}
+      <span className="caption">{plural(data.bills_due, "bill")} due</span>
+      {data.flags > 0 && <Tag tone="danger">{data.flags} unusual</Tag>}
     </div>
-    {size === "L" && <div className="mono">cash {money(data.cash)}</div>}
+    {size === "L" && (
+      <div className="caption">
+        Cash <span className="mono dim">{money(data.cash)}</span>
+      </div>
+    )}
   </div>
 );
 
@@ -265,13 +299,15 @@ const SystemWidget: View<"system"> = ({ data, size }) => (
             {host.online ? (
               host.gpu_temp != null && <span className="mono faint">GPU {host.gpu_temp}°C</span>
             ) : (
-              <Tag tone="alert">offline</Tag>
+              <Status tone="danger">offline</Status>
             )}
           </div>
-          {host.cpu != null && <Meter label="CPU" value={host.cpu} />}
-          {host.ram != null && <Meter label="RAM" value={host.ram} />}
-          {host.gpu != null && <Meter label="GPU" value={host.gpu} />}
-          {host.gpu_mem != null && <Meter label="VRAM" value={host.gpu_mem} />}
+          {host.cpu != null && <Meter label="CPU" value={host.cpu} tone={loadTone(host.cpu)} />}
+          {host.ram != null && <Meter label="RAM" value={host.ram} tone={loadTone(host.ram)} />}
+          {host.gpu != null && <Meter label="GPU" value={host.gpu} tone={loadTone(host.gpu)} />}
+          {host.gpu_mem != null && (
+            <Meter label="VRAM" value={host.gpu_mem} tone={loadTone(host.gpu_mem)} />
+          )}
         </div>
       ) : (
         <div key={host.name} className="row spread mono">
@@ -282,7 +318,7 @@ const SystemWidget: View<"system"> = ({ data, size }) => (
               {host.gpu != null && ` gpu ${Math.round(host.gpu)}`}
             </span>
           ) : (
-            <Tag tone="alert">offline</Tag>
+            <Status tone="danger">offline</Status>
           )}
         </div>
       ),
@@ -297,8 +333,8 @@ const ActivityWidget: View<"activity"> = ({ data, size }) => {
       {data.projects.slice(0, size === "L" ? 5 : 2).map((p) => (
         <li key={p.id} className="stack">
           <span className="truncate">{p.name}</span>
-          <span className="mono faint">
-            7d: {p.sessions_7d} sessions, {p.commits_7d} commits
+          <span className="caption">
+            Last 7 days: {plural(p.sessions_7d, "session")}, {plural(p.commits_7d, "commit")}
           </span>
         </li>
       ))}

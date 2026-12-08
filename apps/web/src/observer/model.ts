@@ -255,7 +255,7 @@ export class ObserverModel {
         x2: node.x,
         y2: node.y,
         width: 1,
-        color: node.active ? color.sunny : color.text,
+        color: node.active ? color.brand : color.text,
         alpha: (node.active ? 0.4 : 0.08) * breath,
       });
     }
@@ -266,7 +266,7 @@ export class ObserverModel {
       x: cx,
       y: cy,
       r: r * 0.42,
-      color: color.sunny,
+      color: color.brand,
       alpha: 0.16 * breath,
     });
     shapes.push({
@@ -274,14 +274,14 @@ export class ObserverModel {
       x: cx,
       y: cy,
       r: r * 0.16,
-      color: color.sunny,
+      color: color.brand,
       alpha: 0.85 * breath,
     });
-    arc(r * 0.62, t * 0.5, TAU * 0.72, 2, color.sunny, 0.8);
-    arc(r * 0.84, -t * 0.31, TAU * 0.58, 7, color.sunny, 0.18);
-    arc(r * 0.84, -t * 0.31 + TAU * 0.64, TAU * 0.2, 7, color.alert, 0.18);
-    arc(r, t * 0.17, TAU * 0.33, 1, color.action, 0.55);
-    arc(r, t * 0.17 + TAU * 0.5, TAU * 0.33, 1, color.alert, 0.45);
+    arc(r * 0.62, t * 0.5, TAU * 0.72, 2, color.brand, 0.8);
+    arc(r * 0.84, -t * 0.31, TAU * 0.58, 7, color.brand, 0.18);
+    arc(r * 0.84, -t * 0.31 + TAU * 0.64, TAU * 0.2, 7, color.danger, 0.18);
+    arc(r, t * 0.17, TAU * 0.33, 1, color.warning, 0.55);
+    arc(r, t * 0.17 + TAU * 0.5, TAU * 0.33, 1, color.danger, 0.45);
     arc(r * 1.22, -t * 0.09, TAU * 0.9, 12, color.text, 0.04);
     arc(r * 1.42, t * 0.05, TAU, 1, color.text, 0.14);
 
@@ -290,7 +290,7 @@ export class ObserverModel {
       const target = at.get(node);
       if (!target) continue;
       const aim = Math.atan2(target.y - cy, target.x - cx);
-      arc(r * 1.55, aim - 0.22, 0.44, 5, color.sunny, 0.9);
+      arc(r * 1.55, aim - 0.22, 0.44, 5, color.brand, 0.9);
     }
 
     // Calls still running: a standing dashed pulse.
@@ -304,7 +304,7 @@ export class ObserverModel {
           x: cx + (target.x - cx) * k,
           y: cy + (target.y - cy) * k,
           r: 2,
-          color: color.sunny,
+          color: color.brand,
           alpha: 0.7 * breath,
         });
       }
@@ -323,7 +323,7 @@ export class ObserverModel {
           x2: cx + (target.x - cx) * head,
           y2: cy + (target.y - cy) * head,
           width: 2 + pulse.weight * 4,
-          color: color.sunny,
+          color: color.brand,
           alpha: 0.35 + pulse.weight * 0.65,
         });
       }
@@ -338,7 +338,7 @@ export class ObserverModel {
         const a = (i / sides) * TAU;
         points.push(node.x + Math.cos(a) * size, node.y + Math.sin(a) * size);
       }
-      const tone = node.active ? color.sunny : color.text;
+      const tone = node.active ? color.brand : color.text;
       shapes.push({
         kind: "poly",
         points,
@@ -366,7 +366,7 @@ export class ObserverModel {
           from: 0,
           to: TAU,
           width: 2.5,
-          color: color.action,
+          color: color.warning,
           alpha: 0.4 + beat * 0.6,
         });
       }
@@ -391,7 +391,7 @@ export class ObserverModel {
             x2: target.x + Math.cos(a) * outer,
             y2: target.y + Math.sin(a) * outer,
             width: error ? 3 : 1.5,
-            color: error ? color.alert : color.sunnyText,
+            color: error ? color.danger : color.brandText,
             alpha: 1 - k,
           });
         }
@@ -401,7 +401,7 @@ export class ObserverModel {
             x: target.x,
             y: target.y,
             r: size * (1 + k * 3),
-            color: color.alert,
+            color: color.danger,
             alpha: 0.4 * (1 - k),
           });
         }
@@ -424,7 +424,7 @@ export class ObserverModel {
         from: angle,
         to: angle + 0.9,
         width: 1,
-        color: color.action,
+        color: color.warning,
         alpha: 0.35 * breath,
       });
       shapes.push({
@@ -432,7 +432,7 @@ export class ObserverModel {
         x: target.x + Math.cos(angle) * orbit,
         y: target.y + Math.sin(angle) * orbit,
         r: 3,
-        color: color.action,
+        color: color.warning,
         alpha: 0.9 * breath,
       });
     }

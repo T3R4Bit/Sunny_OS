@@ -1,4 +1,5 @@
 import { type ComponentType, memo, type ReactNode, useEffect, useRef, useState } from "react";
+import { layout } from "../tokens";
 import {
   type GridItem,
   moveBefore,
@@ -9,7 +10,7 @@ import {
   SPANS,
   type WidgetSize,
 } from "./grid";
-import { Boundary, Button, Empty, Skeleton } from "./primitives";
+import { Boundary, Button, Empty, ErrorState, Skeleton } from "./primitives";
 import { clockTime } from "./time";
 
 export interface WidgetViewProps<D = unknown> {
@@ -64,12 +65,13 @@ export const WidgetFrame = memo(function WidgetFrame({
   else if (source?.data != null) body = <View data={source.data} size={size} />;
   else if (source?.status === "unconfigured") {
     body = <Empty>Not configured. {source.error}</Empty>;
-  } else if (source?.status === "error") body = <Empty>Source unavailable. {source.error}</Empty>;
-  else body = <Skeleton />;
+  } else if (source?.status === "error") {
+    body = <ErrorState title="Source unavailable.">{source.error}</ErrorState>;
+  } else body = <Skeleton />;
   return (
     <article className="widget panel" data-stale={stale || undefined}>
       <header className="panel-head">
-        <h2 className="label">{definition.title}</h2>
+        <h2 className="panel-title">{definition.title}</h2>
         {stale && source?.updated_at && (
           <span className="stale mono" title={source.error ?? undefined}>
             stale since {clockTime(source.updated_at)}
@@ -108,7 +110,7 @@ export function WidgetGrid({
     columns,
   );
   const rows = Math.max(rowsOf(placed), 1);
-  const gap = 10;
+  const gap = Number.parseInt(layout.gridGap, 10);
   const fit = (height - gap * (Math.max(rows, 3) - 1)) / Math.max(rows, 3);
   // Three rows are meant to share one screen (the Pi has little height to spare). A taller grid
   // scrolls anyway, so its rows keep enough room for the clock and the sleep buttons.

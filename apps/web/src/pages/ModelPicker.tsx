@@ -3,7 +3,7 @@
  * lasts for that chat; the default is what new chats start with. Keys are set up in Hermes.
  */
 import { type Schemas, unwrap } from "@sunny-os/api";
-import { Button, Dialog, Empty, Panel, Skeleton } from "@sunny-os/ui";
+import { Button, Dialog, Empty, ErrorState, Panel, Skeleton } from "@sunny-os/ui";
 import { useState } from "react";
 import { api, report } from "../lib/core";
 import { useResource } from "../lib/hooks";
@@ -37,6 +37,7 @@ function PickerDialog({
   const options = useOptions(profile);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [asking, setAsking] = useState<(Pick & { message: string }) | null>(null);
   const [done, setDone] = useState("");
   const data = options.data;
@@ -68,16 +69,22 @@ function PickerDialog({
       {done ? (
         <div className="stack">
           <p>{done}</p>
-          <Button onClick={onClose}>Close</Button>
+          <div className="actions">
+            <Button tone="primary" onClick={onClose}>
+              Close
+            </Button>
+          </div>
         </div>
       ) : asking ? (
         <div className="stack">
           <p>{asking.message}</p>
-          <div className="row">
-            <Button tone="action" disabled={busy} onClick={() => void choose(asking, true)}>
+          <div className="actions">
+            <Button tone="primary" busy={busy} onClick={() => void choose(asking, true)}>
               Use {asking.model}
             </Button>
-            <Button onClick={() => setAsking(null)}>Back</Button>
+            <Button tone="ghost" onClick={() => setAsking(null)}>
+              Back
+            </Button>
           </div>
         </div>
       ) : (
@@ -92,9 +99,10 @@ function PickerDialog({
               onChange={(e) => setQuery(e.target.value)}
             />
             <Button
+              busy={refreshing}
               disabled={busy || !data}
               onClick={async () => {
-                setBusy(true);
+                setRefreshing(true);
                 try {
                   options.set(
                     await unwrap(
@@ -106,14 +114,18 @@ function PickerDialog({
                 } catch (error) {
                   report(error);
                 } finally {
-                  setBusy(false);
+                  setRefreshing(false);
                 }
               }}
             >
               Refresh
             </Button>
           </div>
-          {options.error && <Empty>Models unavailable. {options.error}</Empty>}
+          {options.error && (
+            <ErrorState title="Models are unavailable." onRetry={options.reload}>
+              {options.error}
+            </ErrorState>
+          )}
           {!data && !options.error && <Skeleton lines={6} />}
           {data && !data.providers.length && (
             <Empty>Hermes is not signed in to any model provider. Add one in Hermes.</Empty>
@@ -139,7 +151,7 @@ function PickerDialog({
                     </Button>
                   ))}
                   {found.length > SHOWN && (
-                    <span className="mono faint">
+                    <span className="caption">
                       {found.length - SHOWN} more. Search to narrow them down.
                     </span>
                   )}
@@ -160,7 +172,7 @@ export function ChatModel({ id, profile, model }: { id: string; profile: string;
   const shown = picked || model;
   return (
     <>
-      <Button title="Change this chat's model" onClick={() => setOpen(true)}>
+      <Button size="sm" title="Change this chat's model" onClick={() => setOpen(true)}>
         <span className="mono truncate">{shown || "Model"}</span>
       </Button>
       {open && (
@@ -201,25 +213,29 @@ export function DefaultModel() {
         </Button>
       }
     >
-      {options.error && <Empty>Models unavailable. {options.error}</Empty>}
+      {options.error && (
+        <ErrorState title="Models are unavailable." onRetry={options.reload}>
+          {options.error}
+        </ErrorState>
+      )}
       {!data && !options.error && <Skeleton />}
       {data && (
         <div className="stack">
           {data.profiles && data.profiles.length > 1 && (
-            <select
-              aria-label="Hermes profile"
-              value={profile}
-              onChange={(e) => setProfile(e.target.value)}
-            >
-              {data.profiles.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
+            <label className="field">
+              Hermes profile
+              <select value={profile} onChange={(e) => setProfile(e.target.value)}>
+                {data.profiles.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
           )}
-          <p className="mono">
-            {data.model || "not set"} <span className="faint">{data.provider}</span>
+          <p>
+            <span className="mono">{data.model || "not set"}</span>{" "}
+            <span className="caption">{data.provider}</span>
           </p>
-          <span className="mono faint">
+          <span className="caption">
             New chats start with this. It is saved in Hermes, so it applies there too.
           </span>
         </div>

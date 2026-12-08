@@ -1,15 +1,19 @@
 import { type Layout, unwrap } from "@sunny-os/api";
-import { Button, columnsFor, type GridItem, reconcile, WidgetGrid } from "@sunny-os/ui";
+import { Button, columnsFor, type GridItem, Keys, reconcile, WidgetGrid } from "@sunny-os/ui";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cache } from "../lib/cache";
 import { api, report, useApp } from "../lib/core";
 import { useNow, useSize } from "../lib/hooks";
+import { useHotkeys } from "../lib/hotkeys";
 import { navigate, useLocation } from "../lib/router";
 import { registry, type Widget } from "../widgets";
 import { DESKTOP_LAYOUT, KIOSK_LAYOUT } from "../widgets/layout";
 
 const DeepStats = lazy(() => import("./DeepStats"));
-const HEADER = 52;
+/** Page padding above the header, the header, and the gap under it. */
+const CHROME = 16 + 48 + 16;
+/** Room left under the grid. */
+const FOOT = 24;
 
 const definitionsFor = (scopes: string[], kiosk: boolean): Map<string, Widget> =>
   new Map(
@@ -86,33 +90,24 @@ export default function Dashboard({ kiosk = false }: { kiosk?: boolean }) {
 
   const toggleEdit = useCallback(() => navigate(editing ? "/" : "/?edit=1", true), [editing]);
 
-  useEffect(() => {
-    if (kiosk) return;
-    const key = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (event.key.toLowerCase() !== "e" || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (target.closest?.("input, textarea, select, dialog, [contenteditable]")) return;
-      toggleEdit();
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [kiosk, toggleEdit]);
+  useHotkeys({ e: toggleEdit }, !kiosk);
 
   const hidden = items.filter((i) => i.hidden);
   // By device width, so a laptop with a sidebar still gets the desktop grid.
   const columns = columnsFor(viewport.width);
-  const chrome = kiosk ? 64 : HEADER;
+  const chrome = kiosk ? 64 + 12 : CHROME;
 
   return (
-    <div className="dashboard">
+    <div className="page dashboard">
       {!kiosk && (
         <header className="page-head">
           <h1>Dashboard</h1>
-          <div className="row wrap">
+          <div className="row">
             {editing &&
               hidden.map((item) => (
                 <Button
                   key={item.id}
+                  tone="ghost"
                   onClick={() =>
                     change(items.map((i) => (i.id === item.id ? { ...i, hidden: false } : i)))
                   }
@@ -120,9 +115,13 @@ export default function Dashboard({ kiosk = false }: { kiosk?: boolean }) {
                   Show {definitions.get(item.id)?.title}
                 </Button>
               ))}
-            {editing && <Button onClick={() => change(defaults)}>Reset layout</Button>}
-            <Button active={editing} onClick={toggleEdit}>
-              {editing ? "Done" : "Edit layout"} <kbd>E</kbd>
+            {editing && (
+              <Button tone="ghost" onClick={() => change(defaults)}>
+                Reset layout
+              </Button>
+            )}
+            <Button tone={editing ? "primary" : "secondary"} onClick={toggleEdit}>
+              {editing ? "Done" : "Edit layout"} <Keys keys={["E"]} />
             </Button>
           </div>
         </header>
@@ -132,7 +131,7 @@ export default function Dashboard({ kiosk = false }: { kiosk?: boolean }) {
           <WidgetGrid
             items={items}
             columns={columns}
-            height={viewport.height - chrome - 24}
+            height={viewport.height - chrome - FOOT}
             editing={editing}
             definitions={definitions}
             sources={widgets}

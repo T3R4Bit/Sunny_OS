@@ -8,7 +8,7 @@ import {
 import {
   Button,
   clockTime,
-  Empty,
+  ErrorState,
   Panel,
   Segmented,
   Skeleton,
@@ -21,6 +21,7 @@ import { useState } from "react";
 import { BrainDump } from "../components/BrainDump";
 import { api, confirmLink, report, toggleTask, useApp } from "../lib/core";
 import { useResource } from "../lib/hooks";
+import { useHotkeys } from "../lib/hotkeys";
 import { navigate, useLocation } from "../lib/router";
 
 type Mode = "morning" | "night";
@@ -30,22 +31,39 @@ export default function Debrief() {
   const index = useResource(() => unwrap(api.GET("/api/debrief/index")), "index");
   const mode = (query.get("mode") as Mode | null) ?? index.data?.default_mode ?? null;
   const day = query.get("day");
-
-  if (index.error) return <Empty>Debrief unavailable. {index.error}</Empty>;
-  if (!index.data || !mode) {
-    return (
-      <Panel>
-        <Skeleton lines={8} />
-      </Panel>
-    );
-  }
-  const today = index.data.today;
-  const days = [...new Set([today, ...index.data.days])];
+  const today = index.data?.today ?? "";
+  const days = index.data ? [...new Set([today, ...index.data.days])] : [];
   const go = (nextMode: Mode, nextDay: string | null) => {
     const params = new URLSearchParams({ mode: nextMode });
     if (nextDay && nextDay !== today) params.set("day", nextDay);
     navigate(`/debrief?${params}`, true);
   };
+  // Days run newest first, so "[" steps back in time.
+  const step = (by: 1 | -1) => {
+    if (!mode) return;
+    const next = days[days.indexOf(day ?? today) + by];
+    if (next) go(mode, next);
+  };
+  useHotkeys({ "[": () => step(1), "]": () => step(-1) }, !!index.data);
+
+  if (index.error || !index.data || !mode) {
+    return (
+      <div className="page narrow">
+        <header className="page-head">
+          <h1>Debrief</h1>
+        </header>
+        {index.error ? (
+          <ErrorState title="Debrief is unavailable." onRetry={index.reload}>
+            {index.error}
+          </ErrorState>
+        ) : (
+          <Panel>
+            <Skeleton lines={8} />
+          </Panel>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="page narrow">
@@ -130,9 +148,9 @@ function Body({ mode, day, today }: { mode: Mode; day: string; today: string }) 
 
   if (debrief.error) {
     return (
-      <Panel>
-        <Empty>{debrief.error}</Empty>
-      </Panel>
+      <ErrorState title="Could not load this debrief." onRetry={debrief.reload}>
+        {debrief.error}
+      </ErrorState>
     );
   }
   if (!debrief.data) {
@@ -148,9 +166,11 @@ function Body({ mode, day, today }: { mode: Mode; day: string; today: string }) 
       <Panel
         title={mode === "morning" ? "Morning debrief" : "1 · Recap"}
         actions={
-          <span className="mono faint">
-            {data.day} · {clockTime(data.generated_at)}
-            {data.reused ? " · prepared" : ""}
+          <span className="caption">
+            <span className="mono">
+              {data.day} · {clockTime(data.generated_at)}
+            </span>
+            {data.reused ? " · prepared ahead" : ""}
           </span>
         }
       >
@@ -181,7 +201,7 @@ function Body({ mode, day, today }: { mode: Mode; day: string; today: string }) 
       {mode === "night" && day === today && (
         <>
           <Checkin writable={writable} />
-          <BrainDump writable={writable} onSaved={debrief.reload} />
+          <BrainDump title="3 · Brain dump" writable={writable} onSaved={debrief.reload} />
         </>
       )}
     </>
@@ -209,7 +229,7 @@ function Line({
     if (line.task_id) {
       const done = line.text?.startsWith("[x]") ?? false;
       return (
-        <label className="check mono">
+        <label className="check">
           <input
             type="checkbox"
             checked={done}
@@ -220,23 +240,23 @@ function Line({
         </label>
       );
     }
-    return <div className="mono">{line.text}</div>;
+    return <div>{line.text}</div>;
   }
   return (
     <div className="card" data-status={card.status}>
-      <div className="grow">
-        <div className="mono">{card.title}</div>
-        {card.detail && card.kind !== "report" && <div className="dim mono">{card.detail}</div>}
+      <div className="grow stack tight">
+        <div className="strong">{card.title}</div>
+        {card.detail && card.kind !== "report" && <div className="dim">{card.detail}</div>}
         {open && <Markdown text={card.detail ?? ""} onLink={confirmLink} />}
       </div>
-      <div className="row">
+      <div className="row-actions">
         {card.status && card.status !== "open" && (
-          <Tag tone={card.status === "approved" ? "sunny" : "neutral"}>{card.status}</Tag>
+          <Tag tone={card.status === "approved" ? "brand" : "neutral"}>{card.status}</Tag>
         )}
         {card.actions?.map((action) => {
           if (action === "report") {
             return (
-              <Button key={action} active={open} onClick={() => setOpen(!open)}>
+              <Button key={action} size="sm" active={open} onClick={() => setOpen(!open)}>
                 Report
               </Button>
             );
@@ -244,15 +264,16 @@ function Line({
           if (!writable) return null;
           if (action === "run") {
             return (
-              <Button key={action} tone="action" disabled={running} onClick={onRun}>
-                {running ? "Running" : "Run night jobs now"}
+              <Button key={action} tone="primary" size="sm" busy={running} onClick={onRun}>
+                Run night jobs now
               </Button>
             );
           }
           return (
             <Button
               key={action}
-              tone={action === "approve" ? "action" : "default"}
+              size="sm"
+              tone={action === "approve" ? "primary" : "ghost"}
               onClick={() => onAction(card, action)}
             >
               {action[0]!.toUpperCase() + action.slice(1)}
@@ -294,9 +315,17 @@ function Checkin({ writable }: { writable: boolean }) {
   return (
     <Panel
       title="2 · Check-in"
-      actions={<span className="mono faint">logging day {checkin.data?.day}</span>}
+      actions={
+        <span className="caption">
+          Logging day <span className="mono">{checkin.data?.day}</span>
+        </span>
+      }
     >
-      {checkin.data ? (
+      {checkin.error ? (
+        <ErrorState title="Could not load the check-in." onRetry={checkin.reload}>
+          {checkin.error}
+        </ErrorState>
+      ) : checkin.data ? (
         <div className="stack">
           {checkin.data.questions.map((q) => (
             <fieldset key={q.id} className="question">
@@ -305,6 +334,7 @@ function Checkin({ writable }: { writable: boolean }) {
                 {q.options.map((option) => (
                   <Button
                     key={option}
+                    size="sm"
                     disabled={!writable}
                     active={q.answer === option}
                     onClick={() => void answer(q.id, option, q.answer)}
@@ -312,7 +342,7 @@ function Checkin({ writable }: { writable: boolean }) {
                     {option}
                   </Button>
                 ))}
-                {!q.answer && <span className="mono faint">unanswered</span>}
+                {!q.answer && <span className="caption">unanswered</span>}
               </div>
             </fieldset>
           ))}

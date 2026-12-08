@@ -1,5 +1,5 @@
 /** The Pi desk display: Dashboard and Observer only, touch first, plus the sleep toggle. */
-import { Button, clockTime, Dialog } from "@sunny-os/ui";
+import { Button, clockTime, Dialog, Segmented, Status } from "@sunny-os/ui";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { setSleep, useApp } from "../lib/core";
 import { useNow } from "../lib/hooks";
@@ -24,7 +24,7 @@ export default function Kiosk() {
 
   return (
     <div className="kiosk">
-      <header className="kiosk-bar glass">
+      <header className="kiosk-bar">
         <nav className="row">
           <Link to="/kiosk" className="btn" aria-current={observer ? undefined : "page"}>
             Dashboard
@@ -34,21 +34,20 @@ export default function Kiosk() {
           </Link>
           <Button onClick={() => setUpdating(true)}>Update</Button>
         </nav>
-        <span className="mono">
-          {clockTime(new Date(now))}
-          {link !== "open" && <span className="stale"> · offline</span>}
+        <span className="row">
+          <span className="mono">{clockTime(new Date(now))}</span>
+          {link !== "open" && <Status tone="danger">offline</Status>}
         </span>
-        <div className="row">
-          <Button active={state === "awake"} onClick={() => void setSleep("awake")}>
-            Awake
-          </Button>
-          <Button active={state === "sleeping"} onClick={() => void setSleep("sleeping")}>
-            Sleep
-          </Button>
-          <Button active={state === "cant_sleep"} onClick={() => void setSleep("cant_sleep")}>
-            Can't sleep
-          </Button>
-        </div>
+        <Segmented<"awake" | "sleeping" | "cant_sleep">
+          label="Sleep state"
+          value={state === "waking" ? "awake" : state}
+          options={[
+            { value: "awake", label: "Awake" },
+            { value: "sleeping", label: "Sleep" },
+            { value: "cant_sleep", label: "Can't sleep" },
+          ]}
+          onChange={(next) => void setSleep(next)}
+        />
       </header>
       <main className="kiosk-main">
         {observer ? (
@@ -62,8 +61,10 @@ export default function Kiosk() {
       {updating && (
         <Dialog title="Update this screen" onClose={() => setUpdating(false)}>
           <PiUpdateControls screen />
-          <div className="row">
-            <Button onClick={() => setUpdating(false)}>Close</Button>
+          <div className="actions">
+            <Button tone="ghost" onClick={() => setUpdating(false)}>
+              Close
+            </Button>
           </div>
         </Dialog>
       )}

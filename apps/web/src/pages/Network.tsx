@@ -1,6 +1,6 @@
 /** The network drawn around core, with how busy each reporting machine is. */
 import { type Schemas, unwrap, type WidgetData } from "@sunny-os/api";
-import { Button, Empty, Meter, Panel, Skeleton, Tag } from "@sunny-os/ui";
+import { Button, Empty, ErrorState, loadTone, Meter, Panel, Skeleton, Status } from "@sunny-os/ui";
 import { useEffect, useState } from "react";
 import { api, report, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
@@ -74,24 +74,33 @@ function Machines() {
   return (
     <Panel title="Machines" className="span-all">
       {!data ? (
-        <Empty>
-          {state?.error ?? "No machine reports yet. Set SUNNY_OS_METRICS_TARGETS to add some."}
-        </Empty>
+        state?.error ? (
+          <ErrorState title="Machine reports are unavailable.">{state.error}</ErrorState>
+        ) : (
+          <Empty>
+            No machine reports yet. Add machines with{" "}
+            <span className="mono">SUNNY_OS_METRICS_TARGETS</span> in core's settings.
+          </Empty>
+        )
       ) : (
         <div className="netmap">
           {data.hosts.map((host) => (
             <section key={host.name} className="net-host stack" aria-label={host.name}>
               <div className="row spread">
                 <span className="truncate">{host.name}</span>
-                <Tag tone={host.online ? "sunny" : "alert"}>
+                <Status tone={host.online ? "ok" : "danger"}>
                   {host.online ? "online" : "offline"}
-                </Tag>
+                </Status>
               </div>
-              {host.cpu != null && <Meter label="CPU" value={host.cpu} />}
-              {host.ram != null && <Meter label="RAM" value={host.ram} />}
-              {host.disk != null && <Meter label="Disk" value={host.disk} />}
-              {host.gpu != null && <Meter label="GPU" value={host.gpu} />}
-              {host.gpu_mem != null && <Meter label="VRAM" value={host.gpu_mem} />}
+              {host.cpu != null && <Meter label="CPU" value={host.cpu} tone={loadTone(host.cpu)} />}
+              {host.ram != null && <Meter label="RAM" value={host.ram} tone={loadTone(host.ram)} />}
+              {host.disk != null && (
+                <Meter label="Disk" value={host.disk} tone={loadTone(host.disk)} />
+              )}
+              {host.gpu != null && <Meter label="GPU" value={host.gpu} tone={loadTone(host.gpu)} />}
+              {host.gpu_mem != null && (
+                <Meter label="VRAM" value={host.gpu_mem} tone={loadTone(host.gpu_mem)} />
+              )}
               {host.gpu_temp != null && <span className="mono faint">GPU {host.gpu_temp}°C</span>}
             </section>
           ))}
@@ -116,7 +125,7 @@ export default function Network() {
         <h1>Network</h1>
         {admin && (
           <Button
-            disabled={busy}
+            busy={busy}
             onClick={async () => {
               setBusy(true);
               try {
@@ -129,13 +138,17 @@ export default function Network() {
               }
             }}
           >
-            {busy ? "Checking…" : "Check now"}
+            Check now
           </Button>
         )}
       </header>
       <div className="columns">
         <Panel title="Connections" className="span-all">
-          {map.error && <Empty>{map.error}</Empty>}
+          {map.error && (
+            <ErrorState title="Could not draw the network." onRetry={reload}>
+              {map.error}
+            </ErrorState>
+          )}
           {!map.data && !map.error && <Skeleton lines={8} />}
           {map.data && <Diagram hosts={map.data.hosts} />}
         </Panel>

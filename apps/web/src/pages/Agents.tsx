@@ -1,6 +1,16 @@
 /** Subagents Hermes is running, with their output and the controls Hermes allows. */
 import { type Schemas, unwrap } from "@sunny-os/api";
-import { ago, Button, Dialog, Empty, Panel, Skeleton, Tag } from "@sunny-os/ui";
+import {
+  ago,
+  Button,
+  Confirm,
+  Dialog,
+  Empty,
+  ErrorState,
+  Panel,
+  Skeleton,
+  Tag,
+} from "@sunny-os/ui";
 import { useEffect, useState } from "react";
 import { api, notify, report, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
@@ -16,6 +26,7 @@ export default function Agents() {
   const writable = useScope("chat");
   const list = useResource(() => unwrap(api.GET("/api/subagents")), "subagents");
   const [open, setOpen] = useState<Open | null>(null);
+  const [pausing, setPausing] = useState(false);
   const { reload, data, loading } = list;
   // The next request waits for this one, so a slow Hermes still gets its answer shown.
   useEffect(() => {
@@ -25,11 +36,14 @@ export default function Agents() {
   }, [loading, reload]);
 
   const pause = async () => {
+    setPausing(true);
     try {
       await unwrap(api.POST("/api/subagents/pause", { body: { paused: !data?.paused } }));
       reload();
     } catch (error) {
       report(error);
+    } finally {
+      setPausing(false);
     }
   };
   const stop = async (child: Child) => {
@@ -47,17 +61,25 @@ export default function Agents() {
       <header className="page-head">
         <h1>Subagents</h1>
         {writable && data && (
-          <Button active={data.paused} onClick={() => void pause()}>
+          <Button active={data.paused} busy={pausing} onClick={() => void pause()}>
             {data.paused ? "Allow new subagents" : "Pause new subagents"}
           </Button>
         )}
       </header>
-      {list.error && <Empty>{list.error}</Empty>}
-      {!data && !list.error && <Skeleton lines={4} />}
+      {list.error && !data && (
+        <ErrorState title="Could not reach Hermes for subagents." onRetry={reload}>
+          {list.error}
+        </ErrorState>
+      )}
+      {!data && !list.error && (
+        <Panel>
+          <Skeleton lines={4} />
+        </Panel>
+      )}
       {data && (
         <Panel
           title={`${data.subagents.length} running`}
-          actions={data.paused && <Tag tone="action">new subagents paused</Tag>}
+          actions={data.paused && <Tag tone="warning">new subagents paused</Tag>}
         >
           {data.subagents.length === 0 ? (
             <Empty>No subagents are running.</Empty>
@@ -66,10 +88,10 @@ export default function Agents() {
               {data.subagents.map((child) => (
                 <li key={child.id} className="stack subagent" data-depth={Math.min(child.depth, 2)}>
                   <div className="row wrap">
-                    <Tag tone="sunny">{child.status}</Tag>
+                    <Tag tone="brand">{child.status}</Tag>
                     <span className="grow">{child.goal || "No goal given"}</span>
                   </div>
-                  <div className="mono faint">
+                  <div className="caption">
                     {child.session_id ? (
                       <Link className="link" to={`/chats/${encodeURIComponent(child.session_id)}`}>
                         {child.session_title}
@@ -83,14 +105,24 @@ export default function Agents() {
                     {child.started_at && ` · started ${ago(child.started_at)}`}
                   </div>
                   {writable && child.controllable && (
-                    <div className="row wrap">
-                      <Button onClick={() => setOpen({ kind: "output", child })}>Output</Button>
+                    <div className="row-actions">
+                      <Button size="sm" onClick={() => setOpen({ kind: "output", child })}>
+                        Output
+                      </Button>
                       {child.can_redirect && (
-                        <Button onClick={() => setOpen({ kind: "redirect", child })}>
+                        <Button
+                          tone="ghost"
+                          size="sm"
+                          onClick={() => setOpen({ kind: "redirect", child })}
+                        >
                           Redirect
                         </Button>
                       )}
-                      <Button tone="alert" onClick={() => setOpen({ kind: "stop", child })}>
+                      <Button
+                        tone="ghost"
+                        size="sm"
+                        onClick={() => setOpen({ kind: "stop", child })}
+                      >
                         Stop
                       </Button>
                     </div>
@@ -99,7 +131,7 @@ export default function Agents() {
               ))}
             </ul>
           )}
-          <p className="mono faint">
+          <p className="caption">
             Hermes runs up to {data.max_concurrent} at once. Pausing applies to all of Hermes;
             running subagents carry on.
           </p>
@@ -108,15 +140,15 @@ export default function Agents() {
       {open?.kind === "output" && <Output child={open.child} onClose={() => setOpen(null)} />}
       {open?.kind === "redirect" && <Redirect child={open.child} onClose={() => setOpen(null)} />}
       {open?.kind === "stop" && (
-        <Dialog title="Stop subagent" onClose={() => setOpen(null)}>
-          <p>{open.child.goal}</p>
-          <div className="row">
-            <Button tone="alert" onClick={() => void stop(open.child)}>
-              Stop
-            </Button>
-            <Button onClick={() => setOpen(null)}>Cancel</Button>
-          </div>
-        </Dialog>
+        <Confirm
+          title="Stop this subagent?"
+          confirm="Stop"
+          onClose={() => setOpen(null)}
+          onConfirm={() => stop(open.child)}
+        >
+          <p>{open.child.goal || "No goal given"}</p>
+          <p className="caption">Its work so far stays in its session.</p>
+        </Confirm>
       )}
     </div>
   );
@@ -129,20 +161,26 @@ function Output({ child, onClose }: { child: Child; onClose: () => void }) {
   );
   return (
     <Dialog title="Subagent output" onClose={onClose}>
-      {output.error && <Empty>{output.error}</Empty>}
+      {output.error && (
+        <ErrorState title="Could not read the output." onRetry={output.reload}>
+          {output.error}
+        </ErrorState>
+      )}
       {!output.data && !output.error && <Skeleton lines={5} />}
       {output.data &&
         (output.data.available ? (
           <>
-            {output.data.truncated && <p className="mono faint">Showing the end only.</p>}
+            {output.data.truncated && <p className="caption">Showing the end only.</p>}
             <pre className="mono preview wrapped">{output.data.text}</pre>
           </>
         ) : (
           <Empty>No output yet.</Empty>
         ))}
-      <div className="row">
+      <div className="actions">
         <Button onClick={output.reload}>Refresh</Button>
-        <Button onClick={onClose}>Close</Button>
+        <Button tone="ghost" onClick={onClose}>
+          Close
+        </Button>
       </div>
     </Dialog>
   );
@@ -150,7 +188,9 @@ function Output({ child, onClose }: { child: Child; onClose: () => void }) {
 
 function Redirect({ child, onClose }: { child: Child; onClose: () => void }) {
   const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
   const send = async () => {
+    setBusy(true);
     try {
       const { status } = await unwrap(
         api.POST("/api/subagents/{subagent_id}/redirect", {
@@ -166,6 +206,8 @@ function Redirect({ child, onClose }: { child: Child; onClose: () => void }) {
       }
     } catch (error) {
       report(error);
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -177,19 +219,23 @@ function Redirect({ child, onClose }: { child: Child; onClose: () => void }) {
           void send();
         }}
       >
-        <p>{child.goal}</p>
-        <textarea
-          aria-label="New instruction"
-          rows={4}
-          maxLength={4000}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <div className="row">
-          <Button type="submit" tone="action" disabled={!text.trim()}>
+        <p className="dim">{child.goal}</p>
+        <label className="field">
+          New instruction
+          <textarea
+            rows={4}
+            maxLength={4000}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </label>
+        <div className="actions">
+          <Button type="submit" tone="primary" busy={busy} disabled={!text.trim()}>
             Send
           </Button>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button tone="ghost" onClick={onClose}>
+            Cancel
+          </Button>
         </div>
       </form>
     </Dialog>

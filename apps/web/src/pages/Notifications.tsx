@@ -1,6 +1,17 @@
 /** Where each tier of notification goes, a test for each, and what was sent. */
 import { type Delivery, type NotifyOverview, type Schemas, unwrap } from "@sunny-os/api";
-import { Button, clockTime, Empty, Panel, Skeleton, shortDate, Tag, type Tone } from "@sunny-os/ui";
+import {
+  Button,
+  clockTime,
+  Empty,
+  ErrorState,
+  type Health,
+  Panel,
+  Skeleton,
+  Status,
+  shortDate,
+  Tag,
+} from "@sunny-os/ui";
 import { useState } from "react";
 import { api, report, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
@@ -14,16 +25,16 @@ const TIERS: { id: Tier; label: string; note: string }[] = [
   { id: "wake", label: "Wake up", note: "Home Assistant critical alert." },
 ];
 
-const TONES: Record<Delivery["status"], Tone> = {
-  sent: "sunny",
-  queued: "action",
-  pending: "action",
-  sending: "action",
-  failed: "alert",
-  rate_limited: "alert",
-  unavailable: "alert",
-  off: "neutral",
-  cancelled: "neutral",
+const TONES: Record<Delivery["status"], Health> = {
+  sent: "ok",
+  queued: "warning",
+  pending: "warning",
+  sending: "warning",
+  failed: "danger",
+  rate_limited: "danger",
+  unavailable: "danger",
+  off: "off",
+  cancelled: "off",
 };
 
 const words = (value: string) => value.replace("_", " ");
@@ -32,6 +43,7 @@ export default function Notifications() {
   const admin = useScope("admin");
   const overview = useResource<NotifyOverview>(() => unwrap(api.GET("/api/notify")), "notify");
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState<Tier | null>(null);
   const data = overview.data;
   const name = (id: string) => data?.channels.find((c) => c.id === id)?.name ?? id;
 
@@ -57,8 +69,12 @@ export default function Notifications() {
   };
 
   return (
-    <Panel title="Notifications" className="span-all">
-      {overview.error && <Empty>{overview.error}</Empty>}
+    <Panel title="Where notifications go">
+      {overview.error && (
+        <ErrorState title="Could not load notifications." onRetry={overview.reload}>
+          {overview.error}
+        </ErrorState>
+      )}
       {!data && !overview.error && <Skeleton lines={6} />}
       {data && (
         <>
@@ -68,7 +84,11 @@ export default function Notifications() {
                 <tr>
                   <th>Tier</th>
                   <th>Goes to</th>
-                  {admin && <th />}
+                  {admin && (
+                    <th>
+                      <span className="sr-only">Test</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -76,7 +96,7 @@ export default function Notifications() {
                   <tr key={tier.id} data-tier={tier.id}>
                     <td>
                       {tier.label}
-                      <div className="faint">{tier.note}</div>
+                      <div className="caption">{tier.note}</div>
                     </td>
                     <td>
                       <span className="row wrap">
@@ -92,7 +112,7 @@ export default function Notifications() {
                               />
                               <span>{channel.name}</span>
                               {channel.mode !== "real" && (
-                                <Tag tone={channel.mode === "fixture" ? "action" : "neutral"}>
+                                <Tag>
                                   {channel.mode === "fixture" ? "fixture" : "not configured"}
                                 </Tag>
                               )}
@@ -103,13 +123,16 @@ export default function Notifications() {
                     {admin && (
                       <td className="right">
                         <Button
+                          size="sm"
+                          busy={testing === tier.id}
                           disabled={busy}
                           aria-label={`Send a test to the ${tier.label} tier`}
-                          onClick={() =>
+                          onClick={() => {
+                            setTesting(tier.id);
                             void run(() =>
                               unwrap(api.POST("/api/notify/test", { body: { tier: tier.id } })),
-                            )
-                          }
+                            ).finally(() => setTesting(null));
+                          }}
                         >
                           Send test
                         </Button>
@@ -120,7 +143,7 @@ export default function Notifications() {
               </tbody>
             </table>
           </div>
-          <p className="mono faint">
+          <p className="caption">
             Held while sleeping, except alarms and tests. Limits:{" "}
             {data.channels
               .filter((c) => c.limit && c.window_seconds)
@@ -129,7 +152,9 @@ export default function Notifications() {
           </p>
           <div className="row spread">
             <h3 className="label">History</h3>
-            <Button onClick={overview.reload}>Refresh</Button>
+            <Button tone="ghost" size="sm" onClick={overview.reload}>
+              Refresh
+            </Button>
           </div>
           {data.deliveries.length === 0 ? (
             <Empty>No notifications recorded.</Empty>
@@ -152,14 +177,14 @@ export default function Notifications() {
                         {shortDate(d.created_at)} {clockTime(d.created_at)}
                       </td>
                       <td className="mono">{d.tier}</td>
-                      <td className="mono">{d.channel ? name(d.channel) : "none"}</td>
+                      <td>{d.channel ? name(d.channel) : "none"}</td>
                       <td>
                         {d.title}
-                        <div className="faint">{d.body}</div>
+                        <div className="caption">{d.body}</div>
                       </td>
                       <td>
-                        <Tag tone={TONES[d.status]}>{words(d.status)}</Tag>
-                        {d.detail && <div className="mono faint">{d.detail}</div>}
+                        <Status tone={TONES[d.status]}>{words(d.status)}</Status>
+                        {d.detail && <div className="caption">{d.detail}</div>}
                       </td>
                     </tr>
                   ))}
