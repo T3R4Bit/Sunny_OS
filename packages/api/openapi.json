@@ -1545,6 +1545,34 @@
         "title": "Delivery",
         "type": "object"
       },
+      "DesktopUpdate": {
+        "properties": {
+          "signature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "title": "DesktopUpdate",
+        "type": "object"
+      },
       "DeviceCreate": {
         "properties": {
           "name": {
@@ -2499,10 +2527,34 @@
             "title": "Client",
             "type": "string"
           },
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
           "password": {
             "maxLength": 256,
             "title": "Password",
             "type": "string"
+          },
+          "trusted": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusted"
           },
           "username": {
             "maxLength": 64,
@@ -2566,6 +2618,17 @@
               }
             ],
             "title": "Token"
+          },
+          "trusted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusted"
           }
         },
         "required": [
@@ -7082,6 +7145,46 @@
         "summary": "Request Debrief",
         "tags": [
           "debrief"
+        ]
+      }
+    },
+    "/api/desktop/installer": {
+      "get": {
+        "operationId": "installer_api_desktop_installer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Installer",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/update": {
+      "get": {
+        "operationId": "update_api_desktop_update_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopUpdate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Update",
+        "tags": [
+          "desktop"
         ]
       }
     },

@@ -9,9 +9,15 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
   const [url, setUrl] = useState("");
   const [username, setUsername] = useState("");
   const [secret, setSecret] = useState("");
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = secret.trim() && (kiosk || username.trim()) && (!isDesktop || url.trim());
+  const ready =
+    secret.trim() &&
+    (kiosk || username.trim()) &&
+    (!isDesktop || url.trim()) &&
+    (!needsCode || code.trim());
   return (
     <main className="signin">
       <form
@@ -22,15 +28,26 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
           setBusy(true);
           try {
             if (kiosk) await unwrap(api.POST("/api/auth/key", { body: { key: secret.trim() } }));
-            else if (isDesktop) await signInDesktop(url.trim(), username.trim(), secret);
+            else if (isDesktop)
+              await signInDesktop(url.trim(), username.trim(), secret, code.trim());
             else {
-              const body = { username: username.trim(), password: secret, client: "web" as const };
+              const body = {
+                username: username.trim(),
+                password: secret,
+                client: "web" as const,
+                code: code.trim() || null,
+              };
               await unwrap(api.POST("/api/auth/login", { body }));
             }
             setSecret("");
+            setCode("");
+            setNeedsCode(false);
             await boot(kiosk);
           } catch (reason) {
-            setError(reason instanceof Error ? reason.message : String(reason));
+            const message = reason instanceof Error ? reason.message : String(reason);
+            // Core asks for the code only after the password was right.
+            if (message === "code required") setNeedsCode(true);
+            else setError(message);
           } finally {
             setBusy(false);
           }
@@ -75,6 +92,21 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
             onChange={(e) => setSecret(e.target.value)}
           />
         </label>
+        {needsCode && (
+          <label className="field">
+            Code from your authenticator app
+            <input
+              type="text"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              // biome-ignore lint/a11y/noAutofocus: the field appears because it is the next step
+              autoFocus
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </label>
+        )}
         {error && (
           <p className="state-error" role="alert">
             {error}

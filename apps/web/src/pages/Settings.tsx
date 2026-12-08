@@ -24,6 +24,7 @@ import { api, report, signedOut, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import { useLocation } from "../lib/router";
+import AppUpdate from "./AppUpdate";
 import { HermesNotes } from "./HermesNotes";
 import Integrations from "./Integrations";
 import { DefaultModel } from "./ModelPicker";
@@ -135,7 +136,8 @@ export default function Settings() {
             </Section>
           )}
           <Section id="about">
-            <Panel>
+            {isDesktop && <AppUpdate />}
+            <Panel title="Core">
               {info.error ? (
                 <ErrorState title="Could not load settings." onRetry={info.reload}>
                   {info.error}

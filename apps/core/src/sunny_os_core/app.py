@@ -22,6 +22,7 @@ from .routes import (
     auth,
     dashboard,
     debrief,
+    desktop,
     foundation,
     pi,
     subagents,
@@ -68,6 +69,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         assistant.router,
         foundation.router,
         pi.router,
+        desktop.router,
         money_router,
         ws.router,
     ):

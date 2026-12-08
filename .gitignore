@@ -21,3 +21,5 @@ playwright-report/
 requirements-audit.txt
 .claude/settings.local.json
 test-results-data/
+/deploy/desktop/*
+!/deploy/desktop/README.md

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from ..auth import PRESETS, Device
+from ..auth import PRESETS, CodeNeeded, Device
 from ..schemas import (
     DeviceCreate,
     DeviceCreated,
@@ -17,6 +17,8 @@ from ..schemas import (
 from .deps import COOKIE, Core, authenticate, get_core, require, same_origin, source_ip
 
 router = APIRouter(prefix="/api", tags=["auth"])
+#: Marks a browser that has already given a one-time code.
+TRUSTED_COOKIE = "sunny_os_trusted"
 
 
 def _info(core: Core, device: Device | None) -> SessionInfo:
@@ -82,18 +84,41 @@ def login(
     if not core.auth.account():
         raise HTTPException(409, "no password is set yet; run: uv run core set-password")
     desktop = body.client == "desktop"
-    made = core.auth.sign_in(
-        body.username,
-        body.password,
-        "Desktop app" if desktop else _browser(request),
-        PRESETS[body.client],
-    )
+    trusted = body.trusted if desktop else request.cookies.get(TRUSTED_COOKIE)
+    try:
+        made = core.auth.sign_in(
+            body.username,
+            body.password,
+            "Desktop app" if desktop else _browser(request),
+            PRESETS[body.client],
+            code=body.code,
+            trusted=trusted,
+        )
+    except CodeNeeded as needed:
+        raise HTTPException(401, str(needed)) from None
     if not made:
         raise HTTPException(401, "wrong username or password")
     device, token = made
+    remember = None
+    if core.auth.two_factor() and not core.auth.is_trusted(trusted):
+        remember = core.auth.trust()
     if not desktop:
         _set_cookie(core, response, token)
-    return LoginResult(**_info(core, device).model_dump(), token=token if desktop else None)
+        if remember:
+            response.set_cookie(
+                TRUSTED_COOKIE,
+                remember,
+                max_age=60 * 60 * 24 * 365,
+                httponly=True,
+                secure=core.settings.cookie_secure,
+                samesite="strict",
+                path="/api/auth",
+            )
+    return LoginResult(
+        **_info(core, device).model_dump(),
+        token=token if desktop else None,
+        trusted=remember if desktop else None,
+    )
 
 
 @router.post("/auth/key", response_model=SessionInfo)
