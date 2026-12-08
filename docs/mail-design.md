@@ -100,6 +100,12 @@ The summary is still shaped by whoever wrote the message, so it stays untrusted:
 
 ## Decisions for the owner
 
+**Model (decided 2026-12-08): a local model only.** Not met today: Hermes's main model is a hosted
+one (`nvidia/nemotron-3.5-lightning:free`) and the reader's call (`llm.oneshot`, task
+`title_generation`, provider `auto`) is not pointed anywhere else. Before any real mail is synced:
+run a local model, give the reader its own auxiliary task pointed at it, and confirm in the pinned
+source that it cannot fall back to a hosted provider.
+
 | Question | Conservative default |
 | --- | --- |
 | Which accounts? | One, the least sensitive, until the canaries have run for a while |
