@@ -32,6 +32,7 @@ from .hermes.base import HermesAdapter
 from .hermes.fixture import FixtureHermes
 from .hermes.real import RealHermes
 from .hermes.unconfigured import UnconfiguredHermes
+from .job_notices import JobNotices
 from .money.adapter import MoneyAdapter, UnconfiguredMoney
 from .money.csv_import import CsvMoney
 from .money.fixture import FixtureMoney
@@ -230,6 +231,7 @@ class Core:
             self.clock,
         )
         self.widgets = WidgetHub(self.db, self.clock, self.bus, self._sources())
+        self.job_notices = JobNotices(self.db, self.clock, self.hermes, self.notifier)
         self.capabilities = CapabilityRegistry(
             self.db,
             self.clock,
@@ -614,6 +616,7 @@ class Core:
                 await self.widgets.poll_due(time.monotonic())
                 self.spawn(self._slow_jobs())
                 self.spawn(self.capabilities.check_due())
+                self.spawn(self.job_notices.check_due())
                 today = self.clock.now().date()
                 if pruned != today:
                     pruned = today

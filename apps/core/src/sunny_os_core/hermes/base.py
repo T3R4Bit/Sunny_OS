@@ -61,6 +61,8 @@ class ScheduledJob:
     name: str
     run_at: str
     project: str | None = None
+    last_run_at: str | None = None
+    last_failed: bool = False
 
 
 @dataclass

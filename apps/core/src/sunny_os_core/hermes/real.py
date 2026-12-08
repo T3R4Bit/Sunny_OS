@@ -1020,7 +1020,15 @@ class RealHermes(HermesAdapter):
         for row in _rows(body, "jobs"):
             run_at = _when(row.get("next_run_at") or row.get("next_run"))
             if run_at:
-                jobs.append(ScheduledJob(str(row.get("id")), str(row.get("name") or "job"), run_at))
+                jobs.append(
+                    ScheduledJob(
+                        str(row.get("id")),
+                        str(row.get("name") or "job"),
+                        run_at,
+                        last_run_at=str(row.get("last_run_at") or "") or None,
+                        last_failed=row.get("last_status") == "error",
+                    )
+                )
         return jobs
 
     async def oneshot(self, instructions: str, text: str, max_tokens: int = 800) -> str:
