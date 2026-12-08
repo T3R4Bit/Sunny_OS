@@ -140,6 +140,11 @@ Claude plan). Personal use only.
 - A separate reviewer session that did not write the code does the review. It becomes part of the
   weekly health check.
 
+## Backlog
+
+- Give the TrueNAS app an icon. It is installed from YAML, so it shows the default one, and how to
+  set another is not worked out yet.
+
 ## Open questions
 
 | Question | Current guess |
