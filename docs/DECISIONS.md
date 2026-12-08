@@ -49,6 +49,10 @@ with no reading are filled once a day from Open-Meteo, which needs no key. It is
 rounded to one decimal place and nothing else. The midday value is stored; today's reading still
 comes from OpenWeatherMap.
 
+**Hermes job outcomes are relayed by core** (2026-12-08, owner's request: all notifications through
+Home Assistant). Core reads the job list every five minutes and sends the name and outcome, not the
+report. Alternative: a Home Assistant channel inside Hermes, which its dashboard does not list.
+
 **One-time codes are optional and set at a terminal** (2026-12-08, owner's request). `core set-2fa`
 turns on RFC 6238 codes. A device is asked at its first sign-in and then remembered until the
 password or the codes are set again. Ending a sign-in in Settings does not forget the device,
