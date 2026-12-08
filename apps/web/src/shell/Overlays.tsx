@@ -48,10 +48,27 @@ function Notices() {
     );
     return () => clearTimeout(timer);
   }, [notice]);
-  if (!notice && !alerts.length) return null;
+  const urgent = alerts.filter((a) => a.level !== "info");
+  const quiet = alerts.filter((a) => a.level === "info");
+  const alertButton = (alert: (typeof alerts)[number]) => (
+    <button
+      type="button"
+      key={alert.id}
+      className={`notice tone-${alert.level === "info" ? "neutral" : "danger"}`}
+      title={alert.level === "alarm" ? "Open alarms" : "Dismiss"}
+      onClick={() => {
+        store.set((s) => ({ alerts: s.alerts.filter((a) => a.id !== alert.id) }));
+        // Opens the list, where it can be snoozed or finished.
+        if (alert.level === "alarm") navigate("/alarms");
+      }}
+    >
+      {alert.text}
+    </button>
+  );
+  // Both live regions stay mounted, so what arrives in them is announced. Alarms, alerts and
+  // errors are read out at once; the rest waits its turn.
   return (
     <div className="notices">
-      {/* Errors are read out at once; everything else waits its turn. */}
       <div role="alert" className="stack tight">
         {notice?.tone === "error" && (
           <button
@@ -63,6 +80,7 @@ function Notices() {
             {notice.text}
           </button>
         )}
+        {urgent.map(alertButton)}
       </div>
       <div role="status" className="stack tight">
         {notice?.tone === "info" && (
@@ -75,22 +93,8 @@ function Notices() {
             {notice.text}
           </button>
         )}
+        {quiet.map(alertButton)}
       </div>
-      {alerts.map((alert) => (
-        <button
-          type="button"
-          key={alert.id}
-          className={`notice tone-${alert.level === "info" ? "neutral" : "danger"}`}
-          title={alert.level === "alarm" ? "Open alarms" : "Dismiss"}
-          onClick={() => {
-            store.set((s) => ({ alerts: s.alerts.filter((a) => a.id !== alert.id) }));
-            // Opens the list, where it can be snoozed or finished.
-            if (alert.level === "alarm") navigate("/alarms");
-          }}
-        >
-          {alert.text}
-        </button>
-      ))}
     </div>
   );
 }

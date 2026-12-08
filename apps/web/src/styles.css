@@ -943,6 +943,7 @@ pre.wrapped {
 }
 
 .notices {
+  pointer-events: none;
   position: fixed;
   right: var(--space-4);
   top: var(--space-4);
@@ -954,6 +955,7 @@ pre.wrapped {
 }
 
 .notice {
+  pointer-events: auto;
   padding: var(--space-3) var(--space-4);
   text-align: left;
   font: inherit;
