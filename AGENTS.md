@@ -18,6 +18,7 @@ Source of truth: [docs/SPEC.md](docs/SPEC.md). Do not edit it. Current state and
 | Budgets (after build)                | `pnpm budgets`                                                |
 | End-to-end and screenshots           | `pnpm build` then `pnpm e2e`                                  |
 | Set the sign-in password             | `uv run core set-password`                                    |
+| Require a code on new devices        | `uv run core set-2fa`                                         |
 
 Install the Git hooks once with `uvx pre-commit install`. On Windows, `pnpm e2e` drives the installed
 Chrome, or Edge without it; CI downloads Playwright's Chromium. The built desktop app can be driven

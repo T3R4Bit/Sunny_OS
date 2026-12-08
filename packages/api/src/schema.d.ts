@@ -2436,8 +2436,12 @@ export interface components {
              * @enum {string}
              */
             client: "web" | "desktop";
+            /** Code */
+            code?: string | null;
             /** Password */
             password: string;
+            /** Trusted */
+            trusted?: string | null;
             /** Username */
             username: string;
         };
@@ -2455,6 +2459,8 @@ export interface components {
             scopes?: string[];
             /** Token */
             token?: string | null;
+            /** Trusted */
+            trusted?: string | null;
         };
         /**
          * MigraineSpan

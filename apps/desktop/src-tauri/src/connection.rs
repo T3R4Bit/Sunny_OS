@@ -105,12 +105,15 @@ impl Core {
         address: &str,
         username: &str,
         password: &str,
+        code: Option<&str>,
     ) -> Result<(), String> {
         let url = credentials::normalise(address)?;
         let body = serde_json::json!({
             "username": username,
             "password": password,
             "client": "desktop",
+            "code": code,
+            "trusted": credentials::trusted_for(&url),
         });
         let response = self
             .http
@@ -132,6 +135,9 @@ impl Core {
                 None => format!("sign-in failed ({status})"),
             });
         }
+        if let Some(value) = reply["trusted"].as_str() {
+            credentials::save_trusted(&url, value)?;
+        }
         let token = reply["token"].as_str().unwrap_or_default().to_string();
         credentials::save(url, token)
     }
@@ -150,8 +156,10 @@ pub async fn sign_in(
     url: String,
     username: String,
     password: String,
+    code: Option<String>,
 ) -> Result<(), String> {
-    core.sign_in(&url, &username, &password).await
+    core.sign_in(&url, &username, &password, code.as_deref())
+        .await
 }
 
 #[tauri::command]
