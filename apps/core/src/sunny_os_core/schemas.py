@@ -44,6 +44,12 @@ class LoginResult(SessionInfo):
     trusted: str | None = None
 
 
+class DesktopUpdate(Model):
+    #: Empty when this core was built without a desktop installer.
+    version: str | None = None
+    signature: str | None = None
+
+
 class KeyRequest(Model):
     key: str = Field(max_length=200)
 

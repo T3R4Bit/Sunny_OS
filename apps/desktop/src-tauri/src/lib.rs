@@ -4,6 +4,7 @@
 mod connection;
 mod credentials;
 mod signals;
+mod update;
 
 use std::time::Instant;
 
@@ -90,6 +91,8 @@ pub fn run() {
             connection::core_socket_open,
             connection::core_socket_send,
             connection::core_socket_close,
+            update::update_check,
+            update::update_install,
         ])
         .setup(|app| {
             tray(app.handle())?;

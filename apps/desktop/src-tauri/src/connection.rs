@@ -26,8 +26,8 @@ pub struct Core {
 
 #[derive(Serialize)]
 pub struct Reply {
-    status: u16,
-    body: String,
+    pub(crate) status: u16,
+    pub(crate) body: String,
 }
 
 #[derive(Serialize, Clone)]
@@ -97,6 +97,24 @@ impl Core {
             .await
             .map_err(|e| e.without_url().to_string())?;
         Ok(Reply { status, body })
+    }
+
+    /// A file from core's API, as bytes.
+    pub async fn download(&self, path: &str) -> Result<Vec<u8>, String> {
+        let credentials = signed_in()?;
+        let url = format!("{}{}", credentials.url, checked_path(path)?);
+        let response = self
+            .http
+            .get(url)
+            .bearer_auth(&credentials.token)
+            .send()
+            .await
+            .map_err(|e| format!("core is unreachable: {}", e.without_url()))?;
+        if !response.status().is_success() {
+            return Err(format!("download failed ({})", response.status()));
+        }
+        let bytes = response.bytes().await.map_err(|e| e.without_url().to_string())?;
+        Ok(bytes.to_vec())
     }
 
     /// Sends the password to core once and keeps the token it answers with.

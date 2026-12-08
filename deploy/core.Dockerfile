@@ -29,11 +29,14 @@ COPY --from=web /src/apps/web/dist /app/web
 COPY README.md /app/help/
 COPY docs/*.md /app/help/docs/
 COPY deploy/https.md /app/help/deploy/
+# Filled by the release workflow; only a README in a local build.
+COPY deploy/desktop/ /app/desktop/
 ENV PATH="/app/.venv/bin:$PATH" \
   SUNNY_OS_HOST=0.0.0.0 \
   SUNNY_OS_PORT=8787 \
   SUNNY_OS_WEB_DIST=/app/web \
   SUNNY_OS_DOCS_ROOT=/app/help \
+  SUNNY_OS_DESKTOP_DIR=/app/desktop \
   SUNNY_OS_DATA_DIR=/data \
   SUNNY_OS_VAULT_DIR=/vault \
   PYTHONUNBUFFERED=1
