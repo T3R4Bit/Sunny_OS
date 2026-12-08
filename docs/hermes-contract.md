@@ -61,6 +61,11 @@ Session statuses: `idle`, `starting`, `waiting`, `working`, `streaming`, `resumi
 `session.activate` adds a viewer without displacing other subscribers
 (`tui_gateway/session_lifecycle.py:961`), so core can watch sessions started from other clients.
 
+**`llm.oneshot` carries no tools and no history** (checked for the mail reader, v0.23.4 source):
+`agent/oneshot.py:80` sends only a system message with `instructions` and a user message with
+`input` to `call_llm`, passing no `tools`. Installed plugins can observe such calls but their
+return values are ignored (`agent/auxiliary_hooks.py:1`). The running server is 0.23.3.
+
 ## Server requests used
 
 | Request    | Params                                                                                           | Answer                                            | Source                                                                                        |

@@ -45,10 +45,11 @@ MENTIONS: dict[str, tuple[str, ...]] = {
     "stt": ("speech to text", "transcription", "transcribe", "dictation", "whisper"),
     "tts": ("text to speech", "kokoro", "speak aloud", "voice"),
     "projects": ("projects folder", "project wizard"),
+    "mail": ("mail", "email", "e-mail", "inbox", "gmail"),
+    "search": ("web search", "searxng"),
 }
 #: Things people may ask for that Sunny OS has no integration for.
 UNBUILT: tuple[tuple[str, str, tuple[str, ...]], ...] = (
-    ("mail", "Mail", ("mail", "email", "e-mail", "inbox", "gmail")),
     ("spotify", "Spotify", ("spotify", "play music")),
     ("calories", "Photo calorie tracking", ("calorie", "calories", "food photo")),
 )

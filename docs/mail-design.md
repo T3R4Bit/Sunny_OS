@@ -1,6 +1,7 @@
 # Mail: design before building
 
-Written 2026-11-29. **Nothing here is built.** It covers the Data ingest item "mail" in
+Written 2026-11-29. **Steps 1 to 3 of the build order were built on 2026-12-08, on a sample mailbox.**
+No real mailbox is read, and the reader still runs inside core. It covers the Data ingest item "mail" in
 [PLAN.md](PLAN.md) and its Security section. The decisions at the end are needed first.
 
 ## Goal

@@ -77,6 +77,20 @@ each under a timeout. Leftover `playwright_chromiumdev_profile-*` folders in `%T
 | Playwright, installed Chrome | `assistant` 4 and `flows` 16 pass after merging `main`; `pages` 19 and `budgets` 5 passed before it, and the 3 pages that changed passed again after it |
 | Rust, Docker, desktop, `pnpm audit` | Not run |
 
+## Shopping, research search and mail (2026-12-08, fixtures only)
+
+| Piece | Status |
+| --- | --- |
+| Shopping list | Done. Sunny cannot add to it from a chat yet |
+| Research without links, through SearXNG | Done. No real SearXNG tried |
+| Mail: preparation, quarantined reader, checks, page | Done on a sample mailbox. No real mailbox sync |
+
+| Check | Result |
+| --- | --- |
+| Python tests, typecheck, web tests, build, budgets (93.6 KB) | Pass |
+| Playwright, installed Chrome | The new `shopping` and `mail` pages pass. The rest not run locally |
+| `pnpm lint` | Not run whole: Biome stops on the worktrees under `.claude/`. Changed files pass |
+
 ## Compute queue (2026-11-29, fixtures only)
 
 Model and speech calls wait in one queue by class, with starvation protection, budgets checked as

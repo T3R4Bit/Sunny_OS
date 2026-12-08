@@ -48,6 +48,7 @@ export interface WidgetData {
   sleep: S["SleepState"];
   events: S["EventsData"];
   tasks: S["TasksData"];
+  shopping: S["ShoppingData"];
   agent: S["AgentData"];
   approvals: S["ApprovalsData"];
   readiness: S["ReadinessData"];

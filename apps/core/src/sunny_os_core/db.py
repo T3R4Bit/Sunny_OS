@@ -42,6 +42,12 @@ CREATE TABLE IF NOT EXISTS cards (
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, due TEXT, category TEXT NOT NULL DEFAULT '',
   done_at TEXT, source TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS shopping (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, done_at TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS mail (
+  message_id TEXT PRIMARY KEY, sender_name TEXT NOT NULL, sender_address TEXT NOT NULL,
+  subject TEXT NOT NULL, sent_at TEXT NOT NULL, summary TEXT NOT NULL, category TEXT NOT NULL,
+  suspicion INTEGER, auth TEXT NOT NULL, attachments TEXT NOT NULL, read_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS facts (
   id TEXT PRIMARY KEY, day TEXT NOT NULL, text TEXT NOT NULL, kind TEXT NOT NULL,
   status TEXT NOT NULL, created_at TEXT NOT NULL);

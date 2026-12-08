@@ -43,6 +43,12 @@ Built on `feat/assistant-and-foundation`. Run on fixtures and tests only.
 Next: answer the mail design's decisions, and provide the speech and projects settings in
 [BLOCKERS.md](BLOCKERS.md).
 
+## Shopping, research search and mail (2026-12-08)
+
+- New pages **Shopping** and **Mail**. Mail shows a sample mailbox only.
+- Research topics can be queued without links once [deploy/search.md](../deploy/search.md) is set up.
+- Next for mail: the owner picks an account and which model may read it.
+
 ## Compute queue (2026-11-29)
 
 Built on `feat/compute-queue`, on top of the branch above. Run on fixtures and tests only.

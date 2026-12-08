@@ -23,6 +23,7 @@ from .routes import (
     dashboard,
     debrief,
     foundation,
+    mail,
     pi,
     subagents,
     workspace,
@@ -68,6 +69,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         assistant.router,
         foundation.router,
         pi.router,
+        mail.router,
         money_router,
         ws.router,
     ):

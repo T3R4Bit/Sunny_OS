@@ -236,6 +236,23 @@ class TaskInput(Model):
     due: date | None = None
 
 
+class ShoppingItem(Model):
+    id: str
+    name: str
+    done: bool = False
+
+
+class ShoppingData(Model):
+    items: list[ShoppingItem]
+    got: list[ShoppingItem]
+
+
+class ShoppingInput(Model):
+    """One or more items, separated by commas or lines."""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
 class ApprovalItem(Model):
     id: str
     session_id: str
@@ -494,6 +511,29 @@ class ResearchRow(Model):
     status: str
     summary: str
     sources: int
+    #: The links given, then the ones actually read.
+    urls: list[str] = Field(default_factory=list)
+
+
+class MailRow(Model):
+    id: str
+    #: Sender, subject and date come from the message headers, never from the model.
+    sender_name: str
+    sender_address: str
+    subject: str
+    sent_at: str
+    #: Empty, with no category or score, when the reader's reply was rejected.
+    summary: str
+    category: str
+    suspicion: int | None = None
+    failed_checks: list[str]
+    attachments: list[str]
+
+
+class MailData(Model):
+    configured: bool
+    checked_at: str | None = None
+    messages: list[MailRow]
 
 
 class NightRun(Model):
@@ -1312,6 +1352,7 @@ WS_MODELS: list[type[BaseModel]] = [
     AgentEvent,
     EventsData,
     TasksData,
+    ShoppingData,
     ApprovalsData,
     AgentData,
     ReadinessData,

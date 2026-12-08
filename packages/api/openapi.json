@@ -2575,6 +2575,108 @@
         "title": "LoginResult",
         "type": "object"
       },
+      "MailData": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MailRow"
+            },
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configured",
+          "messages"
+        ],
+        "title": "MailData",
+        "type": "object"
+      },
+      "MailRow": {
+        "properties": {
+          "attachments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Attachments",
+            "type": "array"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "failed_checks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed Checks",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "sender_address": {
+            "title": "Sender Address",
+            "type": "string"
+          },
+          "sender_name": {
+            "title": "Sender Name",
+            "type": "string"
+          },
+          "sent_at": {
+            "title": "Sent At",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "suspicion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspicion"
+          }
+        },
+        "required": [
+          "id",
+          "sender_name",
+          "sender_address",
+          "subject",
+          "sent_at",
+          "summary",
+          "category",
+          "failed_checks",
+          "attachments"
+        ],
+        "title": "MailRow",
+        "type": "object"
+      },
       "MigraineSpan": {
         "description": "A run of days. ``answered`` is how many of them have a check-in answer.",
         "properties": {
@@ -4540,6 +4642,13 @@
           "topic": {
             "title": "Topic",
             "type": "string"
+          },
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Urls",
+            "type": "array"
           }
         },
         "required": [
@@ -4785,6 +4894,69 @@
           }
         },
         "title": "SettingsPatch",
+        "type": "object"
+      },
+      "ShoppingData": {
+        "properties": {
+          "got": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingItem"
+            },
+            "title": "Got",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "got"
+        ],
+        "title": "ShoppingData",
+        "type": "object"
+      },
+      "ShoppingInput": {
+        "description": "One or more items, separated by commas or lines.",
+        "properties": {
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ShoppingInput",
+        "type": "object"
+      },
+      "ShoppingItem": {
+        "properties": {
+          "done": {
+            "default": false,
+            "title": "Done",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ShoppingItem",
         "type": "object"
       },
       "SignalAccepted": {
@@ -7564,6 +7736,48 @@
         ]
       }
     },
+    "/api/mail": {
+      "get": {
+        "operationId": "mail_api_mail_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mail",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/mail/check": {
+      "post": {
+        "operationId": "check_mail_api_mail_check_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check Mail",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
     "/api/models": {
       "get": {
         "operationId": "models_api_models_get",
@@ -8508,6 +8722,152 @@
           }
         },
         "summary": "Patch Settings",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/shopping": {
+      "post": {
+        "operationId": "add_shopping_api_shopping_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Shopping",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/shopping/clear": {
+      "post": {
+        "operationId": "clear_shopping_api_shopping_clear_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Shopping",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/shopping/{item_id}": {
+      "delete": {
+        "operationId": "delete_shopping_api_shopping__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Shopping",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/shopping/{item_id}/toggle": {
+      "post": {
+        "operationId": "toggle_shopping_api_shopping__item_id__toggle_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Toggle Shopping",
         "tags": [
           "dashboard"
         ]

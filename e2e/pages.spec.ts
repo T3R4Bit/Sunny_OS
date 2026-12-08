@@ -15,6 +15,8 @@ const PAGES: [string, string, string][] = [
   ["settings", "/settings", "Settings"],
   ["ask", "/ask", "Ask"],
   ["todos", "/todos", "To-dos"],
+  ["shopping", "/shopping", "Shopping"],
+  ["mail", "/mail", "Mail"],
   ["network", "/network", "Network"],
 ];
 
