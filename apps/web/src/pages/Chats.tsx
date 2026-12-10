@@ -1,32 +1,126 @@
-import { type ChatList, type ChatRow, unwrap } from "@sunny-os/api";
-import { ago, Button, Dialog, Empty, ErrorState, Keys, Skeleton, VirtualList } from "@sunny-os/ui";
-import { useEffect, useState } from "react";
-import { api, report, useScope } from "../lib/core";
-import { useResource } from "../lib/hooks";
-import { useHotkeys } from "../lib/hotkeys";
+/**
+ * The Sunny workspace. The conversation takes the canvas; a drawer holds context, agents, memory and
+ * history; a side pane opens only when a reply makes something worth seeing on its own.
+ */
+import {
+  type ApprovalItem,
+  type Capability,
+  type ChatList,
+  unwrap,
+  type WidgetData,
+} from "@sunny-os/api";
+import { ago, Button, Keys } from "@sunny-os/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, report, store, useApp, useScope } from "../lib/core";
+import { useMedia, useResource } from "../lib/hooks";
+import { MOD, useHotkeys } from "../lib/hotkeys";
 import { Link, navigate, useLocation } from "../lib/router";
-import ChatView from "./ChatView";
+import { useStore } from "../lib/store";
+import { ArtifactPane } from "../workspace/ArtifactPane";
+import { ChatTitle, MoveDialog } from "../workspace/ChatActions";
+import { handOver, useConversation } from "../workspace/conversation";
+import { Drawer, type DrawerTab } from "../workspace/Drawer";
+import { type Artifact, assistantState, type StateView } from "../workspace/model";
+import { Omnibar } from "../workspace/Omnibar";
+import { StateBadge, StateEdge } from "../workspace/StateBadge";
+import { Thread } from "../workspace/Thread";
+import { SplitButton } from "./ChatSplit";
+import { ChatModel } from "./ModelPicker";
+
+const DRAWER_KEY = "sunny.workspace.drawer";
+
+/** Approvals and sessions at work, from the socket; nothing here polls. */
+function useAmbient(current: string | null) {
+  const approvals = useApp((s) => s.widgets.approvals?.data) as
+    | { pending: ApprovalItem[] }
+    | undefined;
+  const agent = useApp((s) => s.widgets.agent?.data) as WidgetData["agent"] | null | undefined;
+  const pending = approvals?.pending ?? [];
+  const busy = (agent?.sessions ?? []).filter(
+    (s) => s.id !== current && (s.status === "working" || s.status === "streaming"),
+  );
+  return {
+    pending,
+    mine: pending.filter((a) => a.session_id === current),
+    background: busy.length,
+  };
+}
+
+/** Whether speech to text is set up, so the composer can offer voice. */
+function useVoiceReady(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    unwrap(api.GET("/api/capabilities"))
+      .then((list) => {
+        const stt = list.items.find((item: Capability) => item.id === "stt");
+        if (live) setReady(stt?.status === "connected");
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return ready;
+}
 
 export default function Chats() {
   const { path, query } = useLocation();
   const selected = path.startsWith("/chats/") ? decodeURIComponent(path.slice(7)) : null;
   const profile = query.get("profile") ?? "default";
   const writable = useScope("chat");
-  const [search, setSearch] = useState("");
+  const wide = useMedia("(min-width: 1280px)");
+  const [drawer, setDrawer] = useState(() => {
+    const saved = localStorage.getItem(DRAWER_KEY);
+    return saved ? saved === "open" : innerWidth >= 1280;
+  });
+  const [tab, setTab] = useState<DrawerTab>(selected ? "context" : "history");
+  const [artifact, setArtifact] = useState<Artifact | null>(null);
   const [term, setTerm] = useState("");
   const [creating, setCreating] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setTerm(search.trim()), 200);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const voice = useVoiceReady();
   const list = useResource<ChatList>(
     () => unwrap(api.GET("/api/chats", { params: { query: { q: term, limit: 100 } } })),
     `chats:${term}`,
   );
-  const title = list.data?.chats.find((c) => c.id === selected)?.title ?? "";
 
-  const create = async () => {
-    if (creating) return;
+  const toggleDrawer = useCallback((open?: boolean) => {
+    setDrawer((current) => {
+      const next = open ?? !current;
+      localStorage.setItem(DRAWER_KEY, next ? "open" : "closed");
+      return next;
+    });
+  }, []);
+
+  // A new chat closes whatever was open beside the last one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: closes on a change of chat
+  useEffect(() => setArtifact(null), [selected]);
+
+  // Ctrl . shows or hides the drawer; Escape closes the side pane.
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === ".") {
+        event.preventDefault();
+        toggleDrawer();
+      } else if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
+        const target = event.target as HTMLElement;
+        if (target.closest?.("textarea, input, select")) return;
+        setArtifact(null);
+        if (!wide) toggleDrawer(false);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [toggleDrawer, wide]);
+
+  const open = (next: Artifact) => {
+    setArtifact(next);
+    // Side by side needs the room the drawer takes.
+    if (wide) setDrawer(false);
+  };
+
+  const create = async (first?: { text: string; attachments: string[] }) => {
+    if (creating) return false;
     setCreating(true);
     try {
       const made = await unwrap(
@@ -34,243 +128,308 @@ export default function Chats() {
           body: { profile: "default", request_id: crypto.randomUUID() },
         }),
       );
+      if (first) handOver(made.id, first.text, first.attachments);
       navigate(`/chats/${encodeURIComponent(made.id)}?profile=default`);
       list.reload();
+      return true;
     } catch (error) {
       report(error);
+      return false;
     } finally {
       setCreating(false);
     }
   };
   useHotkeys({ n: () => void create() }, writable);
 
-  const pin = async (chat: ChatRow) => {
-    const flip = (pinned: boolean) =>
-      list.set((data) =>
-        data
-          ? {
-              ...data,
-              chats: data.chats
-                .map((c) => (c.id === chat.id ? { ...c, pinned } : c))
-                .sort((a, b) => Number(b.pinned) - Number(a.pinned)),
-            }
-          : data,
-      );
-    flip(!chat.pinned);
-    try {
-      await unwrap(
-        api.PATCH("/api/chats/{chat_id}", {
-          params: { path: { chat_id: chat.id } },
-          body: { profile: chat.profile, pinned: !chat.pinned },
-        }),
-      );
-    } catch (error) {
-      flip(chat.pinned ?? false);
-      report(error);
-    }
-  };
-
   const newChat = writable && (
-    <Button tone="primary" busy={creating} onClick={() => void create()}>
+    <Button busy={creating} onClick={() => void create()}>
       New chat <Keys keys={["N"]} />
     </Button>
   );
 
+  // While the drawer is open it has its own Hide button, so the header stays short.
+  const drawerToggle = !drawer && (
+    <Button
+      tone="ghost"
+      size="sm"
+      aria-expanded={false}
+      aria-controls="workspace-drawer"
+      onClick={() => toggleDrawer(true)}
+    >
+      Context <Keys keys={[MOD, "."]} />
+    </Button>
+  );
+
+  const shared = {
+    profile,
+    writable,
+    voice,
+    drawer,
+    drawerToggle,
+    onOpen: open,
+    onNew: create,
+    drawerProps: {
+      tab,
+      onTab: setTab,
+      list,
+      term,
+      onTerm: setTerm,
+      newChat,
+      onOpen: open,
+      onClose: () => toggleDrawer(false),
+    },
+  };
+
   return (
-    <div className="page full">
-      <header className="page-head">
-        <h1>Chats</h1>
-        {newChat}
-      </header>
-      <div className="master" data-selected={selected ? "" : undefined}>
-        <div className="panel master-list">
-          <input
-            type="search"
-            placeholder="Search chats  /"
-            aria-label="Search chats"
-            data-search
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {list.error && (
-            <ErrorState title="Could not load chats." onRetry={list.reload}>
-              {list.error}
-            </ErrorState>
-          )}
-          {!list.data && !list.error && <Skeleton lines={6} />}
-          {list.data && list.data.chats.length === 0 && (
-            <Empty>{term ? `No chats match “${term}”.` : "No chats outside a project."}</Empty>
-          )}
-          {list.data && (
-            <VirtualList
-              label="Chats"
-              className="grow"
-              estimate={56}
-              items={list.data.chats}
-              getKey={(c) => c.id}
-              render={(chat) => (
-                <div className="item" data-active={chat.id === selected || undefined}>
-                  <Link
-                    className="grow"
-                    aria-current={chat.id === selected ? "page" : undefined}
-                    to={`/chats/${encodeURIComponent(chat.id)}?profile=${chat.profile}`}
-                  >
-                    <span className="truncate">{chat.title}</span>
-                    <span className="item-meta truncate">
-                      {chat.profile} · {ago(chat.last_active)}
-                    </span>
-                  </Link>
-                  {writable && (
-                    <Button
-                      tone="ghost"
-                      size="sm"
-                      className="pin"
-                      aria-pressed={chat.pinned ?? false}
-                      aria-label={`${chat.pinned ? "Unpin" : "Pin"} ${chat.title}`}
-                      onClick={() => void pin(chat)}
-                    >
-                      {chat.pinned ? "Pinned" : "Pin"}
-                    </Button>
-                  )}
-                </div>
-              )}
-            />
-          )}
-        </div>
-        <div className="panel master-detail">
-          <Link to="/chats" className="link mobile-only">
-            ← All chats
-          </Link>
-          {selected ? (
-            <ChatView
-              key={`${profile}:${selected}`}
-              id={selected}
-              profile={profile}
-              onSplit={list.reload}
-              actions={
-                <ChatActions id={selected} profile={profile} title={title} onChange={list.reload} />
-              }
-            />
-          ) : (
-            <Empty action={newChat}>No chat selected. Pick one from the list.</Empty>
-          )}
-        </div>
-      </div>
+    <div
+      className="workspace"
+      data-drawer={drawer || undefined}
+      data-artifact={artifact ? "" : undefined}
+    >
+      <h1 className="sr-only">Chats</h1>
+      {selected ? (
+        <ChatCanvas key={`${profile}:${selected}`} id={selected} list={list} {...shared} />
+      ) : (
+        <IdleCanvas list={list} {...shared} />
+      )}
+      {artifact && <ArtifactPane artifact={artifact} onClose={() => setArtifact(null)} />}
+      {drawer && !wide && (
+        <button
+          type="button"
+          className="drawer-scrim"
+          aria-label="Close the context drawer"
+          onClick={() => toggleDrawer(false)}
+        />
+      )}
     </div>
   );
 }
 
-function ChatActions({
+type Shared = {
+  profile: string;
+  writable: boolean;
+  voice: boolean;
+  drawer: boolean;
+  drawerToggle: React.ReactNode;
+  onOpen: (artifact: Artifact) => void;
+  onNew: (first?: { text: string; attachments: string[] }) => Promise<boolean>;
+  drawerProps: Omit<React.ComponentProps<typeof Drawer>, "chat" | "onMove">;
+  list: ReturnType<typeof useResource<ChatList>>;
+};
+
+function useFocusComposer() {
+  const field = useRef<HTMLTextAreaElement>(null);
+  // "/" from anywhere on the page goes to the composer.
+  useHotkeys({ "/": () => field.current?.focus() });
+  return field;
+}
+
+function ChatCanvas({
   id,
   profile,
-  title,
-  onChange,
-}: {
-  id: string;
-  profile: string;
-  title: string;
-  onChange: () => void;
-}) {
-  const writable = useScope("chat");
-  const [dialog, setDialog] = useState<"rename" | "move" | null>(null);
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
-  const workspaces = useResource(
-    () => unwrap(api.GET("/api/workspaces", { params: { query: { profile } } })),
-    `workspaces:${profile}`,
-  );
-  if (!writable) return null;
-  const submit = async () => {
-    const params = { path: { chat_id: id } };
-    setBusy(true);
-    try {
-      if (dialog === "rename") {
-        await unwrap(
-          api.PATCH("/api/chats/{chat_id}", { params, body: { profile, title: value.trim() } }),
-        );
-      } else {
-        await unwrap(
-          api.POST("/api/chats/{chat_id}/move", { params, body: { profile, cwd: value } }),
-        );
-        navigate("/chats", true);
-      }
-      setDialog(null);
-      onChange();
-    } catch (error) {
-      report(error);
-    } finally {
-      setBusy(false);
-    }
+  writable,
+  voice,
+  drawer,
+  drawerToggle,
+  onOpen,
+  onNew,
+  drawerProps,
+  list,
+}: Shared & { id: string }) {
+  const conversation = useConversation(id, profile);
+  const { thread, live, running, failed, send, stop } = conversation;
+  const link = useApp((s) => s.link);
+  const ambient = useAmbient(id);
+  const [listening, setListening] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [splitRequest, setSplitRequest] = useState(0);
+  const [modelRequest, setModelRequest] = useState(0);
+  const field = useFocusComposer();
+  const liveState = useLiveState(live);
+  const view: StateView = assistantState({
+    link,
+    listening,
+    live: liveState,
+    waiting: ambient.mine.length,
+    failed,
+    background: ambient.background,
+  });
+  const title =
+    thread.data?.chat.title ?? list.data?.chats.find((c) => c.id === id)?.title ?? "Chat";
+
+  const command = (name: string, rest: string) => {
+    if (name === "new") void onNew();
+    else if (name === "ask") {
+      store.set({ question: rest });
+      navigate("/ask");
+    } else if (name === "split") setSplitRequest((n) => n + 1);
+    else if (name === "model") setModelRequest((n) => n + 1);
+    else if (name === "rename") setRenaming(true);
+    else if (name === "move") setMoving(true);
+    else if (name === "stop" && running) stop();
   };
+
   return (
     <>
-      <Button
-        tone="ghost"
-        size="sm"
-        onClick={() => {
-          setValue(title);
-          setDialog("rename");
-        }}
-      >
-        Rename
-      </Button>
-      <Button
-        tone="ghost"
-        size="sm"
-        onClick={() => {
-          setValue(workspaces.data?.items[0]?.path ?? "");
-          setDialog("move");
-        }}
-      >
-        Move to project
-      </Button>
-      {dialog && (
-        <Dialog
-          title={dialog === "rename" ? "Rename chat" : "Move to project"}
-          onClose={() => setDialog(null)}
-        >
-          <form
-            className="stack"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submit();
+      <section className="canvas" aria-label="Conversation">
+        <StateEdge view={view} />
+        <header className="canvas-head">
+          <ChatTitle
+            id={id}
+            profile={profile}
+            title={title}
+            editing={renaming}
+            writable={writable}
+            onEditing={setRenaming}
+            onSaved={(next) => {
+              thread.set((d) => (d ? { ...d, chat: { ...d.chat, title: next } } : d));
+              list.reload();
             }}
-          >
-            {dialog === "rename" ? (
-              <label className="field">
-                Title
-                <input
-                  type="text"
-                  aria-label="New title"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                />
-              </label>
-            ) : workspaces.data?.items.length ? (
-              <label className="field">
-                Project
-                <select value={value} onChange={(e) => setValue(e.target.value)}>
-                  {workspaces.data.items.map((w) => (
-                    <option key={w.path} value={w.path}>
-                      {w.name} · {w.path}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <Empty>No projects in the {profile} profile.</Empty>
+          />
+          <StateBadge view={view} />
+          <span className="grow" />
+          <div className="row canvas-actions">
+            {running && writable && (
+              <Button tone="danger" size="sm" onClick={stop}>
+                Stop
+              </Button>
             )}
-            <div className="actions">
-              <Button type="submit" tone="primary" busy={busy} disabled={!value.trim()}>
-                Save
-              </Button>
-              <Button tone="ghost" onClick={() => setDialog(null)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </Dialog>
+            {writable && thread.data && (
+              <ChatModel
+                id={id}
+                profile={profile}
+                model={thread.data.model ?? ""}
+                openRequest={modelRequest}
+              />
+            )}
+            {writable && thread.data && !thread.data.parent && conversation.messages.length > 0 && (
+              <SplitButton
+                id={id}
+                profile={profile}
+                openRequest={splitRequest}
+                onSplit={(made) => {
+                  thread.set((current) => {
+                    if (!current) return current;
+                    const known = new Set(made.map((chat) => chat.id));
+                    const kept = (current.children ?? []).filter((chat) => !known.has(chat.id));
+                    return { ...current, children: [...kept, ...made] };
+                  });
+                  list.reload();
+                }}
+              />
+            )}
+            {drawerToggle}
+          </div>
+        </header>
+        <Thread conversation={conversation} approvals={ambient.mine} onOpen={onOpen} />
+        {writable && (
+          <div className="omnibar-dock">
+            <Omnibar
+              inChat
+              field={field}
+              disabled={!thread.data}
+              voice={voice}
+              onListening={setListening}
+              placeholder="Message Sunny. / for commands, @ attaches a server file."
+              onSend={send}
+              onCommand={command}
+            />
+          </div>
+        )}
+      </section>
+      {drawer && (
+        <Drawer
+          {...drawerProps}
+          chat={{ id, profile, thread: thread.data }}
+          onMove={() => setMoving(true)}
+        />
       )}
+      {moving && <MoveDialog id={id} profile={profile} onClose={() => setMoving(false)} />}
+    </>
+  );
+}
+
+/** Just enough of the live turn for the state badge, so streamed text does not redraw the page. */
+function useLiveState(live: ReturnType<typeof useConversation>["live"]) {
+  const active = useStore(live, (s) => s.active);
+  const writing = useStore(live, (s) => s.text.length > 0);
+  const tool = useStore(live, (s) => s.tools.find((t) => t.status === "running") ?? null);
+  return { active, text: writing ? "…" : "", tools: tool ? [tool] : [] };
+}
+
+function IdleCanvas({ writable, voice, drawer, drawerToggle, onNew, drawerProps, list }: Shared) {
+  const link = useApp((s) => s.link);
+  const ambient = useAmbient(null);
+  const [listening, setListening] = useState(false);
+  const field = useFocusComposer();
+  const view = assistantState({
+    link,
+    listening,
+    live: { active: false, text: "", tools: [] },
+    waiting: 0,
+    failed: false,
+    background: ambient.background,
+  });
+  const recent = list.data?.chats.slice(0, 3) ?? [];
+  const facts = [
+    ambient.pending.length &&
+      `${ambient.pending.length} ${ambient.pending.length === 1 ? "approval" : "approvals"} waiting`,
+    ambient.background &&
+      `${ambient.background} ${ambient.background === 1 ? "session" : "sessions"} working`,
+  ].filter(Boolean);
+
+  return (
+    <>
+      <section className="canvas" aria-label="New conversation">
+        <StateEdge view={view} />
+        <header className="canvas-head">
+          <h2 className="canvas-title">New chat</h2>
+          <StateBadge view={view} />
+          <span className="grow" />
+          {drawerToggle}
+        </header>
+        <div className="idle">
+          <div className="idle-inner stagger">
+            {writable ? (
+              <Omnibar
+                inChat={false}
+                field={field}
+                voice={voice}
+                onListening={setListening}
+                placeholder="Ask Sunny anything. / for commands, @ attaches a server file."
+                onSend={(text, attachments) => onNew({ text, attachments })}
+                onCommand={(name, rest) => {
+                  if (name === "new") void onNew();
+                  if (name === "ask") {
+                    store.set({ question: rest });
+                    navigate("/ask");
+                  }
+                }}
+              />
+            ) : (
+              <p className="empty">This device cannot start chats: it lacks the chat scope.</p>
+            )}
+            {facts.length > 0 && <p className="caption idle-facts">{facts.join(" · ")}</p>}
+            {recent.length > 0 && (
+              <nav className="idle-recent" aria-label="Recent chats">
+                <h3 className="label">Recent</h3>
+                {recent.map((chat) => (
+                  <Link
+                    key={chat.id}
+                    className="idle-chat"
+                    to={`/chats/${encodeURIComponent(chat.id)}?profile=${chat.profile}`}
+                  >
+                    <span className="truncate">{chat.title}</span>
+                    <span className="caption">{ago(chat.last_active)}</span>
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
+        </div>
+      </section>
+      {drawer && <Drawer {...drawerProps} chat={null} onMove={() => {}} />}
     </>
   );
 }

@@ -1,7 +1,7 @@
 /** Splitting a chat: one linked chat for each task, started only when the owner confirms. */
 import { type Schemas, unwrap } from "@sunny-os/api";
 import { Button, Dialog } from "@sunny-os/ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, notify, report } from "../lib/core";
 import { Link } from "../lib/router";
 
@@ -29,12 +29,18 @@ export function SplitButton({
   id,
   profile,
   onSplit,
+  openRequest = 0,
 }: {
   id: string;
   profile: string;
   onSplit: (made: ChatLink[]) => void;
+  /** Each new value opens the dialog, for the /split command. */
+  openRequest?: number;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (openRequest) setOpen(true);
+  }, [openRequest]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   // The same list sent again keeps its request id, so a retry cannot start a task twice.

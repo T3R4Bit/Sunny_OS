@@ -30,7 +30,8 @@ HEADERS = [
     (b"x-content-type-options", b"nosniff"),
     (b"referrer-policy", b"no-referrer"),
     (b"x-frame-options", b"DENY"),
-    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+    # The microphone only for Sunny OS's own pages, for speaking a message; never for frames.
+    (b"permissions-policy", b"camera=(), microphone=(self), geolocation=()"),
 ]
 
 

@@ -48,6 +48,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
       { keys: [MOD, "K"], label: "Command palette" },
       { keys: ["?"], label: "Keyboard shortcuts" },
       { keys: ["/"], label: "Search this page, or open the palette" },
+      { keys: [MOD, "B"], label: "Hide or show the sidebar" },
       { keys: ["Esc"], label: "Close a dialog" },
     ],
   },
@@ -62,6 +63,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
   {
     group: "In a chat",
     items: [
+      { keys: [MOD, "."], label: "Show or hide the context drawer" },
       { keys: ["Enter"], label: "Send" },
       { keys: ["Shift", "Enter"], label: "New line" },
       { keys: ["@"], label: "Attach a server file" },

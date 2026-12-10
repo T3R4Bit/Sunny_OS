@@ -33,6 +33,7 @@
   --font-size-xl: 22px;
   --font-size-display: 28px;
   --font-size-hero: 52px;
+  --font-size-prose: 15px;
   --font-line-xs: 16px;
   --font-line-sm: 16px;
   --font-line-md: 20px;
@@ -40,6 +41,7 @@
   --font-line-xl: 28px;
   --font-line-display: 32px;
   --font-line-hero: 56px;
+  --font-line-prose: 24px;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-strong: 600;
@@ -53,6 +55,7 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
+  --space-8: 64px;
   --control-sm: 28px;
   --control-md: 32px;
   --control-lg: 44px;
@@ -61,9 +64,16 @@
   --motion-fast: 120ms;
   --motion-base: 160ms;
   --motion-slow: 200ms;
+  --motion-panel: 320ms;
+  --motion-stream: 100ms;
+  --motion-stagger: 36ms;
+  --motion-shimmer: 1600ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --layout-sidebar: 208px;
   --layout-header: 48px;
   --layout-grid-gap: 12px;
   --layout-narrow: 880px;
+  --layout-column: 720px;
+  --layout-drawer: 320px;
 }

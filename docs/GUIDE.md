@@ -23,7 +23,7 @@ core.
 | Projects | Hermes projects and sessions |
 | Money | Balances and spending, read only |
 | Health | Readiness, sleep and check-in history |
-| Chats | Chats with agents, with approvals |
+| Chats | The Sunny workspace: the conversation in the middle, folded tool steps, approvals inline, a side pane for long code, tables and tool output, and a drawer with context, agents, memory and past chats |
 | Settings | Sections for connections, notifications, sleep, night jobs, models and compute, devices and sign-ins, and this installation |
 
 Ctrl K reaches every page and action. On a phone, Menu opens the page list and Search opens the
@@ -40,9 +40,13 @@ Press ? for the full list. Shortcuts pause while you type in a field or a dialog
 | / | Search this page, or open the palette |
 | G, then a letter | Go to a page: D Dashboard, B Debrief, O Observer, T To-dos, A Alarms, H Health, M Money, C Chats, P Projects, S Subagents, Q Ask, N Network, comma Settings |
 | N | New chat, to-do, alarm or project, on that page |
+| Ctrl B (⌘ B on a Mac) | Hide or show the sidebar |
+| Ctrl . (⌘ . on a Mac) | In Chats: show or hide the context drawer |
+| Escape | In Chats: close the side pane |
 | E | Edit the dashboard layout |
 | [ and ] | Debrief: an earlier or later day |
 | Enter, Shift Enter | In a chat: send, or start a new line |
+| / at the start of a message | In a chat: commands: /new, /ask, /split, /model, /rename, /move, /stop |
 | @ | In a chat: attach a server file |
 
 ## Asking Sunny

@@ -69,8 +69,8 @@ test("chat streams a reply with a tool card", async ({ page }) => {
 test("@ attaches a server file", async ({ page }) => {
   await open(page, "/chats/c-3?profile=school");
   await page.getByRole("button", { name: "@", exact: true }).click();
-  await page.getByRole("button", { name: "sunny-os/" }).click();
-  await page.getByRole("button", { name: "README.md" }).click();
+  await page.getByRole("option", { name: "sunny-os/" }).click();
+  await page.getByRole("option", { name: "README.md" }).click();
   await expect(page.getByTitle("Remove attachment")).toContainText("README.md");
 });
 
@@ -186,6 +186,51 @@ test("split a chat into linked chats", async ({ page }) => {
   await links.getByRole("link", { name: "Draft the reply" }).click();
   await expect(links).toContainText("Split from");
   await expect(page.getByRole("button", { name: "Split", exact: true })).toHaveCount(0);
+});
+
+test("workspace: / runs a command instead of sending it", async ({ page }) => {
+  await open(page, "/chats/c-1?profile=default");
+  const field = page.getByRole("textbox", { name: "Message" });
+  await field.fill("/sp");
+  await expect(page.getByRole("option", { name: /\/split/ })).toBeVisible();
+  await field.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Split into chats" })).toBeVisible();
+  await expect(field).toHaveValue("");
+});
+
+test("workspace: tool steps fold, and open beside the chat", async ({ page }) => {
+  await open(page, "/chats/c-2?profile=default");
+  await page.getByRole("textbox", { name: "Message" }).fill("Run the check");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("No model was called.")).toBeVisible({ timeout: 10_000 });
+  const steps = page.locator("details.steps").last();
+  await expect(steps).toContainText("search_files");
+  await steps.locator("summary").first().click();
+  await steps.locator("details.tool summary").click();
+  await steps.getByRole("button", { name: "Open beside" }).click();
+  const pane = page.getByRole("complementary", { name: /beside the chat/ });
+  await expect(pane).toContainText("search_files");
+  await page.screenshot({ path: "docs/screenshots/workspace-side-pane.png" });
+  await page.keyboard.press("Escape");
+  await expect(pane).toHaveCount(0);
+});
+
+test("workspace: memory lists what Sunny keeps", async ({ page }) => {
+  await open(page, "/chats");
+  await page.getByRole("tab", { name: "Memory" }).click();
+  await expect(page.getByText("Gets migraines after short nights")).toBeVisible();
+});
+
+test("workspace: a message typed on the empty screen opens a chat and is sent", async ({
+  page,
+}) => {
+  await open(page, "/chats");
+  await page.screenshot({ path: "docs/screenshots/workspace-idle.png" });
+  await page.getByRole("textbox", { name: "Message" }).fill("Plan the week");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/chats\/[^/?]+/);
+  await expect(page.getByText("Plan the week").first()).toBeVisible();
+  await expect(page.getByText("No model was called.")).toBeVisible({ timeout: 10_000 });
 });
 
 test("external links ask first", async ({ page }) => {

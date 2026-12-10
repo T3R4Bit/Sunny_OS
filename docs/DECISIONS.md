@@ -239,6 +239,41 @@ their section. The sections are not landmark regions, so the panels' own regions
 square (with words when not connected) and Search; the sidebar slides in over a scrim. Chats and
 Projects detail views gain a link back to their list.
 
+**Chats became the Sunny workspace** (2026-12-10). At the owner's request, from a brief for a calm,
+command-first assistant workspace. The conversation takes the canvas (a 720 px column); a drawer
+holds Context, Agents, Memory and History (the chat list moved there); a side pane opens only when
+a reply makes something worth reading on its own: a code block of 8 lines or more, a table of 4
+rows or more, a tool's output or a subagent's. Tool calls in a row fold into one line ("Ran 3 tools
+· 4.2 s") that opens to the steps. Nothing new is asked of Hermes: the workspace uses the chat
+stream's start, delta, tool, complete and error frames as before.
+
+**One state, said once** (2026-12-10). A 2 px line along the top of the canvas and a short badge
+say what Sunny is doing: Listening, Thinking, Writing, Running a tool, waiting for you, a failed
+turn, background work, or Idle, in that order of importance. Only live work moves the line;
+waiting is gold, failure red. It reads the chat's own stream and the socket's widgets; nothing
+polls. The drawer's Agents tab reads subagents every three seconds while it is open, as the
+Subagents page does.
+
+**Panels take longer than the spec's motion** (2026-12-10). The spec keeps motion to 120-200 ms.
+The brief asked for 280-400 ms on panels and about 100 ms on streamed text, with a weighted
+deceleration (`cubic-bezier(0.16, 1, 0.3, 1)`) and 36 ms between children; the owner chose the
+brief for panels and streaming only. Hover and press stay at 120-160 ms. Everything moves by
+transform and opacity; with reduced motion, distances go to zero so arrivals are fades, and loops
+run once. `docs/SPEC.md` is unchanged.
+
+**/ commands run app actions** (2026-12-10). `/new`, `/ask`, `/split`, `/model`, `/rename`, `/move`
+and `/stop` do what their buttons do; none is sent to Sunny as text. The ⌘K palette and the `/` and
+`@` menus share one list component.
+
+**Saved facts are readable** (2026-12-10). `GET /api/facts` lists filed facts, newest first, for the
+Memory tab. Read only, chat scope; proposals and dismissed facts are left out. Fixtures now seed
+three filed facts.
+
+**Voice needs the microphone, for Sunny OS only** (2026-12-10). The Permissions-Policy header now
+allows `microphone=(self)` (camera and location stay off). The composer offers Voice only when
+speech to text reads as connected; the browser records, `/api/voice/transcribe` writes it out, and
+the text lands in the composer to read before sending. Not tried against a real speech server.
+
 **One renderer contract.** Both Observer renderers draw the same shape list from one model.
 
 **Local Playwright uses installed Chrome,** or Edge where Chrome is missing; CI uses Playwright's

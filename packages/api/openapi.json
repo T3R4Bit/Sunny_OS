@@ -1819,6 +1819,22 @@
         "title": "EventsData",
         "type": "object"
       },
+      "FactList": {
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/SavedFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "facts"
+        ],
+        "title": "FactList",
+        "type": "object"
+      },
       "FileEntry": {
         "properties": {
           "directory": {
@@ -4636,6 +4652,40 @@
           "topic"
         ],
         "title": "ResearchTopic",
+        "type": "object"
+      },
+      "SavedFact": {
+        "description": "Something Sunny keeps about you, filed from a brain dump or a debrief card.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "day",
+          "text",
+          "kind",
+          "created_at"
+        ],
+        "title": "SavedFact",
         "type": "object"
       },
       "Series": {
@@ -7476,6 +7526,28 @@
           }
         },
         "summary": "Dump Discard",
+        "tags": [
+          "debrief"
+        ]
+      }
+    },
+    "/api/facts": {
+      "get": {
+        "description": "Facts Sunny keeps, newest first. Proposals and dismissed ones are left out.",
+        "operationId": "saved_facts_api_facts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Saved Facts",
         "tags": [
           "debrief"
         ]

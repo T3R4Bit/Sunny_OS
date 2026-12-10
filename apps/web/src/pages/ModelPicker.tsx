@@ -4,7 +4,7 @@
  */
 import { type Schemas, unwrap } from "@sunny-os/api";
 import { Button, Dialog, Empty, ErrorState, Panel, Skeleton } from "@sunny-os/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, report } from "../lib/core";
 import { useResource } from "../lib/hooks";
 
@@ -166,8 +166,22 @@ function PickerDialog({
 }
 
 /** In a chat's header: the model it is using, and the way to change it. */
-export function ChatModel({ id, profile, model }: { id: string; profile: string; model: string }) {
+export function ChatModel({
+  id,
+  profile,
+  model,
+  openRequest = 0,
+}: {
+  id: string;
+  profile: string;
+  model: string;
+  /** Each new value opens the picker, for the /model command. */
+  openRequest?: number;
+}) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (openRequest) setOpen(true);
+  }, [openRequest]);
   const [picked, setPicked] = useState("");
   const shown = picked || model;
   return (

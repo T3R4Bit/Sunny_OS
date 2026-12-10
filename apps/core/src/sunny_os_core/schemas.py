@@ -524,6 +524,20 @@ class NightRuns(Model):
     research: list[ResearchRow]
 
 
+class SavedFact(Model):
+    """Something Sunny keeps about you, filed from a brain dump or a debrief card."""
+
+    id: str
+    day: str
+    text: str
+    kind: str
+    created_at: str
+
+
+class FactList(Model):
+    facts: list[SavedFact]
+
+
 # ── observer ──────────────────────────────────────────────────────────────────
 
 AgentEventType = Literal[

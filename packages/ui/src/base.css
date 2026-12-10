@@ -650,11 +650,33 @@ kbd {
   gap: var(--space-2);
 }
 
+/* A slow, low-contrast sweep across placeholders shaped like what is coming. */
 .skeleton span {
+  position: relative;
   height: 12px;
+  overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--color-panel-raised);
-  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-text) 7%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: shimmer var(--motion-shimmer) linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
 }
 
 @keyframes pulse {
@@ -671,8 +693,87 @@ kbd {
 @keyframes tick {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(var(--rise-sm));
   }
+}
+
+/* ── motion ─────────────────────────────────────────────────────────────── */
+
+/* How far things travel as they arrive. Reduced motion sets these to zero, leaving a fade. */
+:root {
+  --rise: 6px;
+  --rise-sm: 2px;
+  --slide: 24px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+
+@keyframes rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-sm));
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide));
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Something opening: a menu, a panel, a new turn. */
+.enter {
+  animation: rise var(--motion-panel) var(--motion-ease-out) both;
+}
+
+/* A pane arriving from the side. */
+.enter-side {
+  animation: slide-in var(--motion-panel) var(--motion-ease-out) both;
+}
+
+/* Children of a list or panel arrive one after another, so the eye follows the order. */
+.stagger > * {
+  animation: rise var(--motion-panel) var(--motion-ease-out) both;
+}
+
+.stagger > :nth-child(2) {
+  animation-delay: calc(var(--motion-stagger) * 1);
+}
+
+.stagger > :nth-child(3) {
+  animation-delay: calc(var(--motion-stagger) * 2);
+}
+
+.stagger > :nth-child(4) {
+  animation-delay: calc(var(--motion-stagger) * 3);
+}
+
+.stagger > :nth-child(5) {
+  animation-delay: calc(var(--motion-stagger) * 4);
+}
+
+.stagger > :nth-child(6) {
+  animation-delay: calc(var(--motion-stagger) * 5);
+}
+
+.stagger > :nth-child(7) {
+  animation-delay: calc(var(--motion-stagger) * 6);
+}
+
+.stagger > :nth-child(n + 8) {
+  animation-delay: calc(var(--motion-stagger) * 7);
 }
 
 /* ── figures ────────────────────────────────────────────────────────────── */
@@ -1081,11 +1182,27 @@ kbd {
   text-align: left;
 }
 
+/* Reduced motion: nothing travels or loops. Arrivals become plain fades. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --rise: 0px;
+    --rise-sm: 0px;
+    --slide: 0px;
+  }
+
   *,
   *::before,
   *::after {
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color, border-color, visibility !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton span::after {
     animation: none !important;
-    transition: none !important;
+  }
+
+  .btn:active {
+    transform: none;
   }
 }

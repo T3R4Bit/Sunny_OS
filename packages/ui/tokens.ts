@@ -61,6 +61,8 @@ export const font = {
     xl: "22px",
     display: "28px",
     hero: "52px",
+    /** Conversation text in the Sunny workspace: 1.6 line height for long reading. */
+    prose: "15px",
   },
   /** Line heights on the 4 px grid, paired with the sizes above. */
   line: {
@@ -71,6 +73,7 @@ export const font = {
     xl: "28px",
     display: "32px",
     hero: "56px",
+    prose: "24px",
   },
   weight: { regular: "400", medium: "500", strong: "600" },
 } as const;
@@ -86,6 +89,7 @@ export const space = {
   5: "24px",
   6: "32px",
   7: "48px",
+  8: "64px",
 } as const;
 
 /** Heights of buttons, fields and rows: compact, default, touch. */
@@ -100,10 +104,21 @@ export const glass = {
 export const elevation = { float: "0 8px 24px rgba(0, 0, 0, 0.5)" } as const;
 
 export const motion = {
+  /** Hover, press and small state changes. */
   fast: "120ms",
   base: "160ms",
   slow: "200ms",
+  /** Panels that enter or expand: the drawer, the preview pane, the command menu. */
+  panel: "320ms",
+  /** Each chunk of a streamed reply. */
+  stream: "100ms",
+  /** Delay between children as a list or panel opens. */
+  stagger: "36ms",
+  /** One sweep of a loading placeholder. */
+  shimmer: "1600ms",
   ease: "cubic-bezier(0.2, 0, 0, 1)",
+  /** Weighted deceleration for things arriving. */
+  easeOut: "cubic-bezier(0.16, 1, 0.3, 1)",
 } as const;
 
 export const layout = {
@@ -113,6 +128,9 @@ export const layout = {
   gridGap: "12px",
   /** Readable width for single-column pages. */
   narrow: "880px",
+  /** The workspace's conversation column and its context drawer. */
+  column: "720px",
+  drawer: "320px",
 } as const;
 
 export const tokens = {

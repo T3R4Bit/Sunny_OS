@@ -22,9 +22,11 @@ from ..schemas import (
     DumpAnswers,
     DumpConfirm,
     DumpStart,
+    FactList,
     NightRuns,
     Ok,
     ResearchTopic,
+    SavedFact,
 )
 from ..sleep.service import parse_phrase
 from ..spend import BudgetExceeded
@@ -163,6 +165,16 @@ async def dump_discard(dump_id: str, core: Core = Depends(get_core)) -> Dump:
         return core.dumps.discard(dump_id)
 
     return await _dump(work())
+
+
+@router.get("/facts", response_model=FactList, dependencies=[Depends(chat)])
+def saved_facts(core: Core = Depends(get_core)) -> FactList:
+    """Facts Sunny keeps, newest first. Proposals and dismissed ones are left out."""
+    rows = core.db.all(
+        "SELECT id, day, text, kind, created_at FROM facts WHERE status = 'filed' "
+        "ORDER BY created_at DESC LIMIT 200"
+    )
+    return FactList(facts=[SavedFact(**dict(row)) for row in rows])
 
 
 @router.get("/night", response_model=NightRuns, dependencies=[Depends(read)])

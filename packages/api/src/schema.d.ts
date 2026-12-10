@@ -580,6 +580,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saved Facts
+         * @description Facts Sunny keeps, newest first. Proposals and dismissed ones are left out.
+         */
+        get: operations["saved_facts_api_facts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files": {
         parameters: {
             query?: never;
@@ -2216,6 +2236,11 @@ export interface components {
             /** Events */
             events: components["schemas"]["CalendarEvent"][];
         };
+        /** FactList */
+        FactList: {
+            /** Facts */
+            facts: components["schemas"]["SavedFact"][];
+        };
         /** FileEntry */
         FileEntry: {
             /** Directory */
@@ -3225,6 +3250,22 @@ export interface components {
             topic: string;
             /** Urls */
             urls?: string[];
+        };
+        /**
+         * SavedFact
+         * @description Something Sunny keeps about you, filed from a brain dump or a debrief card.
+         */
+        SavedFact: {
+            /** Created At */
+            created_at: string;
+            /** Day */
+            day: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
         };
         /** Series */
         Series: {
@@ -4815,6 +4856,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saved_facts_api_facts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactList"];
                 };
             };
         };

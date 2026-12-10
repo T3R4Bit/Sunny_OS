@@ -1,10 +1,11 @@
 /** Ctrl K: every page and every action. */
 import { unwrap } from "@sunny-os/api";
-import { Dialog, Keys } from "@sunny-os/ui";
+import { Dialog } from "@sunny-os/ui";
 import { useEffect, useMemo, useState } from "react";
 import { api, report, resolvePending, setSleep, store, useApp } from "../lib/core";
 import { goKeys } from "../lib/hotkeys";
 import { navigate } from "../lib/router";
+import { CommandList, stepThrough } from "../workspace/CommandList";
 
 export interface Command {
   id: string;
@@ -191,7 +192,7 @@ export default function Palette({ onClose }: { onClose: () => void }) {
         aria-expanded="true"
         aria-controls="palette-results"
         aria-label="Search pages and actions"
-        aria-activedescendant={results[index] ? `cmd-${results[index].id}` : undefined}
+        aria-activedescendant={results[index] ? `palette-results-${results[index].id}` : undefined}
         value={query}
         autoFocus
         onChange={(e) => {
@@ -199,13 +200,12 @@ export default function Palette({ onClose }: { onClose: () => void }) {
           setActive(0);
         }}
         onKeyDown={(event) => {
-          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          const next = stepThrough(event.key, index, results.length);
+          if (next != null) {
             event.preventDefault();
-            const step = event.key === "ArrowDown" ? 1 : -1;
-            const next = (index + step + results.length) % Math.max(1, results.length);
             setActive(next);
             document
-              .getElementById(`cmd-${results[next]?.id}`)
+              .getElementById(`palette-results-${results[next]?.id}`)
               ?.scrollIntoView({ block: "nearest" });
           }
           if (event.key === "Enter") {
@@ -214,25 +214,21 @@ export default function Palette({ onClose }: { onClose: () => void }) {
           }
         }}
       />
-      <div id="palette-results" className="palette-results" role="listbox">
-        {results.map((command, i) => (
-          <button
-            type="button"
-            role="option"
-            id={`cmd-${command.id}`}
-            key={command.id}
-            aria-selected={i === index}
-            tabIndex={-1}
-            onPointerMove={() => setActive(i)}
-            onClick={() => run(command)}
-          >
-            <span className="grow truncate">{command.title}</span>
-            {command.keys && <Keys keys={command.keys} />}
-            <span className="label">{command.group}</span>
-          </button>
-        ))}
-        {results.length === 0 && <p className="empty">No matching page or action.</p>}
-      </div>
+      <CommandList
+        id="palette-results"
+        className="palette-results"
+        label="Pages and actions"
+        items={results.map((command) => ({
+          id: command.id,
+          title: command.title,
+          keys: command.keys ?? null,
+          group: command.group,
+        }))}
+        active={index}
+        onHover={setActive}
+        onPick={(i) => run(results[i])}
+        empty="No matching page or action."
+      />
     </Dialog>
   );
 }
