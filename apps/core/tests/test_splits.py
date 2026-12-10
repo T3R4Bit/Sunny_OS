@@ -76,6 +76,7 @@ async def test_hermes_is_told_the_parent_only_when_there_is_one():
         return {"session_id": f"live-{len(calls)}", "stored_session_id": f"stored-{len(calls)}"}
 
     adapter.rpc = rpc
+    adapter._connected.set()  # a dashboard's ready frame has arrived
     await adapter.create_session("default", None, "t", "request-0001")
     await adapter.create_session("default", "/work", "t", "request-0002", "parent-1")
     assert "parent_session_id" not in calls[0]

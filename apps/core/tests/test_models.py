@@ -67,6 +67,7 @@ async def test_real_hermes_calls(clock, monkeypatch):
 
     monkeypatch.setattr(hermes, "_live", live)
     monkeypatch.setattr(hermes, "rpc", rpc)
+    hermes._connected.set()  # a dashboard's ready frame has arrived
     assert (await hermes.set_chat_model("c", choice)).applied
     [(method, params)] = calls
     assert method == "config.set" and params["value"] == "m1 --provider a --session"
