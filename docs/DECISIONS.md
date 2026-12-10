@@ -133,6 +133,13 @@ snapshot read) and uses its `execution_generation` and `revision`. A refusal for
 carries the fresh one and is retried once. A stale Stop means the turn already ended and counts as
 done. A model the gateway guards is sent again with its token only when the owner already said yes.
 
+**On a gateway, clarifying questions are skipped at once** (2026-12-10). Core shows no clarify
+card. On the dashboard wire it declines the `clarify` server request. On a gateway it answers each
+`clarify.request`, and each open question a resume lists, with an empty answer, which Hermes reads
+as a skip. Unanswered, each question held the turn for Hermes's clarify timeout (90 s by default in
+1.0) with nothing on screen. This also skips a question that another client watching the same chat
+could have answered. Alternative: show the question in Sunny.
+
 **All model calls use `llm.oneshot`.** It has no tools, so night jobs structurally cannot create
 tools, send messages or push. Alternative: agent sessions with a restricted toolset.
 

@@ -219,6 +219,7 @@ tag.
 | `session.interrupt` | `session_id`, `execution_generation` | none; `stale_generation` means the turn already ended | params `canonical_sessions.py:312`, handler `gateway/session_controls.py:1081` |
 | `session.mutate` | `session_id`, `request_id`, `operation`, `payload`, `expected_revision`, `expected_generation` (model, workspace) | `confirm_required`, `confirm`, `confirm_message`, `note` | params `tui_gateway/contracts/canonical.py:86`, handler `gateway/session_controls.py:1007` |
 | `approval.respond` | `session_id`, `execution_generation`, `prompt_id`, `choice` | `status` | `gateway/session_controls.py:1115` |
+| `clarify.respond` | `session_id`, `execution_generation`, `prompt_id`, `answer: ""` | none | params `tui_gateway/contracts/canonical.py:443`, handler `gateway/session_controls.py:1121` |
 | `projects.tree`, `projects.project_sessions`, `delegation.status` | as on the dashboard wire | as on the dashboard wire | dashboard handlers by fallback |
 | `subagent.list`, `subagent.tail`, `subagent.interrupt`, `subagent.steer` | as on the dashboard wire | as on the dashboard wire | `gateway/session_ancillary.py:39` |
 | `delegation.pause` | `paused` | `paused` | `gateway/session_tui_ops.py:176` |
@@ -248,18 +249,28 @@ Not served on this wire, so core uses the replacement: `session.activate` (`sess
 - `tool`, `oneshot` and `kanban` sources are hidden from listings
   (`persistence/conversation/sessions.py:131`); core creates as `gui`.
 
-### Approvals
+### Approvals and clarifying questions
 
 | Event | Payload fields core reads | Source |
 | --- | --- | --- |
 | `approval.request` | `prompt_id`, `execution_generation`, `command`, `description`, `choices` | `gateway/session_pending_controls.py:39` |
 | `approval.settled` | `prompt_id` | `gateway/session_pending_controls.py:73` |
+| `clarify.request` | `prompt_id`, `execution_generation` | `gateway/session_pending_controls.py:41`, `:52` |
 
 Approvals open when core attaches are in the `session.resume` reply's `prompts[]` (kind `approval`),
 not in `open_requests`. A settled event reaches every viewer, so core does not re-read sessions
 for cards on this wire. A session whose `session.resume` is refused with a reason (for example
-`permission_denied`) is skipped for the rest of the connection. `clarify.request` events get no card. Other server requests (`sudo`,
-`secret`, vault) still arrive as requests and are declined `4404`.
+`permission_denied`) is skipped for the rest of the connection.
+
+Core shows no clarifying questions. Each `clarify.request` event, and each kind `clarify` entry in
+a `session.resume` reply's `prompts[]`, is answered at once by `clarify.respond` with an empty
+`answer`, which the gateway reads as a skip (`gateway/session_pending_controls.py:102`). Left
+unanswered, the turn would wait out the clarify timeout, 90 s by default
+(`approval/clarify_gateway.py:294`). Core submits without `clarify_batch`, so a turn asks one
+question per event (`tui_gateway/contracts/canonical_sessions.py:281`). On the dashboard wire the
+same question arrives as a `clarify` server request, which core declines.
+
+Other server requests (`sudo`, `secret`, vault) still arrive as requests and are declined `4404`.
 
 ### REST
 

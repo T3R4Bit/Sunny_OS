@@ -16,6 +16,7 @@ import logging
 import re
 import time
 import uuid
+from collections.abc import Coroutine
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
@@ -282,7 +283,7 @@ class RealHermes(HermesAdapter):
         if kind == "gateway.ready":
             self._canonical = payload.get("session_authority") is True
             # Replies arrive on this same reader, so the handshake must not block it.
-            self._tasks.append(asyncio.create_task(self._handshake()))
+            self._spawn(self._handshake())
         elif kind in ("sessions.changed", "projects.changed", "cron.changed"):
             self.emit_changed(kind.split(".")[0])
         elif kind == "request.cancel":
@@ -292,7 +293,7 @@ class RealHermes(HermesAdapter):
             for approval_id, (_, request_id) in list(self._approval_live.items()):
                 if request_id in wanted:
                     self._resolve(approval_id)
-        elif kind == "approval.request":
+        elif kind in ("approval.request", "clarify.request"):
             self._add_prompt(live_id, payload)
         elif kind == "approval.settled":
             self._resolve(str(payload.get("prompt_id") or ""))
@@ -303,6 +304,11 @@ class RealHermes(HermesAdapter):
                 self.emit_agent(event)
             if delta:
                 self.emit_chat(delta)
+
+    def _spawn(self, work: Coroutine[Any, Any, None]) -> None:
+        """Runs ``work`` beside the reader, whose replies it may await; ``stop`` cancels it."""
+        self._tasks = [task for task in self._tasks if not task.done()]
+        self._tasks.append(asyncio.create_task(work))
 
     async def _handshake(self) -> None:
         self._connected.set()
@@ -354,11 +360,18 @@ class RealHermes(HermesAdapter):
             self.emit_changed("approvals")
 
     def _add_prompt(self, live_id: str, prompt: dict) -> None:
-        """A gateway approval, from an event or a snapshot: the card is keyed by its prompt id."""
+        """A gateway prompt, from an event or a snapshot. An approval becomes a card keyed by its
+        prompt id. Sunny shows no clarifying questions, so each is skipped at once."""
         prompt_id = str(prompt.get("prompt_id") or "")
-        if prompt.get("kind") != "approval" or not prompt_id or not live_id:
+        if not prompt_id or not live_id:
             return
         generation = prompt.get("execution_generation")
+        if prompt.get("kind") == "clarify":
+            if isinstance(generation, int):
+                self._spawn(self._skip_clarify(live_id, prompt_id, generation))
+            return
+        if prompt.get("kind") != "approval":
+            return
         if isinstance(generation, int):
             self._approval_generation[prompt_id] = generation
         self._add_approval(prompt_id, {**prompt, "session_id": live_id, "request_id": prompt_id})
@@ -368,9 +381,11 @@ class RealHermes(HermesAdapter):
         found: set[str] = set()
         if self._canonical:
             for prompt in snapshot.get("prompts") or []:
-                if isinstance(prompt, dict) and prompt.get("kind") == "approval":
+                if not isinstance(prompt, dict):
+                    continue
+                if prompt.get("kind") == "approval":
                     found.add(str(prompt.get("prompt_id") or ""))
-                    self._add_prompt(live_id, prompt)
+                self._add_prompt(live_id, prompt)
             return found - {""}
         for request in snapshot.get("open_requests") or []:
             if request.get("method") == "approval":
@@ -544,6 +559,20 @@ class RealHermes(HermesAdapter):
         else:
             await self._send({"jsonrpc": "2.0", "id": approval_id, "result": {"choice": choice}})
         self._resolve(approval_id)
+
+    async def _skip_clarify(self, live_id: str, prompt_id: str, generation: int) -> None:
+        """An empty answer is the gateway's skip: the turn goes on instead of waiting out the
+        clarify timeout, as a dashboard's clarify request does when Sunny refuses it."""
+        params = {
+            "session_id": live_id,
+            "execution_generation": generation,
+            "prompt_id": prompt_id,
+            "answer": "",
+        }
+        try:
+            await self.rpc("clarify.respond", params)
+        except HermesUnavailable as error:
+            log.warning("hermes kept a clarifying question open: %s", error)
 
     # ── subagents ─────────────────────────────────────────────────────────────
 

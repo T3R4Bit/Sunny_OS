@@ -86,11 +86,12 @@ the budget race, night time limits and waking. Not tried against a real Hermes o
 ## Hermes 1.0 gateway wire (2026-12-10, stand-in only)
 
 The adapter speaks the gateway wire that Hermes 1.0 uses by default, and the dashboard wire
-otherwise; see `docs/hermes-contract.md`, "Gateway wire (Hermes 1.0)". Two new tests drive it: one
+otherwise; see `docs/hermes-contract.md`, "Gateway wire (Hermes 1.0)". Four new tests drive it: one
 against a local websocket gateway (detection, attaching once, approval cards from snapshots and
-events, answering one, a stale Stop) and one on the exact parameters of create, rename, send, move,
-model switch with confirmation, and Stop. Both fail on the previous adapter. All 503 Python tests,
-Ruff and mypy pass. Not tried against a real Hermes 1.0.
+events, answering one, a stale Stop), one that skips clarifying questions at once, one that waits
+for the ready frame before choosing the wire, and one on the exact parameters of create, rename,
+send, move, model switch with confirmation, and Stop. Each fails on the adapter before its change.
+All Python tests, Ruff and mypy pass. Not tried against a real Hermes 1.0.
 
 ## Budgets
 

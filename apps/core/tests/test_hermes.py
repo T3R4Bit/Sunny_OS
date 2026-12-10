@@ -405,6 +405,80 @@ async def test_a_gateway_that_owns_sessions_is_spoken_to_in_its_own_wire(monkeyp
     assert ("session.interrupt", {"session_id": "s1", "execution_generation": 4}) in sent
 
 
+async def test_a_gateways_clarifying_questions_are_skipped_at_once(monkeypatch):
+    """Sunny shows no clarify card, so a turn must not sit out Hermes's clarify timeout."""
+    received: list[dict] = []
+    skipped = asyncio.Event()
+    question = {
+        "kind": "clarify",
+        "prompt_id": "c1",
+        "execution_generation": 2,
+        "question": "Which folder?",
+        "choices": ["src", "docs"],
+        "multi_select": False,
+        "timeout_s": 90,
+    }
+
+    async def gateway(socket):
+        async def send(frame):
+            await socket.send(json.dumps(frame))
+
+        def event(kind, payload):
+            params = {"type": kind, "session_id": "s1", "payload": payload}
+            return {"jsonrpc": "2.0", "method": "event", "params": params}
+
+        ready = {"type": "gateway.ready", "payload": {"session_authority": True}}
+        await send({"jsonrpc": "2.0", "method": "event", "params": ready})
+        async for raw in socket:
+            frame = json.loads(raw)
+            received.append(frame)
+            method = frame.get("method")
+            reply = {"jsonrpc": "2.0", "id": frame.get("id")}
+            if method == "session.active_list":
+                row = {"id": "s1", "session_key": "s1", "status": "waiting"}
+                await send({**reply, "result": {"sessions": [row]}})
+            elif method == "session.resume":
+                # Asked while core was away: the snapshot lists it.
+                snapshot = {
+                    "session_id": "s1",
+                    "stored_session_id": "s1",
+                    "revision": 1,
+                    "execution_generation": 2,
+                    "running": True,
+                    "prompts": [question],
+                }
+                await send({**reply, "result": snapshot})
+            elif method == "clarify.respond":
+                prompt_id = frame["params"]["prompt_id"]
+                await send({**reply, "result": {"status": "resolved", "prompt_id": prompt_id}})
+                settled = {"prompt_id": prompt_id, "execution_generation": 2}
+                await send(event("clarify.settled", settled))
+                if prompt_id == "c1":
+                    # The turn's next question arrives as an event.
+                    await send(event("clarify.request", {**question, "prompt_id": "c2"}))
+                else:
+                    skipped.set()
+            else:
+                await send({**reply, "result": {}})
+
+    pause = asyncio.sleep
+    monkeypatch.setattr(asyncio, "sleep", lambda delay: pause(min(delay, 0.01)))
+    async with websockets.serve(gateway, "127.0.0.1", 0) as server:
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        http = httpx.AsyncClient(base_url=url, transport=httpx.MockTransport(_no_rows))
+        adapter = RealHermes(url, "token", ["default"], Clock(), http)
+        await adapter.start()
+        try:
+            await asyncio.wait_for(skipped.wait(), 5)
+            assert await adapter.approvals() == []
+        finally:
+            await adapter.stop()
+
+    answers = [f["params"] for f in received if f.get("method") == "clarify.respond"]
+    skip = {"session_id": "s1", "execution_generation": 2, "answer": ""}
+    assert answers == [{**skip, "prompt_id": "c1"}, {**skip, "prompt_id": "c2"}]
+
+
 async def test_the_wire_is_chosen_after_the_ready_frame():
     """A chat made while the socket is still opening is built for the wire that answers."""
     received: list[dict] = []
