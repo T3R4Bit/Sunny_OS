@@ -25,7 +25,8 @@ from ..schemas import (
     Workspaces,
 )
 
-HERMES_TAG = "v0.23.4"
+# The newest Hermes the contract was read against. Older dashboard rows are from v0.23.4.
+HERMES_TAG = "v1.0.0"
 
 
 class HermesUnavailable(Exception):

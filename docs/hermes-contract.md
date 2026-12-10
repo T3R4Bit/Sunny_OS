@@ -1,12 +1,21 @@
 # Hermes contract
 
-Pinned: [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) tag `v0.23.4`,
-commit `8fc0374447313e276f6b9a2764bfc750190c966a` (2026-11-23). Paths and line numbers below are at
-that commit. The tag is also recorded in code as `HERMES_TAG` in
+Pinned: [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) tag `v1.0.0`,
+commit `2e0157dd930767521e3f9ed1a7f61a7b59a0576d` (2026-12-08), recorded in code as `HERMES_TAG` in
 `apps/core/src/sunny_os_core/hermes/base.py`.
 
+Hermes has two wires on `/api/ws`, and core speaks both:
+
+- **Dashboard wire.** The 0.23 standalone dashboard runs chats itself. Every section below up to
+  "Gateway wire" describes it, with paths and line numbers at tag `v0.23.4`, commit
+  `8fc0374447313e276f6b9a2764bfc750190c966a` (2026-11-23). On 2026-12-10 each of those calls was
+  compared with `v1.0.0`: the parameter and event contracts core uses are unchanged there, with
+  additions only. Hermes 1.0 still serves this wire when `dashboard.sessions: legacy` is set.
+- **Gateway wire.** A gateway that owns sessions. In 1.0 this is the default for the dashboard too:
+  it relays the socket to the gateway. See "Gateway wire (Hermes 1.0)" at the end.
+
 Everything here was read from source. **Only the calls made by `hermes-check` have been exercised
-against a running Hermes**, and that one is version 0.23.3; see the last section.
+against a running Hermes**, and that one is version 0.23.3; see "To verify against the live server".
 
 ## Authentication
 
@@ -169,3 +178,92 @@ connection to be attached to the owning session.
 `session.create` takes `parent_session_id`. On the first prompt Hermes stores the parent and marks
 the row `_branched_from` (`tui_gateway/session_workdir.py`), which keeps it in the chat list;
 other child rows are hidden. No history is copied unless `messages` is sent.
+
+## Gateway wire (Hermes 1.0)
+
+Read from `v1.0.0` source on 2026-12-10; tried only against a local stand-in. All paths are at that
+tag.
+
+### Which wire a connection reached
+
+| What | Shape | Source |
+| --- | --- | --- |
+| Detection | `gateway.ready` payload carries `session_authority: true` on a gateway that owns sessions; core switches to this wire for that connection | `tui_gateway/ws.py:886` |
+| The 1.0 dashboard relays | `dashboard.sessions` unset means `gateway`: the standalone dashboard pipes each `/api/ws` socket to the gateway of the same home (`gateway run` in the Docker image). `legacy` keeps the dashboard wire | `hermes_cli/web_routers/chat_ws.py:673`, `hermes_cli/web_server_session_relay.py:41`, `docker/s6-rc.d/dashboard/run:56` |
+| Relay rewrites | Old request shapes are rewritten (`session.activate` becomes `session.resume`, `idempotency_key` becomes `request_id`, a `submission_id` is minted), and a socket that sent one gets approvals as old server requests. Core sends the gateway's own shapes, so the relay passes its frames through unchanged | `hermes_cli/web_server_session_relay.py:323`, `hermes_cli/web_server_session_relay_prompts.py:49` |
+| Auth | Unchanged: the deployment session token works alone as bearer or `?token=` | `hermes_cli/webapp_sign_in.py:131` |
+
+### Dispatch rules
+
+- Parameters are a closed set. An unknown key, a missing one, or a wrong value for a method the
+  dashboard also has answers `4001` with `data.reason: "invalid_params"` and `data.fields`
+  (`gateway/session_controls.py:406`, `tui_gateway/contracts/registry.py:154`).
+- A refusal's error is `{"code": 4001, "message": <reason>, "data": {"reason", "field"?, "detail"?,
+  "revision"?, "execution_generation"?}}` (`gateway/session_controls.py:26`). Core reads
+  `data.reason`.
+- `profile` naming the gateway's own home is dropped before the check for the session verbs
+  (`gateway/session_controls.py:394`).
+- A method the gateway does not serve answers `-32601`, then falls back to the dashboard handler
+  unless it is a `session.*`, `prompt.*` or `message.*` verb outside a short list, or a
+  process-wide one (`tui_gateway/ws.py:442`, `tui_gateway/ws_legacy_fallback.py:33`, `:46`).
+
+### Methods
+
+| Method | Params core sends | Result fields core reads | Source |
+| --- | --- | --- | --- |
+| `client.capabilities` | `server_requests: true` | none | dashboard handler by fallback |
+| `session.active_list` | none | `sessions[]`: `id` (= `session_key`, the session id), `title`, `status` (`idle`, `starting`, `working`, `waiting`) | `gateway/session_active_list.py:27` |
+| `session.resume` | `session_id`, `omit_messages: true`, `profile` when core knows it | `session_id`, `revision`, `execution_generation`, `running`, `prompts[]` | params `tui_gateway/contracts/canonical_sessions.py:63`, result `:153`, handler `gateway/session_controls.py:725`, reply `:822` |
+| `session.create` | `profile`, `cwd`, `cwd_explicit`, `source: "gui"`, `request_id` | `session_id`, `stored_session_id`, `revision` | params `canonical_sessions.py:22`, handler `gateway/session_controls.py:556` |
+| `prompt.submit` | `session_id`, `text`, `submission_id` | `status` (`queued`, `started`, `unknown`, `terminal`) | params `canonical_sessions.py:253`, receipt `tui_gateway/contracts/canonical.py:33` |
+| `session.interrupt` | `session_id`, `execution_generation` | none; `stale_generation` means the turn already ended | params `canonical_sessions.py:312`, handler `gateway/session_controls.py:1081` |
+| `session.mutate` | `session_id`, `request_id`, `operation`, `payload`, `expected_revision`, `expected_generation` (model, workspace) | `confirm_required`, `confirm`, `confirm_message`, `note` | params `tui_gateway/contracts/canonical.py:86`, handler `gateway/session_controls.py:1007` |
+| `approval.respond` | `session_id`, `execution_generation`, `prompt_id`, `choice` | `status` | `gateway/session_controls.py:1115` |
+| `projects.tree`, `projects.project_sessions`, `delegation.status` | as on the dashboard wire | as on the dashboard wire | dashboard handlers by fallback |
+| `subagent.list`, `subagent.tail`, `subagent.interrupt`, `subagent.steer` | as on the dashboard wire | as on the dashboard wire | `gateway/session_ancillary.py:39` |
+| `delegation.pause` | `paused` | `paused` | `gateway/session_tui_ops.py:176` |
+| `llm.oneshot` | as on the dashboard wire | `text` | fields `gateway/session_llm_oneshot.py:27` |
+
+`session.mutate` payloads core uses:
+
+| Operation | Payload | Source |
+| --- | --- | --- |
+| `rename` | `{title}` | `persistence/authority/runtime.py:263` |
+| `workspace` | `{cwd}`; refused `session_busy` mid-turn | `persistence/authority/runtime.py:378` |
+| `model` | `{model, provider, confirm?}`. A guarded target answers `confirm_required: true` with a one-time `confirm` token and `confirm_message`; sending the token back applies it | `persistence/authority/runtime.py:354`, `gateway/session_mutation_model.py:349`, `:385` |
+
+A `revision_conflict` or `stale_generation` refusal carries the current `revision` and
+`execution_generation` in `data`; core retries once with them (`gateway/session_controls.py:1017`).
+
+Not served on this wire, so core uses the replacement: `session.activate` (`session.resume`),
+`session.title` and `session.workspace.move` (`session.mutate`), `config.set` with key `model`
+(refused `use_session_mutation_model`; `session.mutate`, `gateway/session_busy_controls.py:31`).
+`session.create` takes no `parent_session_id`, so split chats are linked by core alone.
+
+### Creation and titles
+
+- A `session.create` with a `title` first looks for a chat already holding that title and reopens it
+  (`gateway/session_controls.py:581`, `gateway/session_local_title.py:12`). Core creates without a
+  title, then renames.
+- `tool`, `oneshot` and `kanban` sources are hidden from listings
+  (`persistence/conversation/sessions.py:131`); core creates as `gui`.
+
+### Approvals
+
+| Event | Payload fields core reads | Source |
+| --- | --- | --- |
+| `approval.request` | `prompt_id`, `execution_generation`, `command`, `description`, `choices` | `gateway/session_pending_controls.py:39` |
+| `approval.settled` | `prompt_id` | `gateway/session_pending_controls.py:73` |
+
+Approvals open when core attaches are in the `session.resume` reply's `prompts[]` (kind `approval`),
+not in `open_requests`. A settled event reaches every viewer, so core does not re-read sessions
+for cards on this wire. A session whose `session.resume` is refused with a reason (for example
+`permission_denied`) is skipped for the rest of the connection. `clarify.request` events get no card. Other server requests (`sudo`,
+`secret`, vault) still arrive as requests and are declined `4404`.
+
+### REST
+
+Every endpoint in "REST endpoints used" exists in `v1.0.0` with the fields core reads. List replies
+gain an `ETag` (a `304` only when `If-None-Match` is sent, which core does not do). `PATCH
+/api/sessions/{id}` is forwarded to the gateway that owns the chat
+(`hermes_cli/web_server_sessions.py:181`).

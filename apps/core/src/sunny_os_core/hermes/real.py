@@ -1,4 +1,10 @@
-"""Hermes over HTTP and /api/ws. Every shape used here is listed in docs/hermes-contract.md."""
+"""Hermes over HTTP and /api/ws. Every shape used here is listed in docs/hermes-contract.md.
+
+Two wires answer on ``/api/ws``. The 0.23 standalone dashboard runs chats itself. A gateway that
+owns sessions (Hermes 1.0's default, where the dashboard relays the socket to it) speaks the
+canonical wire: stricter parameters, revision-fenced edits, and approvals as events.
+``gateway.ready`` says which one this connection reached.
+"""
 
 from __future__ import annotations
 
@@ -68,6 +74,19 @@ _NOT_SHOWN = 4404
 _PROFILE_UNAVAILABLE = 4064
 _NO_SUCH_PROFILE = re.compile(r"^Profile '.*' does not exist\.$")
 _REASON = re.compile(r"^[a-z_]{1,40}$")
+# A gateway's admission receipt says "started" where the dashboard said "streaming".
+_RECEIPT_STATUS = {"started": "streaming"}
+# Refusals of a stale fence carry the fresh value under these keys: fence param -> error.data key.
+_FENCES = {"expected_revision": "revision", "expected_generation": "execution_generation"}
+
+
+class HermesRefused(HermesUnavailable):
+    """Hermes refused a request with a bounded reason code (``error.data.reason``)."""
+
+    def __init__(self, message: str, reason: str, data: dict) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.data = data
 
 
 def _when(value: Any) -> str | None:
@@ -133,10 +152,19 @@ class RealHermes(HermesAdapter):
         self._sessions: dict[str, SessionMeta] = {}
         self._approvals: dict[str, ApprovalItem] = {}
         self._approval_live: dict[str, tuple[str, str]] = {}
+        # Cards raised by a gateway, keyed by prompt id: the turn each one belongs to.
+        self._approval_generation: dict[str, int] = {}
+        # Set from ``gateway.ready``: this connection reached a gateway that owns sessions.
+        self._canonical = False
         self._project_of: dict[str, tuple[str, str]] = {}
         self._missing: set[str] = set()
 
     # ── connection ────────────────────────────────────────────────────────────
+
+    @property
+    def wire(self) -> str:
+        """Which wire the current connection speaks: ``gateway`` or ``dashboard``."""
+        return "gateway" if self._canonical else "dashboard"
 
     def ws_url(self) -> str:
         parts = urlsplit(self.url)
@@ -223,11 +251,17 @@ class RealHermes(HermesAdapter):
             if "error" in frame:
                 error = frame["error"] or {}
                 message = str(error.get("message") or error)
+                data = error.get("data")
+                data = data if isinstance(data, dict) else {}
                 missing = error.get("code") == _PROFILE_UNAVAILABLE and _NO_SUCH_PROFILE.match(
                     message
                 )
-                kind = HermesProfileMissing if missing else HermesUnavailable
-                future.set_exception(kind(message))
+                if missing:
+                    future.set_exception(HermesProfileMissing(message))
+                elif data.get("reason"):
+                    future.set_exception(HermesRefused(message, str(data["reason"]), data))
+                else:
+                    future.set_exception(HermesUnavailable(message))
             else:
                 future.set_result(frame.get("result") or {})
 
@@ -236,6 +270,7 @@ class RealHermes(HermesAdapter):
         payload = params.get("payload") or {}
         live_id = str(params.get("session_id") or "")
         if kind == "gateway.ready":
+            self._canonical = payload.get("session_authority") is True
             # Replies arrive on this same reader, so the handshake must not block it.
             self._tasks.append(asyncio.create_task(self._handshake()))
         elif kind in ("sessions.changed", "projects.changed", "cron.changed"):
@@ -247,6 +282,10 @@ class RealHermes(HermesAdapter):
             for approval_id, (_, request_id) in list(self._approval_live.items()):
                 if request_id in wanted:
                     self._resolve(approval_id)
+        elif kind == "approval.request":
+            self._add_prompt(live_id, payload)
+        elif kind == "approval.settled":
+            self._resolve(str(payload.get("prompt_id") or ""))
         elif live_id:
             meta = self._meta(live_id)
             events, delta = normalize(meta, kind, payload, iso(self.clock.now()))
@@ -304,7 +343,33 @@ class RealHermes(HermesAdapter):
             )
             self.emit_changed("approvals")
 
+    def _add_prompt(self, live_id: str, prompt: dict) -> None:
+        """A gateway approval, from an event or a snapshot: the card is keyed by its prompt id."""
+        prompt_id = str(prompt.get("prompt_id") or "")
+        if prompt.get("kind") != "approval" or not prompt_id or not live_id:
+            return
+        generation = prompt.get("execution_generation")
+        if isinstance(generation, int):
+            self._approval_generation[prompt_id] = generation
+        self._add_approval(prompt_id, {**prompt, "session_id": live_id, "request_id": prompt_id})
+
+    def _open_prompts(self, live_id: str, snapshot: dict) -> set[str]:
+        """Adds the approval cards a session snapshot lists as open; returns their ids."""
+        found: set[str] = set()
+        if self._canonical:
+            for prompt in snapshot.get("prompts") or []:
+                if isinstance(prompt, dict) and prompt.get("kind") == "approval":
+                    found.add(str(prompt.get("prompt_id") or ""))
+                    self._add_prompt(live_id, prompt)
+            return found - {""}
+        for request in snapshot.get("open_requests") or []:
+            if request.get("method") == "approval":
+                found.add(str(request["id"]))
+                self._add_approval(str(request["id"]), request.get("params") or {})
+        return found
+
     def _resolve(self, approval_id: str) -> None:
+        self._approval_generation.pop(approval_id, None)
         item = self._approvals.pop(approval_id, None)
         live = self._approval_live.pop(approval_id, None)
         if item and live:
@@ -355,17 +420,21 @@ class RealHermes(HermesAdapter):
             if meta.stored_id in self._project_of:
                 meta.project_id, meta.project = self._project_of[meta.stored_id]
             waiting = {key for key, (owner, _) in known.items() if owner == live_id}
-            # Hermes does not say when another client answers, so a session with a card is re-read.
-            if live_id not in watched or waiting:
-                snapshot = await self.rpc(
-                    "session.activate", {"session_id": live_id, "omit_messages": True}
-                )
+            # The 0.23 dashboard does not say when another client answers, so a session with a
+            # card is re-read there. A gateway retires cards itself with ``approval.settled``.
+            if live_id not in watched or (waiting and not self._canonical):
+                # Either verb adds this connection as one more viewer; it displaces nobody.
+                verb = "session.resume" if self._canonical else "session.activate"
+                try:
+                    snapshot = await self.rpc(verb, {"session_id": live_id, "omit_messages": True})
+                except HermesRefused as error:
+                    # A session this connection may not open: no cards from it, and the
+                    # sessions after it are still watched. Not asked again on this connection.
+                    log.info("hermes session not attached: %s", error.reason)
+                    watched.add(live_id)
+                    continue
                 watched.add(live_id)
-                still_open: set[str] = set()
-                for request in snapshot.get("open_requests") or []:
-                    if request.get("method") == "approval":
-                        still_open.add(str(request["id"]))
-                        self._add_approval(str(request["id"]), request.get("params") or {})
+                still_open = self._open_prompts(live_id, snapshot)
                 for approval_id in waiting - still_open:
                     self._resolve(approval_id)
         live = {str(r.get("id")) for r in _rows(result, "sessions")}
@@ -452,7 +521,18 @@ class RealHermes(HermesAdapter):
     async def respond_approval(self, approval_id: str, choice: str) -> None:
         if approval_id not in self._approvals:
             raise KeyError(approval_id)
-        await self._send({"jsonrpc": "2.0", "id": approval_id, "result": {"choice": choice}})
+        if approval_id in self._approval_generation:
+            # A gateway's card is answered by name and turn, not on a request frame.
+            live_id, prompt_id = self._approval_live[approval_id]
+            params = {
+                "session_id": live_id,
+                "execution_generation": self._approval_generation[approval_id],
+                "prompt_id": prompt_id,
+                "choice": choice,
+            }
+            await self.rpc("approval.respond", params)
+        else:
+            await self._send({"jsonrpc": "2.0", "id": approval_id, "result": {"choice": choice}})
         self._resolve(approval_id)
 
     # ── subagents ─────────────────────────────────────────────────────────────
@@ -740,6 +820,8 @@ class RealHermes(HermesAdapter):
         request_id: str,
         parent_id: str | None = None,
     ) -> SessionCreated:
+        if self._canonical:
+            return await self._create_on_gateway(profile, cwd, title, request_id)
         # Hermes refuses unknown or empty extras, so a parent is named only when there is one.
         linked = {"parent_session_id": parent_id} if parent_id else {}
         result = await self.rpc(
@@ -758,6 +840,82 @@ class RealHermes(HermesAdapter):
         self._sessions[live_id] = SessionMeta(live_id, stored, profile, title or "")
         return SessionCreated(id=stored, live_id=live_id)
 
+    async def _create_on_gateway(
+        self, profile: str, cwd: str | None, title: str | None, request_id: str
+    ) -> SessionCreated:
+        # A gateway takes no parent link (Sunny OS keeps split links itself), and a titled create
+        # there reopens any chat that already holds the title. So the chat is made bare, then named.
+        result = await self.rpc(
+            "session.create",
+            {
+                "profile": profile,
+                "cwd": cwd,
+                "cwd_explicit": True if cwd else None,
+                "source": "gui",
+                "request_id": request_id,
+            },
+        )
+        live_id, stored = str(result["session_id"]), str(result["stored_session_id"])
+        meta = self._sessions[live_id] = SessionMeta(live_id, stored, profile)
+        if title:
+            try:
+                await self._mutate(profile, stored, "rename", {"title": title}, snapshot=result)
+                meta.title = title
+            except HermesUnavailable as error:
+                # The chat exists either way; Hermes titles it after the first reply.
+                log.warning("hermes kept a new chat untitled: %s", error)
+        return SessionCreated(id=stored, live_id=live_id)
+
+    async def _attach(self, profile: str, chat_id: str) -> tuple[str, dict]:
+        """Resumes a chat on this connection as one more viewer: its live id and snapshot."""
+        if self._canonical:
+            params = {"session_id": chat_id, "profile": profile, "omit_messages": True}
+        else:
+            params = {"session_id": chat_id, "profile": profile, "inline_images": False}
+        result = await self.rpc("session.resume", params, wait=60)
+        live_id = str(result["session_id"])
+        meta = self._meta(live_id)
+        meta.stored_id, meta.profile = chat_id, profile
+        if self._canonical:
+            self._open_prompts(live_id, result)
+        return live_id, result
+
+    async def _mutate(
+        self,
+        profile: str,
+        chat_id: str,
+        operation: str,
+        payload: dict,
+        *,
+        generation: bool = False,
+        snapshot: dict | None = None,
+    ) -> dict:
+        """A gateway's revision-fenced ``session.mutate``. A refusal for a stale fence carries the
+        fresh one, so that refusal is retried once with it."""
+        if snapshot is None:
+            _, snapshot = await self._attach(profile, chat_id)
+        params: dict[str, Any] = {
+            "session_id": str(snapshot["session_id"]),
+            "request_id": str(uuid.uuid4()),
+            "operation": operation,
+            "payload": payload,
+            "expected_revision": snapshot.get("revision"),
+        }
+        if generation:
+            params["expected_generation"] = snapshot.get("execution_generation")
+        try:
+            return await self.rpc("session.mutate", params, wait=60)
+        except HermesRefused as error:
+            fresh = {
+                fence: error.data[key]
+                for fence, key in _FENCES.items()
+                if fence in params and isinstance(error.data.get(key), int)
+            }
+            if error.reason not in ("revision_conflict", "stale_generation") or not fresh:
+                raise
+            retry = {**params, **fresh, "request_id": str(uuid.uuid4())}
+            return await self.rpc("session.mutate", retry, wait=60)
+
     async def running_chats(self, chat_ids: set[str]) -> set[str]:
         busy = ("working", "streaming", "waiting")
         return {m.stored_id for m in self._sessions.values() if m.status in busy} & chat_ids
@@ -768,24 +926,36 @@ class RealHermes(HermesAdapter):
     async def _live(self, profile: str, chat_id: str) -> str:
         if meta := self._live_meta(chat_id):
             return meta.live_id
-        result = await self.rpc(
-            "session.resume",
-            {"session_id": chat_id, "profile": profile, "inline_images": False},
-            wait=60,
-        )
-        live_id = str(result["session_id"])
-        meta = self._meta(live_id)
-        meta.stored_id, meta.profile = chat_id, profile
-        return live_id
+        return (await self._attach(profile, chat_id))[0]
 
     async def submit(self, profile: str, chat_id: str, text: str) -> tuple[str, str]:
         live_id = await self._live(profile, chat_id)
-        result = await self.rpc("prompt.submit", {"session_id": live_id, "text": text})
-        return live_id, str(result.get("status") or "streaming")
+        params = {"session_id": live_id, "text": text}
+        if self._canonical:
+            # The gateway's idempotency key: a resent frame is admitted once.
+            params["submission_id"] = str(uuid.uuid4())
+        result = await self.rpc("prompt.submit", params)
+        status = str(result.get("status") or "streaming")
+        return live_id, _RECEIPT_STATUS.get(status, status)
 
     async def interrupt(self, profile: str, chat_id: str) -> None:
-        live_id = await self._live(profile, chat_id)
-        await self.rpc("session.interrupt", {"session_id": live_id})
+        if not self._canonical:
+            live_id = await self._live(profile, chat_id)
+            await self.rpc("session.interrupt", {"session_id": live_id})
+            return
+        # A gateway stops one named turn, so the current one is read first.
+        live_id, snapshot = await self._attach(profile, chat_id)
+        if not snapshot.get("running"):
+            return
+        params = {
+            "session_id": live_id,
+            "execution_generation": snapshot.get("execution_generation"),
+        }
+        try:
+            await self.rpc("session.interrupt", params)
+        except HermesRefused as error:
+            if error.reason != "stale_generation":
+                raise  # a stale turn has already ended, which is what Stop asked for
 
     async def update_chat(
         self, profile: str, chat_id: str, title: str | None, pinned: bool | None
@@ -796,7 +966,7 @@ class RealHermes(HermesAdapter):
         if not isinstance(snapshot, dict) or "runtime_revision" not in snapshot:
             raise HermesUnavailable("session update failed: no revision from Hermes")
         if snapshot.get("exists") is False:
-            await self._update_draft(chat_id, title, pinned)
+            await self._update_draft(profile, chat_id, title, pinned)
             return
         body: dict[str, Any] = {
             "profile": profile,
@@ -816,7 +986,9 @@ class RealHermes(HermesAdapter):
         except httpx.HTTPError as error:
             raise HermesUnavailable(f"session update failed: {type(error).__name__}") from error
 
-    async def _update_draft(self, chat_id: str, title: str | None, pinned: bool | None) -> None:
+    async def _update_draft(
+        self, profile: str, chat_id: str, title: str | None, pinned: bool | None
+    ) -> None:
         """A chat with no message has no stored row: only its live title can be set."""
         meta = self._live_meta(chat_id)
         if meta is None:
@@ -824,13 +996,20 @@ class RealHermes(HermesAdapter):
         if pinned is not None:
             raise HermesUnavailable("send a message before pinning this chat")
         if title is not None:
-            await self.rpc("session.title", {"session_id": meta.live_id, "title": title})
+            if self._canonical:
+                await self._mutate(profile, chat_id, "rename", {"title": title})
+            else:
+                await self.rpc("session.title", {"session_id": meta.live_id, "title": title})
             meta.title = title
 
     async def move_chat(self, profile: str, chat_id: str, cwd: str) -> None:
-        await self.rpc(
-            "session.workspace.move", {"session_key": chat_id, "cwd": cwd, "profile": profile}
-        )
+        if self._canonical:
+            # Refused mid-turn (``session_busy``): the move rewrites the session's policy.
+            await self._mutate(profile, chat_id, "workspace", {"cwd": cwd}, generation=True)
+        else:
+            await self.rpc(
+                "session.workspace.move", {"session_key": chat_id, "cwd": cwd, "profile": profile}
+            )
         self._project_of = {}
 
     async def workspaces(self, profile: str) -> Workspaces:
@@ -911,6 +1090,8 @@ class RealHermes(HermesAdapter):
         return ModelResult(applied=True)
 
     async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
+        if self._canonical:
+            return await self._set_model_on_gateway(chat_id, choice)
         live_id = await self._live(choice.profile, chat_id)
         result = await self.rpc(
             "config.set",
@@ -930,6 +1111,24 @@ class RealHermes(HermesAdapter):
             warning=str(result.get("warning") or ""),
             deferred=bool(result.get("deferred")),
         )
+
+    async def _set_model_on_gateway(self, chat_id: str, choice: ModelChoice) -> ModelResult:
+        # A guarded model (price, data policy, context) is refused with a one-time token bound to
+        # this target and revision; sending it back is the yes. Refused mid-turn (``session_busy``).
+        payload = {"model": choice.model, "provider": choice.provider}
+        _, snapshot = await self._attach(choice.profile, chat_id)
+        result = await self._mutate(
+            choice.profile, chat_id, "model", payload, generation=True, snapshot=snapshot
+        )
+        if result.get("confirm_required") and choice.confirm and result.get("confirm"):
+            confirmed = {**payload, "confirm": str(result["confirm"])}
+            result = await self._mutate(
+                choice.profile, chat_id, "model", confirmed, generation=True, snapshot=snapshot
+            )
+        if result.get("confirm_required"):
+            message = str(result.get("confirm_message") or "Hermes asks to confirm this model")
+            return ModelResult(applied=False, confirm_message=message)
+        return ModelResult(applied=True, warning=str(result.get("note") or ""))
 
     async def notes(self) -> NotesRead:
         homes = {

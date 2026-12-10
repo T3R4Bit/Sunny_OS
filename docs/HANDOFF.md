@@ -12,6 +12,8 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
   [hermes-compat.md](hermes-compat.md). Missing profiles and prompt cancelling are fixed, with
   local tests only. Open: chat rename and pin, stored tool names, per-file Git status, stale
   approval cards.
+- Hermes 1.0 (2026-12-08) changed the chat wire. Core speaks both the old and the new one and picks
+  per connection, so upgrading the Hermes image needs no setting. Tested against stand-ins only.
 - Next job: run Sunny OS against Hermes and try a prompt, streaming, an approval and live events.
 
 ## Foundation phase (2026-11-29)

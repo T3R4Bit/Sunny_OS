@@ -70,6 +70,8 @@ async def hermes_check(settings: Settings) -> int:
         except Exception as error:
             failures += 1
             print(f"FAIL  {label}: {type(error).__name__}: {error}")
+    # Read after the RPC check, which waits for the socket's ready frame.
+    print(f"wire  {adapter.wire}")
     await adapter.stop()
     return 1 if failures else 0
 
