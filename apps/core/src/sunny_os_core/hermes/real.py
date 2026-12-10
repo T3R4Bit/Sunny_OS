@@ -219,11 +219,21 @@ class RealHermes(HermesAdapter):
             raise HermesUnavailable("not connected to Hermes")
         await self._ws.send(json.dumps(frame))
 
-    async def rpc(self, method: str, params: dict | None = None, wait: float = 30) -> dict:
+    async def _ready(self) -> None:
+        """Waits for the current connection's ready frame, which also names its wire."""
         try:
             await asyncio.wait_for(self._connected.wait(), 5)
         except TimeoutError as error:
             raise HermesUnavailable("not connected to Hermes") from error
+
+    async def _gateway(self) -> bool:
+        """Whether the current connection speaks the gateway wire. Read only after its ready
+        frame: before it, the flag is the default or the previous connection's."""
+        await self._ready()
+        return self._canonical
+
+    async def rpc(self, method: str, params: dict | None = None, wait: float = 30) -> dict:
+        await self._ready()
         request_id = next(self._ids)
         future: asyncio.Future = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
@@ -820,7 +830,7 @@ class RealHermes(HermesAdapter):
         request_id: str,
         parent_id: str | None = None,
     ) -> SessionCreated:
-        if self._canonical:
+        if await self._gateway():
             return await self._create_on_gateway(profile, cwd, title, request_id)
         # Hermes refuses unknown or empty extras, so a parent is named only when there is one.
         linked = {"parent_session_id": parent_id} if parent_id else {}
@@ -868,7 +878,8 @@ class RealHermes(HermesAdapter):
 
     async def _attach(self, profile: str, chat_id: str) -> tuple[str, dict]:
         """Resumes a chat on this connection as one more viewer: its live id and snapshot."""
-        if self._canonical:
+        gateway = await self._gateway()
+        if gateway:
             params = {"session_id": chat_id, "profile": profile, "omit_messages": True}
         else:
             params = {"session_id": chat_id, "profile": profile, "inline_images": False}
@@ -876,7 +887,7 @@ class RealHermes(HermesAdapter):
         live_id = str(result["session_id"])
         meta = self._meta(live_id)
         meta.stored_id, meta.profile = chat_id, profile
-        if self._canonical:
+        if gateway:
             self._open_prompts(live_id, result)
         return live_id, result
 
@@ -929,9 +940,10 @@ class RealHermes(HermesAdapter):
         return (await self._attach(profile, chat_id))[0]
 
     async def submit(self, profile: str, chat_id: str, text: str) -> tuple[str, str]:
+        gateway = await self._gateway()
         live_id = await self._live(profile, chat_id)
         params = {"session_id": live_id, "text": text}
-        if self._canonical:
+        if gateway:
             # The gateway's idempotency key: a resent frame is admitted once.
             params["submission_id"] = str(uuid.uuid4())
         result = await self.rpc("prompt.submit", params)
@@ -939,7 +951,7 @@ class RealHermes(HermesAdapter):
         return live_id, _RECEIPT_STATUS.get(status, status)
 
     async def interrupt(self, profile: str, chat_id: str) -> None:
-        if not self._canonical:
+        if not await self._gateway():
             live_id = await self._live(profile, chat_id)
             await self.rpc("session.interrupt", {"session_id": live_id})
             return
@@ -996,14 +1008,14 @@ class RealHermes(HermesAdapter):
         if pinned is not None:
             raise HermesUnavailable("send a message before pinning this chat")
         if title is not None:
-            if self._canonical:
+            if await self._gateway():
                 await self._mutate(profile, chat_id, "rename", {"title": title})
             else:
                 await self.rpc("session.title", {"session_id": meta.live_id, "title": title})
             meta.title = title
 
     async def move_chat(self, profile: str, chat_id: str, cwd: str) -> None:
-        if self._canonical:
+        if await self._gateway():
             # Refused mid-turn (``session_busy``): the move rewrites the session's policy.
             await self._mutate(profile, chat_id, "workspace", {"cwd": cwd}, generation=True)
         else:
@@ -1090,7 +1102,7 @@ class RealHermes(HermesAdapter):
         return ModelResult(applied=True)
 
     async def set_chat_model(self, chat_id: str, choice: ModelChoice) -> ModelResult:
-        if self._canonical:
+        if await self._gateway():
             return await self._set_model_on_gateway(chat_id, choice)
         live_id = await self._live(choice.profile, chat_id)
         result = await self.rpc(

@@ -184,6 +184,7 @@ def _stand_in(rest):
         return {}
 
     adapter.rpc = rpc
+    adapter._connected.set()  # as after the ready frame, so wire choices need not wait
     return adapter, calls
 
 
@@ -402,6 +403,36 @@ async def test_a_gateway_that_owns_sessions_is_spoken_to_in_its_own_wire(monkeyp
     answer = {"session_id": "s1", "execution_generation": 4, "prompt_id": "p1", "choice": "once"}
     assert ("approval.respond", answer) in sent
     assert ("session.interrupt", {"session_id": "s1", "execution_generation": 4}) in sent
+
+
+async def test_the_wire_is_chosen_after_the_ready_frame():
+    """A chat made while the socket is still opening is built for the wire that answers."""
+    received: list[dict] = []
+
+    async def gateway(socket):
+        await asyncio.sleep(0.3)  # the chat is asked for before this frame arrives
+        ready = {"type": "gateway.ready", "payload": {"session_authority": True}}
+        await socket.send(json.dumps({"jsonrpc": "2.0", "method": "event", "params": ready}))
+        async for raw in socket:
+            frame = json.loads(raw)
+            received.append(frame)
+            result = {}
+            if frame.get("method") == "session.create":
+                result = {"session_id": "s1", "stored_session_id": "s1", "revision": 1}
+            await socket.send(json.dumps({"jsonrpc": "2.0", "id": frame["id"], "result": result}))
+
+    async with websockets.serve(gateway, "127.0.0.1", 0) as server:
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        http = httpx.AsyncClient(base_url=url, transport=httpx.MockTransport(_no_rows))
+        adapter = RealHermes(url, "token", ["default"], Clock(), http)
+        await adapter.start()
+        try:
+            assert (await adapter.create_session("default", None, None, "req")).id == "s1"
+        finally:
+            await adapter.stop()
+
+    (create,) = [f for f in received if f.get("method") == "session.create"]
+    assert create["params"] == {"profile": "default", "source": "gui", "request_id": "req"}
 
 
 async def test_gateway_edits_name_the_revision_and_turn_they_were_made_against():
