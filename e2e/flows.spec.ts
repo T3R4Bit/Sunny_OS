@@ -194,16 +194,23 @@ test("workspace: / runs a command instead of sending it", async ({ page }) => {
   await field.fill("/sp");
   await expect(page.getByRole("option", { name: /\/split/ })).toBeVisible();
   await field.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Split into chats" })).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Split into chats" });
+  await expect(dialog).toBeVisible();
   await expect(field).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });
 
 test("workspace: tool steps fold, and open beside the chat", async ({ page }) => {
   await open(page, "/chats/c-2?profile=default");
+  // Earlier tests may have run here too: wait for this turn's own steps, not an older reply.
+  const all = page.locator("details.steps");
+  const before = await all.count();
   await page.getByRole("textbox", { name: "Message" }).fill("Run the check");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("No model was called.")).toBeVisible({ timeout: 10_000 });
-  const steps = page.locator("details.steps").last();
+  await expect(all).toHaveCount(before + 1, { timeout: 10_000 });
+  await expect(page.locator(".turn.live")).toHaveCount(0, { timeout: 10_000 });
+  const steps = all.nth(before);
   await expect(steps).toContainText("search_files");
   await steps.locator("summary").first().click();
   await steps.locator("details.tool summary").click();

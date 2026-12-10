@@ -5,7 +5,7 @@ import { Markdown } from "@sunny-os/ui/markdown";
 import { useState } from "react";
 import { api, confirmLink, report } from "../lib/core";
 import { useResource } from "../lib/hooks";
-import type { Artifact } from "./model";
+import { type Artifact, fenced } from "./model";
 
 const KIND: Record<Artifact["kind"], string> = {
   code: "code",
@@ -34,7 +34,7 @@ function SubagentOutput({ id }: { id: string }) {
   return (
     <>
       {output.data.truncated && <p className="caption">Showing the end only.</p>}
-      <pre className="mono artifact-text">{output.data.text}</pre>
+      <Markdown text={output.data.text} onLink={confirmLink} />
     </>
   );
 }
@@ -67,12 +67,12 @@ export function ArtifactPane({ artifact, onClose }: { artifact: Artifact; onClos
       <div className="pane-body" key={artifact.id}>
         {artifact.kind === "output" && artifact.subagent ? (
           <SubagentOutput id={artifact.subagent} />
-        ) : artifact.kind === "table" ? (
-          <Markdown text={artifact.text} onLink={confirmLink} />
         ) : (
-          <pre className="mono artifact-text" data-lang={artifact.lang || undefined}>
-            {artifact.text}
-          </pre>
+          // Agent output, so through the Markdown component like the rest of the chat.
+          <Markdown
+            text={artifact.kind === "table" ? artifact.text : fenced(artifact.text, artifact.lang)}
+            onLink={confirmLink}
+          />
         )}
       </div>
     </aside>

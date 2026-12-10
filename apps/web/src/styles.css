@@ -1305,8 +1305,7 @@ textarea.omnibar-field:focus-visible {
   padding: 0 var(--space-5) var(--space-5);
 }
 
-.artifact-text {
-  margin: 0;
+.pane-body .markdown pre {
   font-size: 13px;
   line-height: var(--font-line-md);
   white-space: pre;

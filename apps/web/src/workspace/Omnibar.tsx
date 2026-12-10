@@ -20,6 +20,8 @@ export interface OmnibarProps {
   field?: Ref<HTMLTextAreaElement>;
   /** Speech to text is set up, so the voice button can show. */
   voice: boolean;
+  /** Text and attachments to put back, such as a first message that could not be sent. */
+  draft?: { text: string; attachments: string[] } | null;
   onListening?: (listening: boolean) => void;
   onSend: (text: string, attachments: string[]) => Promise<boolean>;
   onCommand: (name: string, rest: string) => void;
@@ -86,6 +88,7 @@ export function Omnibar({
   placeholder,
   field,
   voice,
+  draft,
   onListening,
   onSend,
   onCommand,
@@ -100,6 +103,12 @@ export function Omnibar({
   const local = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => onListening?.(mic.listening), [mic.listening, onListening]);
+
+  useEffect(() => {
+    if (!draft) return;
+    setText(draft.text);
+    setAttachments(draft.attachments);
+  }, [draft]);
 
   const slash = menu?.kind === "files" ? null : matchSlash(text, inChat);
   const slashOpen = !!slash && dismissed !== text;

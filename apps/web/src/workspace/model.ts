@@ -103,6 +103,16 @@ export function findArtifacts(text: string, messageId: string): Artifact[] {
   return found;
 }
 
+/**
+ * Text as a fenced code block, for the Markdown component. The fence is longer than any run of
+ * backticks inside, so the text cannot close it early.
+ */
+export function fenced(text: string, lang = ""): string {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((run) => run[0].length));
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  return `${fence}${lang}\n${text}\n${fence}`;
+}
+
 export const toolArtifact = (tool: ToolCall): Artifact => ({
   id: `tool:${tool.id}`,
   kind: "tool",

@@ -32,6 +32,8 @@ export interface Conversation {
   running: boolean;
   /** The last turn ended in an error, and nothing has been sent since. */
   failed: boolean;
+  /** A handed-over message that could not be sent, to put back in the composer. */
+  restore: { text: string; attachments: string[] } | null;
   send: (text: string, attachments: string[]) => Promise<boolean>;
   stop: () => void;
 }
@@ -47,6 +49,7 @@ export function useConversation(id: string, profile: string): Conversation {
     `thread:${profile}:${id}`,
   );
   const [added, setAdded] = useState<ChatMessage[]>([]);
+  const [restore, setRestore] = useState<Conversation["restore"]>(null);
   const live = useRef(createStore<Live>(IDLE)).current;
   const running = useStore(live, (s) => s.active);
   const counter = useRef(0);
@@ -75,7 +78,6 @@ export function useConversation(id: string, profile: string): Conversation {
     }
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: send reads the latest state itself
   useEffect(() => {
     const local = (extra: Partial<ChatMessage>): ChatMessage => ({
       id: `local-${++counter.current}`,
@@ -117,14 +119,22 @@ export function useConversation(id: string, profile: string): Conversation {
         setAdded((current) => [...current, ...done, ...reply]);
       }
     });
-    // Listening now: a message typed on the idle screen can go.
-    if (handover?.id === id) {
-      const { text, attachments } = handover;
-      handover = null;
-      void send(text, attachments);
-    }
     return stopWatching;
   }, [id, live]);
+
+  // A message typed on the idle screen goes once the chat is listening and its first snapshot has
+  // arrived, so the snapshot cannot already hold the message the optimistic copy adds. If it
+  // cannot be sent, it goes back in the composer rather than being lost.
+  const loaded = !!thread.data;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: send reads the latest state itself
+  useEffect(() => {
+    if (!loaded || handover?.id !== id) return;
+    const { text, attachments } = handover;
+    handover = null;
+    void send(text, attachments).then((sent) => {
+      if (!sent) setRestore({ text, attachments });
+    });
+  }, [loaded, id]);
 
   const stop = () => {
     live.set(IDLE);
@@ -137,5 +147,5 @@ export function useConversation(id: string, profile: string): Conversation {
 
   const messages = [...(thread.data?.messages ?? []), ...added];
   const failed = !running && messages.at(-1)?.role === "system";
-  return { thread, messages, live, running, failed, send, stop };
+  return { thread, messages, live, running, failed, restore, send, stop };
 }

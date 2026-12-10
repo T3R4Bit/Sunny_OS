@@ -251,8 +251,8 @@ stream's start, delta, tool, complete and error frames as before.
 say what Sunny is doing: Listening, Thinking, Writing, Running a tool, waiting for you, a failed
 turn, background work, or Idle, in that order of importance. Only live work moves the line;
 waiting is gold, failure red. It reads the chat's own stream and the socket's widgets; nothing
-polls. The drawer's Agents tab reads subagents every three seconds while it is open, as the
-Subagents page does.
+polls. The drawer's Agents tab reads subagents when it opens, again whenever the socket reports a
+change in agent sessions, and on Refresh; it runs no timer.
 
 **Panels take longer than the spec's motion** (2026-12-10). The spec keeps motion to 120-200 ms.
 The brief asked for 280-400 ms on panels and about 100 ms on streamed text, with a weighted

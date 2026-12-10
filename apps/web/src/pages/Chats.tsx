@@ -330,6 +330,7 @@ function ChatCanvas({
               field={field}
               disabled={!thread.data}
               voice={voice}
+              draft={conversation.restore}
               onListening={setListening}
               placeholder="Message Sunny. / for commands, @ attaches a server file."
               onSend={send}

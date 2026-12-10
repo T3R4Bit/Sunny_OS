@@ -84,54 +84,72 @@ function ContextTab({
 
 // ── agents ───────────────────────────────────────────────────────────────────
 
-const REFRESH = 3000;
-
 function Subagents({ onOpen }: { onOpen: (artifact: Artifact) => void }) {
   const list = useResource(() => unwrap(api.GET("/api/subagents")), "subagents");
-  const { reload, loading, data } = list;
-  // Only while this tab is open, as on the Subagents page.
+  const { reload, data } = list;
+  // Read again when the socket says agent sessions changed; nothing here runs a timer.
+  const changed = useApp((s) => s.widgets.agent?.updated_at);
   useEffect(() => {
-    if (loading) return;
-    const timer = setTimeout(reload, REFRESH);
-    return () => clearTimeout(timer);
-  }, [loading, reload]);
+    if (changed) reload();
+  }, [changed, reload]);
+  const head = (
+    <div className="row spread">
+      <h3 className="label">Subagents</h3>
+      <Button tone="ghost" size="sm" busy={list.loading && !!data} onClick={reload}>
+        Refresh
+      </Button>
+    </div>
+  );
   if (list.error && !data) {
     return (
-      <ErrorState title="Could not reach Hermes for subagents." onRetry={reload}>
-        {list.error}
-      </ErrorState>
+      <>
+        {head}
+        <ErrorState title="Could not reach Hermes for subagents." onRetry={reload}>
+          {list.error}
+        </ErrorState>
+      </>
     );
   }
   if (!data) return <Skeleton lines={2} />;
-  if (!data.subagents.length) return <Empty>No subagents running.</Empty>;
+  if (!data.subagents.length) {
+    return (
+      <>
+        {head}
+        <Empty>No subagents running.</Empty>
+      </>
+    );
+  }
   return (
-    <ul className="list rows">
-      {data.subagents.map((child) => (
-        <li key={child.id} className="stack tight">
-          <span>{child.goal || "No goal given"}</span>
-          <span className="row spread">
-            <span className="caption">
-              {child.tool_count} tool calls{child.last_tool ? ` · last ${child.last_tool}` : ""}
+    <>
+      {head}
+      <ul className="list rows">
+        {data.subagents.map((child) => (
+          <li key={child.id} className="stack tight">
+            <span>{child.goal || "No goal given"}</span>
+            <span className="row spread">
+              <span className="caption">
+                {child.tool_count} tool calls{child.last_tool ? ` · last ${child.last_tool}` : ""}
+              </span>
+              <Button
+                tone="ghost"
+                size="sm"
+                onClick={() =>
+                  onOpen({
+                    id: `output:${child.id}`,
+                    kind: "output",
+                    title: child.goal || "Subagent",
+                    text: "",
+                    subagent: child.id,
+                  })
+                }
+              >
+                Output
+              </Button>
             </span>
-            <Button
-              tone="ghost"
-              size="sm"
-              onClick={() =>
-                onOpen({
-                  id: `output:${child.id}`,
-                  kind: "output",
-                  title: child.goal || "Subagent",
-                  text: "",
-                  subagent: child.id,
-                })
-              }
-            >
-              Output
-            </Button>
-          </span>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -213,7 +231,6 @@ function AgentsTab({
         )}
       </section>
       <section className="group" aria-label="Subagents at work">
-        <h3 className="label">Subagents</h3>
         <Subagents onOpen={onOpen} />
       </section>
       <section className="group" aria-label="Compute queue summary">

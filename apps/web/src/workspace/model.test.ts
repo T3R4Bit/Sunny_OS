@@ -2,6 +2,7 @@ import type { ChatMessage, ToolCall } from "@sunny-os/api";
 import { describe, expect, it } from "vitest";
 import {
   assistantState,
+  fenced,
   findArtifacts,
   groupMessages,
   matchSlash,
@@ -69,6 +70,13 @@ describe("artifacts", () => {
     const fenced = `\`\`\`\n${table}\n\`\`\``;
     const found = findArtifacts(`${table}\n\ntext\n\n${small}\n\n${fenced}`, "m2");
     expect(found.map((a) => a.title)).toEqual(["Table · 4 rows"]);
+  });
+});
+
+describe("fenced code", () => {
+  it("uses a fence longer than any backticks inside", () => {
+    expect(fenced("a = 1", "py")).toBe("```py\na = 1\n```");
+    expect(fenced("see ```this``` and ````that````")).toMatch(/^`````\n[\s\S]*\n`````$/);
   });
 });
 
