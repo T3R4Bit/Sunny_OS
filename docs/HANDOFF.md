@@ -1,6 +1,6 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-08.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-10.
 
 ## Where things stand
 
@@ -53,6 +53,16 @@ Built on `feat/compute-queue`, on top of the branch above. Run on fixtures and t
 - It cannot order chat prompts (`hermes.submit`) or Hermes's own cron and subagent work.
 
 See "Compute queue" in [DECISIONS.md](DECISIONS.md).
+
+## Sunny workspace (2026-12-10)
+
+Built on `feat/sunny-workspace`, on top of `feat/ui-refresh` (pull request 30). Run on fixtures.
+
+- `/chats` is the workspace: `apps/web/src/pages/Chats.tsx`, with its parts in
+  `apps/web/src/workspace/`. Rules that need no browser (steps, artifacts, state, / commands) are
+  in `workspace/model.ts` with tests.
+- Core gained `GET /api/facts` for the Memory tab, and allows the microphone for its own pages.
+- Next: try voice with a speech server set up, and the workspace on a phone.
 
 ## UI refresh (2026-12-08)
 
@@ -155,6 +165,7 @@ because missed days of air pressure cannot be backfilled.
 | 2026-11-28 | Set the Hermes session token and passed `hermes-check` against 0.23.3 |
 | 2026-11-29 | Compared the adapter with Hermes 0.23.3 source and fixed the profile and prompt problems |
 | 2026-12-08 | UI refresh: neutral tokens, shared states, shortcuts, Settings sections, phone menu |
+| 2026-12-10 | Sunny workspace: Chats rebuilt around the conversation, with a drawer and a side pane |
 
 Why things are built as they are: [DECISIONS.md](DECISIONS.md). Hermes API details:
 [hermes-contract.md](hermes-contract.md). Rules for working in the repo: [AGENTS.md](../AGENTS.md).

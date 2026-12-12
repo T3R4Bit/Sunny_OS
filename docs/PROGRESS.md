@@ -83,6 +83,22 @@ Model and speech calls wait in one queue by class, with starvation protection, b
 each call starts, and a view in Settings. Python tests cover ordering, starvation, cancellation,
 the budget race, night time limits and waking. Not tried against a real Hermes or speech server.
 
+## Sunny workspace (2026-12-10, fixtures only)
+
+Chats became the Sunny workspace on `feat/sunny-workspace`, on top of the UI refresh: canvas,
+state line and badge, composer with / and @ menus, folded tool steps, side pane, drawer with
+Context, Agents, Memory and History, voice behind its setting, and `GET /api/facts`.
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome, Ruff), typecheck (tsc, mypy) | Clean |
+| Python tests | 503 pass, including the facts endpoint and the microphone policy |
+| TypeScript tests | Web 33 (8 new for the workspace's rules), UI kit 21 |
+| Playwright, installed Chrome | `pages` 21, `flows` 24 (4 new), `assistant` 12, `budgets` 5 pass. Long runs stall on this PC after a worker dies, at a different test each time; every test passed, some in a second batch |
+| Initial web JS | 96 KB gzipped |
+
+Not tried: voice with a real speech server or microphone, a real phone, a screen reader.
+
 ## UI refresh (2026-12-08, fixtures only)
 
 A UI and UX pass over every page, on `feat/ui-refresh`: warm near-black neutrals, named tones,

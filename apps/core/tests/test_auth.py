@@ -30,6 +30,8 @@ def test_security_headers(client):
     headers = client.get("/api/health").headers
     assert "script-src 'self'" in headers["content-security-policy"]
     assert "unsafe" not in headers["content-security-policy"]
+    # The microphone for Sunny OS's own pages only; camera and location stay off.
+    assert headers["permissions-policy"] == "camera=(), microphone=(self), geolocation=()"
 
 
 def test_requires_sign_in(client):

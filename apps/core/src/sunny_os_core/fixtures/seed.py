@@ -146,6 +146,20 @@ async def seed(core: Core) -> bool:
             "VALUES (?,?,?,?, 'pending', ?)",
             (f"fx-fact-{index}", last_night.isoformat(), text, "preference", iso(now)),
         )
+    # Facts already kept, for the workspace's Memory tab.
+    for index, (text, kind, days) in enumerate(
+        (
+            ("Works best on CAD in the morning, before classes", "preference", 2),
+            ("Gets migraines after short nights", "fact", 5),
+            ("Can't take calls during labs on Tuesday and Thursday", "constraint", 9),
+        )
+    ):
+        kept = now - timedelta(days=days)
+        db.run(
+            "INSERT INTO facts (id, day, text, kind, status, created_at) "
+            "VALUES (?,?,?,?, 'filed', ?)",
+            (f"fx-kept-{index}", kept.date().isoformat(), text, kind, iso(kept)),
+        )
 
     finished = iso(datetime.combine(today, time(3, 10), clock.tz))
     db.run(

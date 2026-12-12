@@ -6,7 +6,7 @@ import { api, confirmLink, report, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { useHotkeys } from "../lib/hotkeys";
 import { Link, navigate, useLocation } from "../lib/router";
-import { Approval } from "./ChatView";
+import { Approval } from "../workspace/Thread";
 import ProjectWizard from "./ProjectWizard";
 
 export default function Projects() {

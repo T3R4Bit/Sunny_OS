@@ -132,6 +132,8 @@ function Shell({ path }: { path: string }) {
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const [menu, setMenu] = useState(false);
+  // Ctrl B hides the sidebar on wide screens, for room; the choice is remembered.
+  const [hidden, setHidden] = useState(() => localStorage.getItem("sunny.sidebar") === "hidden");
   const narrow = useMedia("(max-width: 760px)");
   const menuButton = useRef<HTMLButtonElement>(null);
   const nav = useRef<HTMLElement>(null);
@@ -151,6 +153,13 @@ function Shell({ path }: { path: string }) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPalette((open) => !open);
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        setHidden((now) => {
+          localStorage.setItem("sunny.sidebar", now ? "shown" : "hidden");
+          return !now;
+        });
       }
     };
     window.addEventListener("keydown", key);
@@ -208,7 +217,20 @@ function Shell({ path }: { path: string }) {
   const status = LINK[link];
 
   return (
-    <div className="shell">
+    <div className="shell" data-sidebar={hidden && !narrow ? "hidden" : undefined}>
+      {hidden && !narrow && (
+        <Button
+          tone="ghost"
+          size="sm"
+          className="sidebar-reveal"
+          onClick={() => {
+            localStorage.setItem("sunny.sidebar", "shown");
+            setHidden(false);
+          }}
+        >
+          Pages <Keys keys={[MOD, "B"]} />
+        </Button>
+      )}
       <header className="topbar">
         <Button
           ref={menuButton}
