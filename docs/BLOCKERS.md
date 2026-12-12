@@ -10,7 +10,7 @@ the rest of the app keeps working.
 
 | # | Adapter | Exactly what to provide |
 | --- | --- | --- |
-| 1 | Hermes | Done on the Windows PC on 2026-11-28. A Docker host still needs the same token in `deploy/.env`. `HERMES_DASHBOARD_SESSION_TOKEN`: one random value of 32 characters or more (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), set **both** on the Hermes TrueNAS app and in Sunny OS's env. `SUNNY_OS_HERMES_HOST` (or `HERMES_URL`) for port 9119. Hermes on `v0.23.4` (it reported 0.23.3 on 2026-11-28). Check with `uv run core hermes-check`. |
+| 1 | Hermes | Done on the Windows PC on 2026-11-28. A Docker host still needs the same token in `deploy/.env`. `HERMES_DASHBOARD_SESSION_TOKEN`: one random value of 32 characters or more (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), set **both** on the Hermes TrueNAS app and in Sunny OS's env. `SUNNY_OS_HERMES_HOST` (or `HERMES_URL`) for port 9119. Hermes on `v0.23.4` or `v1.0.0` (it reported 0.23.3 on 2026-11-28). Check with `uv run core hermes-check`. |
 | 2 | Calendar | `SUNNY_OS_ICS_URLS`: the secret iCal address of each calendar, comma separated. |
 | 3 | Weather and pressure | `OPENWEATHER_API_KEY`, `SUNNY_OS_LAT`, `SUNNY_OS_LON`. Past days (up to 92) are filled from Open-Meteo, which needs no key. |
 | 4 | Garmin | `GARMIN_EMAIL`, `GARMIN_PASSWORD`, `SUNNY_OS_GARMIN_TOKENSTORE` (a writable folder). If the account uses two-factor sign-in, the first login has to be done by hand once to fill the token store. The 365-day backfill runs once on the first sync. |
