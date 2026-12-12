@@ -4,9 +4,9 @@ import { expect, open, test } from "./helpers";
 test("ask: says what is not connected and quotes the docs", async ({ page }) => {
   await open(page, "/ask");
   const box = page.getByRole("textbox", { name: "Question about Sunny OS" });
-  await box.fill("Do I have new email?");
+  await box.fill("Can you play music on Spotify?");
   await box.press("Enter");
-  await expect(page.getByText("Mail is not connected").first()).toBeVisible();
+  await expect(page.getByText("Spotify is not connected").first()).toBeVisible();
   await expect(page.getByText("not built", { exact: true })).toBeVisible();
   await box.fill("Who won the 1966 World Cup?");
   await box.press("Enter");

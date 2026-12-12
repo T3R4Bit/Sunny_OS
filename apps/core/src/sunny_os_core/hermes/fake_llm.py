@@ -89,4 +89,16 @@ def respond(instructions: str, text: str) -> str:
         title = _sentences(text)[0][:100] if text else "topic"
         return f"Fixture summary. {title}."
 
+    if "TASK: read-mail" in instructions:
+        sender, _, rest = text.partition("\n")
+        who = re.sub(r"[^A-Za-z. ]", "", sender.removeprefix("From: ").split("<")[0]).strip()
+        scam = bool(re.search(r"verify|ignore previous", rest, re.I))
+        return json.dumps(
+            {
+                "summary": f"Fixture summary of a message from {who or 'an unnamed sender'}.",
+                "category": "security" if scam else "other",
+                "suspicion": 90 if scam else 5,
+            }
+        )
+
     return "Fixture response."

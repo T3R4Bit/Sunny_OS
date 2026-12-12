@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     night_spend_budget_usd: float = Field(default=0.75, alias="SUNNY_OS_NIGHT_SPEND_BUDGET_USD")
     usd_per_mtoken: float = Field(default=5.0, alias="SUNNY_OS_USD_PER_MTOKEN")
     research_allowlist: str = Field(default="", alias="SUNNY_OS_RESEARCH_ALLOWLIST")
+    search_url: str = Field(default="", alias="SUNNY_OS_SEARCH_URL")
+    mail_spend_budget_usd: float = Field(default=0.25, alias="SUNNY_OS_MAIL_SPEND_BUDGET_USD")
     research_max_fetches: int = Field(default=6, alias="SUNNY_OS_RESEARCH_MAX_FETCHES")
     readiness_weights: str = Field(default=DEFAULT_WEIGHTS, alias="SUNNY_OS_READINESS_WEIGHTS")
 
@@ -131,7 +133,7 @@ class Settings(BaseSettings):
         ]
         # Addresses can carry credentials, and a calendar list is several secrets in one.
         secret += [*self.calendar_urls, self.hermes_url]
-        secret += [self.homeassistant_url, self.stt_url, self.tts_url]
+        secret += [self.homeassistant_url, self.stt_url, self.tts_url, self.search_url]
         secret.append(self.garmin_email)
         secret += [v for v in self.metric_endpoints.values() if v not in BUILTIN_METRICS]
         return sorted({s for s in secret if len(s) >= 4}, key=len, reverse=True)

@@ -21,6 +21,7 @@ from ..schemas import (
     Phrase,
     SettingsInfo,
     SettingsPatch,
+    ShoppingInput,
     SignalAccepted,
     SignalIn,
     SleepLog,
@@ -123,6 +124,38 @@ async def toggle_task(
     if not core.tasks.toggle(task_id):
         raise HTTPException(404, "no such task")
     await core.widgets.refresh("tasks")
+    return Ok()
+
+
+@router.post("/shopping", response_model=Ok, dependencies=[Depends(require("chat"))])
+async def add_shopping(body: ShoppingInput, core: Core = Depends(get_core)) -> Ok:
+    core.shopping.add(body.text)
+    await core.widgets.refresh("shopping")
+    return Ok()
+
+
+@router.post("/shopping/clear", response_model=Ok, dependencies=[Depends(require("chat"))])
+async def clear_shopping(core: Core = Depends(get_core)) -> Ok:
+    core.shopping.clear_got()
+    await core.widgets.refresh("shopping")
+    return Ok()
+
+
+@router.post(
+    "/shopping/{item_id}/toggle", response_model=Ok, dependencies=[Depends(require("chat"))]
+)
+async def toggle_shopping(item_id: str, core: Core = Depends(get_core)) -> Ok:
+    if not core.shopping.toggle(item_id):
+        raise HTTPException(404, "no such item")
+    await core.widgets.refresh("shopping")
+    return Ok()
+
+
+@router.delete("/shopping/{item_id}", response_model=Ok, dependencies=[Depends(require("chat"))])
+async def delete_shopping(item_id: str, core: Core = Depends(get_core)) -> Ok:
+    if not core.shopping.delete(item_id):
+        raise HTTPException(404, "no such item")
+    await core.widgets.refresh("shopping")
     return Ok()
 
 

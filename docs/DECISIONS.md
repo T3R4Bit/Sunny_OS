@@ -419,6 +419,20 @@ service off. Proxies from the environment are ignored and redirects are not foll
 are passed on and not kept. These are not language model calls, so they do not go through Hermes.
 The routes need `chat` and are closed to the kiosk.
 
+## Shopping, research search and mail
+
+**The shopping list is its own table,** not tasks with a category: it has no dates, and bought
+items come back by name. Alternative: a category on the to-do list.
+
+**Search only proposes addresses.** The research allowlist and fetch cap still decide what is read,
+as the spec requires. The topic text reaches public search engines through SearXNG. Alternative: a
+paid search API, which needs a key and sends topics to one company.
+
+**Mail is built up to the point that needs the owner** (2026-12-08): steps 1 to 3 of
+[mail-design.md](mail-design.md), with its conservative defaults. No real sync, so no mail leaves
+the homelab. The reader runs inside core for now; the design's separate worker comes with the sync,
+and core must not mount the mail then.
+
 ## Garmin daily check
 
 **Read from stored data, never a new Garmin call,** so it adds no sign-ins. It says whether last

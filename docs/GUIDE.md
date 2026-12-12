@@ -16,6 +16,8 @@ core.
 | Dashboard | Widgets for sleep, readiness, weather, events, tasks, agents, approvals, money and system load. Press E to edit the layout |
 | Debrief | Morning and night debriefs, check-ins and the brain dump |
 | To-dos | Add, edit and finish to-dos, or let the brain dump find them in free text |
+| Shopping | A shared shopping list: add several items at once, tick what you got |
+| Mail | Short summaries of outside messages, with suspicious ones marked. Only a sample mailbox so far: reading a real one is not built |
 | Observer | A live picture of agent activity |
 | Ask | Questions about Sunny OS |
 | Network | A drawing of what core talks to, and how busy each reporting machine is |
@@ -38,8 +40,8 @@ Press ? for the full list. Shortcuts pause while you type in a field or a dialog
 | Ctrl K (⌘ K on a Mac) | Command palette |
 | ? | Keyboard shortcuts |
 | / | Search this page, or open the palette |
-| G, then a letter | Go to a page: D Dashboard, B Debrief, O Observer, T To-dos, A Alarms, H Health, M Money, C Chats, P Projects, S Subagents, Q Ask, N Network, comma Settings |
-| N | New chat, to-do, alarm or project, on that page |
+| G, then a letter | Go to a page: D Dashboard, B Debrief, O Observer, T To-dos, L Shopping, E Mail, A Alarms, H Health, M Money, C Chats, P Projects, S Subagents, Q Ask, N Network, comma Settings |
+| N | New chat, to-do, shopping item, alarm or project, on that page |
 | Ctrl B (⌘ B on a Mac) | Hide or show the sidebar |
 | Ctrl . (⌘ . on a Mac) | In Chats: show or hide the context drawer |
 | Escape | In Chats: close the side pane |

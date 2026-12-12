@@ -19,8 +19,9 @@ import {
   shortDate,
   Tag,
 } from "@sunny-os/ui";
+import { Markdown } from "@sunny-os/ui/markdown";
 import { type ReactNode, useEffect, useState } from "react";
-import { api, report, signedOut, useApp, useScope } from "../lib/core";
+import { api, confirmLink, report, signedOut, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { clearDesktopCredentials, isDesktop } from "../lib/platform";
 import { useLocation } from "../lib/router";
@@ -413,7 +414,7 @@ function NightPanel({ writable }: { writable: boolean }) {
                   <input
                     type="text"
                     aria-label="Source addresses"
-                    placeholder="https addresses on the allowlist, space separated"
+                    placeholder="Links (optional; searched if left empty)"
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                   />
@@ -429,7 +430,16 @@ function NightPanel({ writable }: { writable: boolean }) {
               <ul className="list">
                 {night.data.research.slice(0, 8).map((r) => (
                   <li key={r.id}>
-                    <span className="grow truncate">{r.topic}</span>
+                    <details className="grow">
+                      <summary className="truncate">{r.topic}</summary>
+                      {r.summary ? <Markdown text={r.summary} onLink={confirmLink} /> : null}
+                      {r.status === "done" &&
+                        r.urls?.map((source) => (
+                          <p key={source} className="mono faint truncate">
+                            {source}
+                          </p>
+                        ))}
+                    </details>
                     <Tag tone={r.status === "queued" ? "warning" : "neutral"}>{r.status}</Tag>
                   </li>
                 ))}

@@ -260,7 +260,7 @@ test("settings shows every integration and checks them on request", async ({ pag
   await open(page, "/settings");
   await page.getByRole("button", { name: "Check now" }).click();
   const row = (id: string) => page.locator(`[data-capability="${id}"]`);
-  await expect(page.locator("[data-capability]")).toHaveCount(11);
+  await expect(page.locator("[data-capability]")).toHaveCount(13);
   await expect(row("homeassistant")).toContainText("connected");
   await expect(row("calendar")).toContainText("connected");
   await expect(row("hermes")).toContainText("connected");

@@ -1,5 +1,7 @@
 import httpx
 import pytest
+from sunny_os_core.adapters import SourceError
+from sunny_os_core.adapters.search import SearxSearch, build_search
 from sunny_os_core.night.research import Fetcher, FetchRefused
 from sunny_os_core.spend import BudgetExceeded
 
@@ -83,3 +85,36 @@ async def test_failing_widget_keeps_its_last_value(core, monkeypatch):
     bad = await core.widgets.refresh("weather")
     assert bad.status == "error" and bad.data == good.data and bad.updated_at == good.updated_at
     assert (await core.widgets.refresh("tasks")).status == "ok"
+
+
+async def test_a_topic_without_links_is_searched_within_the_allowlist(core):
+    core.sleep.engine.state = "sleeping"
+    core.night.queue_research("quiet fans", [])
+    await core.night.run()
+    row = core.night.runs().research[0]
+    assert row.status == "done"
+    # The search also offered a host that is not allowed.
+    assert row.urls == ["https://example.org/found"]
+
+
+async def test_a_failing_search_is_said_not_raised(core):
+    async def down(query):
+        raise SourceError("Search answered 403")
+
+    core.search.find = down
+    core.sleep.engine.state = "sleeping"
+    core.night.queue_research("quiet fans", [])
+    await core.night.run()
+    row = core.night.runs().research[0]
+    assert (row.status, row.summary) == ("no_sources", "Search answered 403.")
+
+
+async def test_searxng_reply_and_address_rules():
+    def handler(request):
+        assert request.url.params["format"] == "json"
+        return httpx.Response(200, json={"results": [{"url": "https://a.test/1"}, {"title": "x"}]})
+
+    search = SearxSearch("http://nas.lan:8888", httpx.MockTransport(handler))
+    assert await search.find("q") == ["https://a.test/1"]
+    assert build_search("https://searx.example.com").mode == "unconfigured"
+    assert build_search("").mode == "unconfigured"

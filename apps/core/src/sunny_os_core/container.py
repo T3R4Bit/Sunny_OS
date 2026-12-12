@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from .activity import ActivityLog
 from .adapters import SourceError, calendar, system, voice, weather
+from .adapters import search as websearch
 from .assistant.ask import Asker
 from .assistant.docs import DocSearch
 from .assistant.wizard import ProjectWizard, WizardError
@@ -33,6 +34,8 @@ from .hermes.fixture import FixtureHermes
 from .hermes.real import RealHermes
 from .hermes.unconfigured import UnconfiguredHermes
 from .job_notices import JobNotices
+from .mail.service import MailService
+from .mail.source import FixtureMail, UnconfiguredMail
 from .money.adapter import MoneyAdapter, UnconfiguredMoney
 from .money.csv_import import CsvMoney
 from .money.fixture import FixtureMoney
@@ -59,6 +62,7 @@ from .schemas import (
     WeatherData,
 )
 from .security import RateLimiter
+from .shopping import ShoppingStore
 from .sleep.engine import CANT_SLEEP, SLEEPING, Transition
 from .sleep.service import SleepService
 from .spend import MODEL_LANE, Llm
@@ -178,6 +182,7 @@ class Core:
         )
         self.reminders = ReminderService(self.db, self.clock, self.bus, self.sleep, self.notifier)
         self.tasks = TaskStore(self.db, self.clock)
+        self.shopping = ShoppingStore(self.db, self.clock)
         self.money = MoneyService(money, self.clock)
         self.health = HealthService(
             self.db, self.clock, health, self.weather, self.sleep, settings.weights
@@ -186,13 +191,23 @@ class Core:
             self.db,
             self.clock,
             self.hermes,
-            {"day": settings.day_spend_budget_usd, "night": settings.night_spend_budget_usd},
+            {
+                "day": settings.day_spend_budget_usd,
+                "night": settings.night_spend_budget_usd,
+                "mail": settings.mail_spend_budget_usd,
+            },
             settings.usd_per_mtoken,
             self.queue,
+        )
+        self.mail = MailService(
+            self.db, self.clock, self.llm, FixtureMail() if fixtures else UnconfiguredMail()
         )
         self.splits = ChatSplits(self.db, self.clock, self.hermes)
         self.checkins = Checkins(self.db, self.clock)
         self.dumps = Dumps(self.db, self.clock, self.llm, self.tasks)
+        self.search: websearch.Search = (
+            websearch.FixtureSearch() if fixtures else websearch.build_search(settings.search_url)
+        )
         self.night = NightRunner(
             self.db,
             self.clock,
@@ -202,6 +217,7 @@ class Core:
             self.health,
             settings.vault_dir,
             self._fetcher,
+            self.search,
         )
         self.notes = HermesNotes(
             self.db, self.clock, self.hermes, settings.vault_dir, settings.secret_values
@@ -297,6 +313,9 @@ class Core:
         async def tasks():
             return self.tasks.data()
 
+        async def shopping():
+            return self.shopping.data()
+
         async def agent():
             status = await self.hermes.status()
             return AgentData(
@@ -345,6 +364,7 @@ class Core:
             Source("sleep", 30, sleep_state),
             Source("events", 300, events),
             Source("tasks", 60, tasks),
+            Source("shopping", 60, shopping),
             Source("agent", 5, agent),
             Source("approvals", 10, approvals),
             Source("readiness", 600, readiness),
@@ -486,6 +506,22 @@ class Core:
                 "Set SUNNY_OS_PROJECTS_DIR",
             ),
             Integration(
+                "mail",
+                "Mail",
+                lambda: self.mail.source.mode,
+                (),
+                lambda: self.mail.source.check(),
+                self.mail.source.missing,
+            ),
+            Integration(
+                "search",
+                "Web search",
+                lambda: self.search.mode,
+                ("SUNNY_OS_SEARCH_URL", "SUNNY_OS_RESEARCH_ALLOWLIST"),
+                lambda: self.search.check(),
+                self.search.missing,
+            ),
+            Integration(
                 "stt",
                 "Speech to text",
                 lambda: self.stt.mode,
@@ -616,6 +652,7 @@ class Core:
                 await self.widgets.poll_due(time.monotonic())
                 self.spawn(self._slow_jobs())
                 self.spawn(self.capabilities.check_due())
+                self.spawn(self.mail.check_due())
                 self.spawn(self.job_notices.check_due())
                 today = self.clock.now().date()
                 if pruned != today:

@@ -24,6 +24,8 @@ TABLES = (
     "debriefs",
     "cards",
     "tasks",
+    "shopping",
+    "mail",
     "facts",
     "local_events",
     "dumps",
@@ -124,6 +126,9 @@ async def seed(core: Core) -> bool:
         )
         if done:
             core.tasks.toggle(task_id)
+
+    await core.mail.read_new()
+    core.shopping.add("Oat milk, Eggs, Dish soap, Zip ties")
 
     core.debriefs.add_card(
         "idea", "Cache weather by grid cell", "three jobs fetch the same forecast each night"
