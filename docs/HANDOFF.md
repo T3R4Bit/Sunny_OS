@@ -1,27 +1,21 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-10.
-
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-07.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-11.
 
 ## Where things stand
 
-- v0 is built and runs on fixtures. Hermes is the only real service connected; see
-  "Hermes live test" below.
+- Core runs on TrueNAS from `ghcr.io/t3r4bit/sunny-os-core:latest`, in the `sunny-os` app beside
+  Hermes 0.23.3, and answers on port 8787 over the tailnet. Each merge to main publishes a new image
+  and desktop installer; restarting the TrueNAS app pulls the image.
+- **Hermes has no model provider key** (checked 2026-12-11), so chats cannot answer and its nightly
+  jobs stop with `blocked_config`. The owner has to add the key in Hermes.
 - The project was called Parhelion until 2026-11-28 and is now Sunny OS. Sunny is still the
   assistant; Sunny OS is the app.
-- A source check against the installed 0.23.3 found six problems; see
-  [hermes-compat.md](hermes-compat.md). Missing profiles and prompt cancelling are fixed, with
-  local tests only. Open: chat rename and pin, stored tool names, per-file Git status, stale
-  approval cards.
+- A source check against the installed 0.23.3 is in [hermes-compat.md](hermes-compat.md).
 - Hermes 1.0 (2026-12-08) changed the chat wire. Core speaks both the old and the new one and picks
   per connection, so upgrading the Hermes image needs no setting. Tested against stand-ins only.
-- Next job: run Sunny OS against Hermes and try a prompt, streaming, an approval and live events.
-
-- A source check against the installed 0.23.3 is in [hermes-compat.md](hermes-compat.md).
-- Core was not found on `caliop-truenas` over the tailnet on 2026-12-07.
-- Next job: the owner decides on Hermes approvals (below), then deploy core
-  ([deploy/https.md](../deploy/https.md)). The speech server is planned in
+- Next job: add the provider key, then try a prompt, streaming and an approval from Sunny OS. The
+  owner also decides on Hermes approvals (below). The speech server is planned in
   [deploy/speech.md](../deploy/speech.md) and not installed.
 
 ## Hermes live test (2026-12-07)
