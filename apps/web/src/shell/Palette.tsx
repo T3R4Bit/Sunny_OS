@@ -1,8 +1,9 @@
 /** Ctrl K: every page and every action. */
 import { unwrap } from "@sunny-os/api";
-import { Dialog } from "@sunny-os/ui";
+import { Dialog, Keys } from "@sunny-os/ui";
 import { useEffect, useMemo, useState } from "react";
 import { api, report, resolvePending, setSleep, store, useApp } from "../lib/core";
+import { goKeys } from "../lib/hotkeys";
 import { navigate } from "../lib/router";
 
 export interface Command {
@@ -10,6 +11,8 @@ export interface Command {
   group: string;
   title: string;
   scope?: string;
+  /** Its keyboard shortcut, shown beside it. */
+  keys?: string[] | null;
   run: () => void;
 }
 
@@ -20,6 +23,7 @@ export function baseCommands(): Command[] {
     id: `page:${path}:${title.replace(/\W+/g, "-")}`,
     group: "Page",
     title,
+    keys: goKeys(path),
     run: go(path),
     ...(scope ? { scope } : {}),
   });
@@ -56,8 +60,10 @@ export function baseCommands(): Command[] {
     page("Morning debrief", "/debrief?mode=morning"),
     page("Night debrief", "/debrief?mode=night"),
     page("Edit dashboard layout", "/?edit=1"),
-    page("Sleep log and corrections", "/settings"),
-    page("Sign-ins and keys", "/settings", "admin"),
+    page("Sleep log and corrections", "/settings#sleep"),
+    page("Sign-ins and keys", "/settings#devices", "admin"),
+    page("Notification settings", "/settings#notifications"),
+    page("Integrations and connections", "/settings#connections"),
     action("sleep", "Going to bed", () => void setSleep("sleeping")),
     action("awake", "I'm awake", () => void setSleep("awake")),
     action("cant", "Can't sleep", () => void setSleep("cant_sleep")),
@@ -221,6 +227,7 @@ export default function Palette({ onClose }: { onClose: () => void }) {
             onClick={() => run(command)}
           >
             <span className="grow truncate">{command.title}</span>
+            {command.keys && <Keys keys={command.keys} />}
             <span className="label">{command.group}</span>
           </button>
         ))}

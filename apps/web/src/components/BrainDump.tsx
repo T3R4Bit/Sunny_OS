@@ -7,7 +7,15 @@ import { Link } from "../lib/router";
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Free text in, to-dos and notes out. Nothing is saved until it is chosen. */
-export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: () => void }) {
+export function BrainDump({
+  writable,
+  onSaved,
+  title = "Brain dump",
+}: {
+  writable: boolean;
+  onSaved?: () => void;
+  title?: string;
+}) {
   const [text, setText] = useState("");
   const [dump, setDump] = useState<Dump | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -57,7 +65,7 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
   const chosen = taskIds.length + factIds.length;
 
   return (
-    <Panel title="Brain dump">
+    <Panel title={title}>
       {!dump && (
         <form
           className="stack"
@@ -81,10 +89,10 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
             disabled={!writable || busy}
             onChange={(e) => setText(e.target.value)}
           />
-          <div className="row spread">
-            <span className="mono faint">Nothing is saved until you say so.</span>
-            <Button type="submit" tone="action" disabled={!writable || busy || !text.trim()}>
-              {busy ? "Reading…" : "Find my to-dos"}
+          <div className="row spread wrap">
+            <span className="caption">Nothing is saved until you say so.</span>
+            <Button type="submit" tone="primary" busy={busy} disabled={!writable || !text.trim()}>
+              Find my to-dos
             </Button>
           </div>
         </form>
@@ -106,7 +114,7 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
         >
           <h3 className="label">Before I sort it</h3>
           {dump.questions?.map((question, i) => (
-            <label key={question} className="stack">
+            <label key={question} className="field">
               <span>{question}</span>
               <input
                 type="text"
@@ -120,12 +128,12 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
               />
             </label>
           ))}
-          <span className="mono faint">Leave an answer empty to skip it.</span>
-          <div className="row">
-            <Button type="submit" tone="action" disabled={busy}>
-              {busy ? "Reading…" : "Continue"}
+          <span className="caption">Leave an answer empty to skip it.</span>
+          <div className="actions">
+            <Button type="submit" tone="primary" busy={busy}>
+              Continue
             </Button>
-            <Button disabled={busy} onClick={() => void rewrite(dump)}>
+            <Button tone="ghost" disabled={busy} onClick={() => void rewrite(dump)}>
               Back to my text
             </Button>
           </div>
@@ -139,7 +147,7 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
             <p className="dim">Untick anything you do not want saved.</p>
           )}
           {tasks.length > 0 && (
-            <div>
+            <div className="group">
               <h3 className="label">To-dos</h3>
               {tasks.map((task) => (
                 <label key={task.id} className="check">
@@ -151,7 +159,7 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
                   <span>
                     {task.title}
                     {task.due && (
-                      <span className="mono faint">
+                      <span className="caption">
                         {" "}
                         due {weekday(task.due)} {shortDate(task.due)}
                       </span>
@@ -162,7 +170,7 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
             </div>
           )}
           {facts.length > 0 && (
-            <div>
+            <div className="group">
               <h3 className="label">Remember about you</h3>
               {facts.map((fact) => (
                 <label key={fact.id} className="check">
@@ -178,11 +186,11 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
               ))}
             </div>
           )}
-          <div className="row">
+          <div className="actions">
             {chosen > 0 && (
               <Button
-                tone="action"
-                disabled={busy}
+                tone="primary"
+                busy={busy}
                 onClick={async () => {
                   const saved = await run(() =>
                     unwrap(
@@ -198,19 +206,21 @@ export function BrainDump({ writable, onSaved }: { writable: boolean; onSaved?: 
                 Save {chosen} selected
               </Button>
             )}
-            <Button disabled={busy} onClick={() => void rewrite(dump)}>
+            <Button tone="ghost" disabled={busy} onClick={() => void rewrite(dump)}>
               Back to my text
             </Button>
           </div>
         </div>
       )}
       {dump?.state === "filed" && (
-        <div className="row spread">
-          <span className="mono">
+        <div className="row spread wrap" role="status">
+          <span>
             Saved {count(tasks.length, "to-do")} and {count(facts.length, "note")}.
           </span>
           <div className="row">
-            <Link to="/todos">See to-dos</Link>
+            <Link to="/todos" className="link">
+              See to-dos
+            </Link>
             <Button onClick={reset}>Write another</Button>
           </div>
         </div>

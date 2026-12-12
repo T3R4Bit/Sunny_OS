@@ -24,9 +24,26 @@ core.
 | Money | Balances and spending, read only |
 | Health | Readiness, sleep and check-in history |
 | Chats | Chats with agents, with approvals |
-| Settings | Integrations, the compute queue, notifications, sign-ins and keys, and the sleep log |
+| Settings | Sections for connections, notifications, sleep, night jobs, models and compute, devices and sign-ins, and this installation |
 
-Ctrl K reaches every page and action.
+Ctrl K reaches every page and action. On a phone, Menu opens the page list and Search opens the
+same command palette.
+
+## Keyboard shortcuts
+
+Press ? for the full list. Shortcuts pause while you type in a field or a dialog is open.
+
+| Keys | What they do |
+| --- | --- |
+| Ctrl K (⌘ K on a Mac) | Command palette |
+| ? | Keyboard shortcuts |
+| / | Search this page, or open the palette |
+| G, then a letter | Go to a page: D Dashboard, B Debrief, O Observer, T To-dos, A Alarms, H Health, M Money, C Chats, P Projects, S Subagents, Q Ask, N Network, comma Settings |
+| N | New chat, to-do, alarm or project, on that page |
+| E | Edit the dashboard layout |
+| [ and ] | Debrief: an earlier or later day |
+| Enter, Shift Enter | In a chat: send, or start a new line |
+| @ | In a chat: attach a server file |
 
 ## Asking Sunny
 

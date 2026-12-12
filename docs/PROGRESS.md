@@ -83,11 +83,27 @@ Model and speech calls wait in one queue by class, with starvation protection, b
 each call starts, and a view in Settings. Python tests cover ordering, starvation, cancellation,
 the budget race, night time limits and waking. Not tried against a real Hermes or speech server.
 
+## UI refresh (2026-12-08, fixtures only)
+
+A UI and UX pass over every page, on `feat/ui-refresh`: warm near-black neutrals, named tones,
+shared loading, empty and error states, one delete dialog, keyboard shortcuts, linked Settings
+sections and a phone menu. No API or core change.
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome), typecheck (tsc) | Clean |
+| TypeScript tests | 48 pass: UI kit 21 (13 token checks), web 25 (5 new for shortcuts), API 2 |
+| Playwright, installed Chrome | `pages` 21, `flows` 21, `assistant` 12 and `budgets` 5 pass; screenshots refreshed |
+| Initial web JS | 96 KB gzipped |
+| Python, Rust, Docker, desktop | Not run: nothing outside the web client changed |
+
+Not tried: a real phone or tablet (only emulated sizes), a screen reader, and the desktop app.
+
 ## Budgets
 
 | Budget | Target | Measured | How |
 | --- | --- | --- | --- |
-| Initial web JS, gzipped | under 250 KB | 92 KB | `pnpm budgets` |
+| Initial web JS, gzipped | under 250 KB | 96 KB (2026-12-08) | `pnpm budgets` |
 | Dashboard first paint from cache | under 300 ms | 110 to 180 ms | e2e, API delayed 2 s, median of 5 |
 | Input to paint | under 50 ms | 12 to 16 ms | e2e, edit-mode toggle, 9th of 10 |
 | Dashboard scrolling | 60 fps | 59 to 61 fps | e2e |

@@ -152,9 +152,9 @@ export default function ObserverView({ lite = false }: { lite?: boolean }) {
                   <span className="mono faint">{node.profile}</span>
                   <span className="mono">
                     {node.waiting ? (
-                      <span className="tone-action tinted">approval needed</span>
+                      <span className="tone-warning tinted">approval needed</span>
                     ) : node.active ? (
-                      <span className="tone-sunny tinted">session open</span>
+                      <span className="tone-brand tinted">session open</span>
                     ) : (
                       "idle"
                     )}
@@ -189,7 +189,7 @@ export default function ObserverView({ lite = false }: { lite?: boolean }) {
         </>
       )}
       <div className="observer-status mono">
-        <span className={sleep === "awake" ? "" : "tone-sunny tinted"}>{SLEEP_LABEL[sleep]}</span>
+        <span className={sleep === "awake" ? "" : "tone-brand tinted"}>{SLEEP_LABEL[sleep]}</span>
         <span className="faint">gateway {latency ?? snapshot.data?.latency_ms ?? "—"} ms</span>
       </div>
       {(failed || snapshot.error) && (
@@ -200,10 +200,10 @@ export default function ObserverView({ lite = false }: { lite?: boolean }) {
         {ticker.map((event) => (
           <li
             key={`${event.id}:${event.ts}`}
-            className={event.type === "error" ? "tone-alert tinted" : ""}
+            className={event.type === "error" ? "tone-danger tinted" : ""}
           >
             <span className="faint">{clockTime(event.ts)}</span>
-            <span className="tone-sunny tinted">{event.project}</span>
+            <span className="tone-brand tinted">{event.project}</span>
             <span className="truncate">{event.action}</span>
           </li>
         ))}

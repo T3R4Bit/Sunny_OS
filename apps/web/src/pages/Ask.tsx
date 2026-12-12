@@ -1,6 +1,6 @@
 /** Questions about Sunny OS. What is not connected is said plainly; answers come from its docs. */
 import { type Schemas, unwrap } from "@sunny-os/api";
-import { Button, Empty, Panel, Skeleton, Tag, type Tone } from "@sunny-os/ui";
+import { Button, Empty, type Health, Panel, Skeleton, Status, Tag } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
 import { useCallback, useEffect, useState } from "react";
 import { api, confirmLink, report, store, useApp, useScope } from "../lib/core";
@@ -8,12 +8,12 @@ import { api, confirmLink, report, store, useApp, useScope } from "../lib/core";
 type Answer = Schemas["AskAnswer"];
 type State = Schemas["Connection"]["state"];
 
-const STATES: Record<State, { label: string; tone: Tone }> = {
-  connected: { label: "connected", tone: "sunny" },
-  failing: { label: "failing", tone: "alert" },
-  not_configured: { label: "not connected", tone: "neutral" },
-  not_built: { label: "not built", tone: "neutral" },
-  unchecked: { label: "not checked", tone: "action" },
+const STATES: Record<State, { label: string; tone: Health }> = {
+  connected: { label: "connected", tone: "ok" },
+  failing: { label: "failing", tone: "danger" },
+  not_configured: { label: "not connected", tone: "off" },
+  not_built: { label: "not built", tone: "off" },
+  unchecked: { label: "not checked", tone: "warning" },
 };
 
 function Result({ question, answer }: { question: string; answer: Answer }) {
@@ -23,8 +23,8 @@ function Result({ question, answer }: { question: string; answer: Answer }) {
       actions={
         <>
           {!answer.covered && <Tag>not covered</Tag>}
-          {answer.by === "model" && <Tag tone="action">written by a model</Tag>}
-          {answer.fixture && <Tag tone="action">fixture</Tag>}
+          {answer.by === "model" && <Tag tone="warning">written by a model</Tag>}
+          {answer.fixture && <Tag tone="warning">fixture</Tag>}
         </>
       }
     >
@@ -34,12 +34,12 @@ function Result({ question, answer }: { question: string; answer: Answer }) {
             {answer.connections.map((item) => (
               <span key={item.id} className="row">
                 {item.name}
-                <Tag tone={STATES[item.state].tone}>{STATES[item.state].label}</Tag>
+                <Status tone={STATES[item.state].tone}>{STATES[item.state].label}</Status>
               </span>
             ))}
           </div>
         )}
-        {answer.note && <p className="faint">{answer.note}</p>}
+        {answer.note && <p className="caption">{answer.note}</p>}
         <Markdown text={answer.answer} onLink={confirmLink} />
         {answer.sources && answer.sources.length > 0 && (
           // Open when the passages are the answer.
@@ -48,7 +48,7 @@ function Result({ question, answer }: { question: string; answer: Answer }) {
             <ul className="list loose">
               {answer.sources.map((source) => (
                 <li key={`${source.title}:${source.excerpt}`} className="stack">
-                  <span className="mono faint">{source.title}</span>
+                  <span className="caption">{source.title}</span>
                   <Markdown text={source.excerpt} onLink={confirmLink} />
                 </li>
               ))}
@@ -106,7 +106,7 @@ export default function Ask() {
               if (text.trim() && !asking) void ask(text.trim());
             }}
           >
-            <label className="stack">
+            <label className="field">
               Question about Sunny OS
               <input
                 type="text"
@@ -116,11 +116,11 @@ export default function Ask() {
                 onChange={(e) => setText(e.target.value)}
               />
             </label>
-            <div className="row">
-              <Button type="submit" tone="action" disabled={!text.trim() || asking}>
-                {asking ? "Asking" : "Ask"}
+            <div className="row wrap">
+              <Button type="submit" tone="primary" busy={asking} disabled={!text.trim()}>
+                Ask
               </Button>
-              <span className="faint">
+              <span className="caption">
                 Answers come from Sunny OS's own docs. Your data is not read.
               </span>
             </div>

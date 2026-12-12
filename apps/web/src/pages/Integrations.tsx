@@ -4,12 +4,13 @@ import {
   ago,
   Button,
   clockTime,
-  Empty,
+  ErrorState,
+  type Health,
   Panel,
   Skeleton,
+  Status,
   shortDate,
   Tag,
-  type Tone,
 } from "@sunny-os/ui";
 import { useState } from "react";
 import { api, report, useScope } from "../lib/core";
@@ -19,11 +20,11 @@ import { expiryText } from "./expiry";
 /** Days before expiry at which a key is pointed out. */
 const SOON = 14;
 
-const STATES: Record<Capability["status"], { label: string; tone: Tone }> = {
-  connected: { label: "connected", tone: "sunny" },
-  failing: { label: "failing", tone: "alert" },
-  not_configured: { label: "not configured", tone: "neutral" },
-  unchecked: { label: "not checked", tone: "action" },
+const STATES: Record<Capability["status"], { label: string; tone: Health }> = {
+  connected: { label: "connected", tone: "ok" },
+  failing: { label: "failing", tone: "danger" },
+  not_configured: { label: "not configured", tone: "off" },
+  unchecked: { label: "not checked", tone: "warning" },
 };
 
 const stamp = (value: string) => `${shortDate(value)} ${clockTime(value)}`;
@@ -45,16 +46,19 @@ export default function Integrations() {
   return (
     <Panel
       title="Integrations"
-      className="span-all"
       actions={
         admin && (
-          <Button onClick={() => void check()} disabled={checking}>
-            {checking ? "Checking" : "Check now"}
+          <Button size="sm" busy={checking} onClick={() => void check()}>
+            Check now
           </Button>
         )
       }
     >
-      {list.error && <Empty>{list.error}</Empty>}
+      {list.error && (
+        <ErrorState title="Could not load integrations." onRetry={list.reload}>
+          {list.error}
+        </ErrorState>
+      )}
       {!list.data && !list.error && <Skeleton lines={8} />}
       {list.data && (
         <div className="table-scroll">
@@ -74,8 +78,8 @@ export default function Integrations() {
                   <td>{item.name}</td>
                   <td>
                     <span className="row">
-                      <Tag tone={STATES[item.status].tone}>{STATES[item.status].label}</Tag>
-                      {item.fixture && <Tag tone="action">fixture</Tag>}
+                      <Status tone={STATES[item.status].tone}>{STATES[item.status].label}</Status>
+                      {item.fixture && <Tag>fixture</Tag>}
                     </span>
                   </td>
                   <td className="mono">
@@ -85,7 +89,7 @@ export default function Integrations() {
                       <span className="faint">never</span>
                     )}
                     {item.status === "failing" && (
-                      <div className="faint">
+                      <div className="caption">
                         {item.last_ok ? `last worked ${stamp(item.last_ok)}` : "has not worked"}
                       </div>
                     )}
@@ -93,7 +97,7 @@ export default function Integrations() {
                   <td className="mono">
                     {item.key_expires && item.expires_in_days != null ? (
                       <span
-                        className={item.expires_in_days <= SOON ? "tone-alert tinted" : undefined}
+                        className={item.expires_in_days <= SOON ? "tone-danger tinted" : undefined}
                       >
                         {item.key_expires} · {expiryText(item.expires_in_days)}
                       </span>
@@ -103,9 +107,11 @@ export default function Integrations() {
                   </td>
                   <td>
                     {item.detail}
-                    {item.status !== "connected" && (
-                      <div className="mono faint">{item.settings?.join(" ")}</div>
-                    )}
+                    {item.status !== "connected" && item.settings?.length ? (
+                      <div className="caption">
+                        Set <span className="mono">{item.settings.join(" ")}</span>
+                      </div>
+                    ) : null}
                   </td>
                 </tr>
               ))}

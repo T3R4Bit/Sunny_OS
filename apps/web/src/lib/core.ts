@@ -20,6 +20,12 @@ import { createStore, useStore } from "./store";
 export { unwrap };
 export const api = createClient(window.location.origin, transport.fetcher);
 
+/** A short message over the page. Errors stay longer and are read out at once. */
+export interface Notice {
+  text: string;
+  tone: "info" | "error";
+}
+
 export interface AppState {
   phase: "loading" | "ready" | "signin" | "setup";
   session: SessionInfo | null;
@@ -36,7 +42,7 @@ export interface AppState {
   piRevision: number;
   /** A question typed into the command palette, waiting for the Ask page. */
   question: string | null;
-  notice: string | null;
+  notice: Notice | null;
   confirmUrl: string | null;
 }
 
@@ -62,11 +68,12 @@ export function useScope(scope: string): boolean {
   return useApp((s) => s.session?.scopes?.includes(scope) ?? false);
 }
 
-export const notify = (notice: string) => store.set({ notice });
+export const notify = (text: string, tone: Notice["tone"] = "info") =>
+  store.set({ notice: { text, tone } });
 export const confirmLink = (url: string) => store.set({ confirmUrl: url });
 
 export function report(error: unknown): void {
-  notify(error instanceof Error ? error.message : "Request failed.");
+  notify(error instanceof Error ? error.message : "Request failed.", "error");
 }
 
 // Chat frames bypass the store: only the message being streamed re-renders.

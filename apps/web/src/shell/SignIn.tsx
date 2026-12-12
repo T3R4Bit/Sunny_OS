@@ -58,7 +58,7 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
           <img src="/logo-word.svg" alt="Sunny OS" width="119" height="28" />
         </h1>
         {isDesktop && (
-          <label className="stack">
+          <label className="field">
             Core address
             <input
               type="text"
@@ -69,7 +69,7 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
           </label>
         )}
         {!kiosk && (
-          <label className="stack">
+          <label className="field">
             Username
             <input
               type="text"
@@ -82,7 +82,7 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
             />
           </label>
         )}
-        <label className="stack">
+        <label className="field">
           {kiosk ? "Pi screen key" : "Password"}
           <input
             type="password"
@@ -93,26 +93,35 @@ export default function SignIn({ kiosk }: { kiosk: boolean }) {
           />
         </label>
         {needsCode && (
-          <label className="stack">
+          <label className="field">
             Code from your authenticator app
             <input
               type="text"
               name="code"
               inputMode="numeric"
               autoComplete="one-time-code"
+              // biome-ignore lint/a11y/noAutofocus: the field appears because it is the next step
+              autoFocus
               value={code}
               onChange={(e) => setCode(e.target.value)}
             />
           </label>
         )}
-        {error && <p className="tone-alert tinted">{error}</p>}
-        <Button type="submit" tone="action" disabled={busy || !ready}>
+        {error && (
+          <p className="state-error" role="alert">
+            {error}
+          </p>
+        )}
+        <Button type="submit" tone="primary" busy={busy} disabled={!ready}>
           Sign in
         </Button>
-        <p className="mono faint">
+        <p className="caption">
           {kiosk
-            ? "Make a key with: uv run core pair --name pi --preset kiosk"
-            : "First time? On the computer running Sunny: uv run core set-password"}
+            ? "Make a key on the computer running Sunny: "
+            : "First time? On the computer running Sunny: "}
+          <span className="mono">
+            {kiosk ? "uv run core pair --name pi --preset kiosk" : "uv run core set-password"}
+          </span>
         </p>
       </form>
     </main>

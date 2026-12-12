@@ -15,7 +15,7 @@ export function SplitLinks({ parent, chats }: { parent?: ChatLink | null; chats:
   if (!parent && chats.length === 0) return null;
   return (
     <nav className="row wrap split-links" aria-label="Linked chats">
-      <span className="mono faint">{parent ? "Split from" : "Split into"}</span>
+      <span className="caption">{parent ? "Split from" : "Split into"}</span>
       {(parent ? [parent] : chats).map((chat) => (
         <Link key={chat.id} className="link" to={href(chat)}>
           {chat.title}
@@ -69,7 +69,9 @@ export function SplitButton({
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Split</Button>
+      <Button tone="ghost" size="sm" onClick={() => setOpen(true)}>
+        Split
+      </Button>
       {open && (
         <Dialog title="Split into chats" onClose={() => setOpen(false)}>
           <form
@@ -83,22 +85,34 @@ export function SplitButton({
               Each line starts its own chat and is sent at once. The new chats do not see this
               conversation, use the same folder and tools, and their model calls count as usual.
             </p>
-            <textarea
-              aria-label="Tasks, one per line"
-              rows={5}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-            {tasks.length > LIMIT && <p className="mono tone-alert">Up to {LIMIT} tasks.</p>}
-            <div className="row">
+            <label className="field">
+              Tasks, one per line
+              <textarea
+                rows={5}
+                value={text}
+                aria-invalid={tasks.length > LIMIT || undefined}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <span className="field-hint">
+                {tasks.length > LIMIT ? (
+                  <span className="tone-danger tinted">Up to {LIMIT} tasks.</span>
+                ) : (
+                  `Up to ${LIMIT}.`
+                )}
+              </span>
+            </label>
+            <div className="actions">
               <Button
                 type="submit"
-                tone="action"
-                disabled={busy || tasks.length === 0 || tasks.length > LIMIT}
+                tone="primary"
+                busy={busy}
+                disabled={tasks.length === 0 || tasks.length > LIMIT}
               >
                 {tasks.length > 1 ? `Start ${tasks.length} chats` : "Start chat"}
               </Button>
-              <Button onClick={() => setOpen(false)}>Cancel</Button>
+              <Button tone="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
             </div>
           </form>
         </Dialog>

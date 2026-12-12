@@ -11,16 +11,16 @@ export default function AppUpdate() {
   const available = status.data?.available;
   return (
     <Panel title="Desktop app">
-      <dl className="facts mono">
-        <dt>version</dt>
-        <dd>{status.data?.current ?? "..."}</dd>
-        <dt>newer</dt>
-        <dd>{available ?? "none"}</dd>
+      <dl className="facts">
+        <dt>Version</dt>
+        <dd className="mono">{status.data?.current ?? "…"}</dd>
+        <dt>Newer</dt>
+        <dd className="mono">{available ?? "none"}</dd>
       </dl>
       {available && (
         <Button
-          tone="action"
-          disabled={busy}
+          tone="primary"
+          busy={busy}
           onClick={async () => {
             setBusy(true);
             try {
@@ -31,7 +31,7 @@ export default function AppUpdate() {
             }
           }}
         >
-          {busy ? "Downloading" : `Install ${available} and restart`}
+          Install {available} and restart
         </Button>
       )}
     </Panel>

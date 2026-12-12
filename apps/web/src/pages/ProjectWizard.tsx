@@ -1,6 +1,6 @@
 /** Three questions, a look at what will be made, then the folder. */
 import { type Schemas, unwrap } from "@sunny-os/api";
-import { Button, Dialog, Empty, Skeleton, Tag } from "@sunny-os/ui";
+import { Button, Dialog, Empty, ErrorState, Skeleton, Tag } from "@sunny-os/ui";
 import { useState } from "react";
 import { api, report } from "../lib/core";
 import { useResource } from "../lib/hooks";
@@ -31,7 +31,13 @@ export default function ProjectWizard({ onClose }: { onClose: () => void }) {
   const questions = info.data?.questions ?? [];
   const question = questions[step];
   const body = () => {
-    if (info.error) return <Empty>{info.error}</Empty>;
+    if (info.error) {
+      return (
+        <ErrorState title="The wizard is unavailable." onRetry={info.reload}>
+          {info.error}
+        </ErrorState>
+      );
+    }
     if (!info.data) return <Skeleton lines={4} />;
     if (!info.data.available) return <Empty>{info.data.reason}</Empty>;
     if (plan?.created) {
@@ -39,8 +45,8 @@ export default function ProjectWizard({ onClose }: { onClose: () => void }) {
         <div className="stack" role="status">
           <p>Created {plan.folder}.</p>
           <p className="mono faint command">{plan.path}</p>
-          <div className="row">
-            <Button tone="action" onClick={onClose}>
+          <div className="actions">
+            <Button tone="primary" onClick={onClose}>
               Close
             </Button>
           </div>
@@ -62,17 +68,19 @@ export default function ProjectWizard({ onClose }: { onClose: () => void }) {
               ))}
             </>
           ) : (
-            <p className="tone-alert tinted" role="alert">
+            <p className="tone-danger tinted" role="alert">
               {plan.error}
             </p>
           )}
-          <div className="row">
+          <div className="actions">
             {plan.ok && (
-              <Button tone="action" disabled={busy} onClick={() => void send("/api/wizard/create")}>
+              <Button tone="primary" busy={busy} onClick={() => void send("/api/wizard/create")}>
                 Create folder
               </Button>
             )}
-            <Button onClick={() => setPlan(null)}>Back</Button>
+            <Button tone="ghost" onClick={() => setPlan(null)}>
+              Back
+            </Button>
           </div>
         </div>
       );
@@ -90,10 +98,10 @@ export default function ProjectWizard({ onClose }: { onClose: () => void }) {
           else setStep(step + 1);
         }}
       >
-        <span className="mono faint">
+        <span className="caption">
           Question {step + 1} of {questions.length}
         </span>
-        <label className="stack" key={question.id}>
+        <label className="field" key={question.id}>
           {question.text}
           <input
             type="text"
@@ -112,18 +120,22 @@ export default function ProjectWizard({ onClose }: { onClose: () => void }) {
                 <option key={area} value={area} />
               ))}
             </datalist>
-            <span className="faint">
+            <span className="caption">
               {info.data.areas.length
                 ? `Existing: ${info.data.areas.join(", ")}. A new name makes a new area.`
                 : "No areas yet. This makes the first one."}
             </span>
           </>
         )}
-        <div className="row">
-          <Button type="submit" tone="action" disabled={!value.trim() || busy}>
+        <div className="actions">
+          <Button type="submit" tone="primary" busy={busy} disabled={!value.trim()}>
             {last ? "Preview" : "Next"}
           </Button>
-          {step > 0 && <Button onClick={() => setStep(step - 1)}>Back</Button>}
+          {step > 0 && (
+            <Button tone="ghost" onClick={() => setStep(step - 1)}>
+              Back
+            </Button>
+          )}
         </div>
       </form>
     );
@@ -133,7 +145,7 @@ export default function ProjectWizard({ onClose }: { onClose: () => void }) {
     <Dialog title="New project" onClose={onClose}>
       {info.data?.fixture && (
         <div className="row">
-          <Tag tone="action">fixture folder</Tag>
+          <Tag>fixture folder</Tag>
         </div>
       )}
       {body()}

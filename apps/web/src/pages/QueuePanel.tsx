@@ -1,6 +1,6 @@
 /** What is waiting for the models and speech servers, by class. No prompt text reaches this. */
 import { type Schemas, unwrap } from "@sunny-os/api";
-import { ago, Empty, Panel, Skeleton, Tag, type Tone } from "@sunny-os/ui";
+import { ago, ErrorState, Panel, Skeleton, Tag, type Tone } from "@sunny-os/ui";
 import { useEffect } from "react";
 import { api, useApp } from "../lib/core";
 import { useNow, useResource } from "../lib/hooks";
@@ -8,14 +8,14 @@ import { useNow, useResource } from "../lib/hooks";
 type Lane = Schemas["QueueLane"];
 type Item = Schemas["QueueItem"];
 
-const TONES: Record<Item["priority"], Tone> = { now: "sunny", soon: "action", later: "neutral" };
+const TONES: Record<Item["priority"], Tone> = { now: "brand", soon: "warning", later: "neutral" };
 
 function Row({ item, state, now }: { item: Item; state: "running" | "waiting"; now: number }) {
   const since = ago(item.since, now);
   return (
     <li className="row">
       <span className="grow truncate">{item.kind}</span>
-      <span className="faint">
+      <span className="caption">
         {state}
         {since !== "now" && ` · since ${since}`}
       </span>
@@ -31,7 +31,7 @@ function LaneList({ lane, now }: { lane: Lane; now: number }) {
         {lane.name} · {lane.slots} at a time
       </h3>
       {lane.running.length + lane.waiting.length === 0 ? (
-        <span className="faint">Idle.</span>
+        <span className="caption">Idle.</span>
       ) : (
         <ul className="stack">
           {(["running", "waiting"] as const).flatMap((state) =>
@@ -57,15 +57,19 @@ export default function QueuePanel() {
   }, [revision, reload]);
 
   return (
-    <Panel title="Compute queue" className="span-all">
-      {queue.error && <Empty>{queue.error}</Empty>}
+    <Panel title="Compute queue">
+      {queue.error && (
+        <ErrorState title="Could not load the queue." onRetry={reload}>
+          {queue.error}
+        </ErrorState>
+      )}
       {!queue.data && !queue.error && <Skeleton lines={3} />}
       {queue.data && (
         <div className="stack">
           {queue.data.lanes.map((lane) => (
             <LaneList key={lane.name} lane={lane} now={now} />
           ))}
-          <p className="faint">
+          <p className="caption">
             Work you are waiting on goes first. Chat prompts and Hermes's own scheduled work do not
             pass through this queue.
           </p>

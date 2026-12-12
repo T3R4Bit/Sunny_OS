@@ -3,6 +3,7 @@ import {
   clockTime,
   compact,
   Empty,
+  ErrorState,
   money,
   Panel,
   Skeleton,
@@ -27,7 +28,7 @@ const formats: Record<string, (v: number) => string> = {
   $: (v) => money(v),
 };
 
-function Charts({ series, tone = "sunny" }: { series: Series[]; tone?: ChartTone }) {
+function Charts({ series, tone = "brand" }: { series: Series[]; tone?: ChartTone }) {
   return (
     <div className="charts">
       {series.map((s) => (
@@ -60,7 +61,9 @@ function Projects({ series }: { series: Series[] }) {
           <tr>
             <th>Project (sessions · commits)</th>
             {weeks.map((w) => (
-              <th key={w}>{shortDate(w)}</th>
+              <th key={w} className="num">
+                {shortDate(w)}
+              </th>
             ))}
           </tr>
         </thead>
@@ -72,7 +75,7 @@ function Projects({ series }: { series: Series[] }) {
               <tr key={name}>
                 <th scope="row">{name}</th>
                 {weeks.map((w, i) => (
-                  <td key={w} className="mono">
+                  <td key={w} className="mono num">
                     {sessions?.points[i]?.value ?? 0}
                     <span className="faint"> · {commits?.points[i]?.value ?? 0}</span>
                   </td>
@@ -88,12 +91,12 @@ function Projects({ series }: { series: Series[] }) {
 
 function Body({ section }: { section: StatsSection }) {
   if (section.status === "unconfigured") return <Empty>This source is not configured.</Empty>;
-  if (section.status === "error") return <Empty>This source is unavailable.</Empty>;
+  if (section.status === "error") return <ErrorState title="This source is unavailable." />;
   if (section.id === "money") {
     return (
       <div className="split">
-        <Bars rows={section.bars ?? []} tone="alert" format={(v) => money(v, false)} />
-        <div>
+        <Bars rows={section.bars ?? []} tone="danger" format={(v) => money(v, false)} />
+        <div className="group">
           <h3 className="label">Upcoming bills</h3>
           {section.bills?.length ? (
             <ul className="list">
@@ -101,7 +104,7 @@ function Body({ section }: { section: StatsSection }) {
                 <li key={`${b.name}${b.due}`}>
                   <span className="mono faint">{shortDate(b.due)}</span>
                   <span className="grow">{b.name}</span>
-                  <span className="mono">{money(b.amount)}</span>
+                  <span className="mono num">{money(b.amount)}</span>
                 </li>
               ))}
             </ul>
@@ -119,7 +122,13 @@ function Body({ section }: { section: StatsSection }) {
 
 export default function DeepStats() {
   const stats = useResource<Stats>(() => unwrap(api.GET("/api/stats")), "stats");
-  if (stats.error) return <Empty>Statistics unavailable. {stats.error}</Empty>;
+  if (stats.error) {
+    return (
+      <ErrorState title="Statistics are unavailable." onRetry={stats.reload}>
+        {stats.error}
+      </ErrorState>
+    );
+  }
   if (!stats.data) {
     return (
       <Panel>

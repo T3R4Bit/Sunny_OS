@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export type ChartTone = "sunny" | "alert" | "action";
+export type ChartTone = "brand" | "danger" | "warning";
 
 export interface ChartPoint {
   label: string;
@@ -45,7 +45,7 @@ export function extent(values: (number | null | undefined)[]): [number, number] 
 
 export function Sparkline({
   values,
-  tone = "sunny",
+  tone = "brand",
   label,
 }: {
   values: (number | null | undefined)[];
@@ -64,7 +64,7 @@ export function Sparkline({
 export function LineChart({
   title,
   points,
-  tone = "sunny",
+  tone = "brand",
   format = (v) => String(Math.round(v * 10) / 10),
   ceiling,
 }: {
@@ -145,7 +145,7 @@ export interface BarRow {
 /** Horizontal bars, with an optional quieter bar for the previous period. */
 export function Bars({
   rows,
-  tone = "sunny",
+  tone = "brand",
   format = (v) => String(v),
   max,
 }: {

@@ -110,7 +110,7 @@ test("add, edit, finish and delete a to-do", async ({ page }) => {
   await row("Book the dyno slot").getByRole("checkbox").check();
   await expect(row("Book the dyno slot").getByRole("button", { name: "Edit" })).toHaveCount(0);
   await row("Book the dyno slot").getByRole("button", { name: "Delete" }).click();
-  await row("Book the dyno slot").getByRole("button", { name: "Confirm delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(row("Book the dyno slot")).toHaveCount(0);
 });
 

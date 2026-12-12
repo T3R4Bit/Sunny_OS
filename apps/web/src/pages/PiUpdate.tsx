@@ -1,6 +1,6 @@
 /** Asking the Pi screen to check for, or install, updates. Used in Settings and on the Pi. */
 import { type Schemas, unwrap } from "@sunny-os/api";
-import { ago, Button, Tag } from "@sunny-os/ui";
+import { ago, Button, ErrorState, Status } from "@sunny-os/ui";
 import { useEffect, useState } from "react";
 import { api, report, useApp } from "../lib/core";
 import { useNow, useResource } from "../lib/hooks";
@@ -65,11 +65,20 @@ export function PiUpdateControls({ screen = false }: { screen?: boolean }) {
   return (
     <div className="stack">
       <div className="row wrap">
-        <Button tone="action" disabled={busy} onClick={() => void ask("check")}>
+        <Button
+          tone="primary"
+          busy={busy && state.data?.pending === "check"}
+          disabled={busy}
+          onClick={() => void ask("check")}
+        >
           Check for update
         </Button>
         {waiting > 0 && (
-          <Button disabled={busy} onClick={() => void ask("install")}>
+          <Button
+            busy={busy && state.data?.pending === "install"}
+            disabled={busy}
+            onClick={() => void ask("install")}
+          >
             Install {waiting} update{waiting === 1 ? "" : "s"}
           </Button>
         )}
@@ -77,16 +86,20 @@ export function PiUpdateControls({ screen = false }: { screen?: boolean }) {
       </div>
       {state.data && (
         <div className="row wrap" role="status">
-          <Tag tone={connected(state.data.seen_at, now) ? "action" : "neutral"}>
+          <Status tone={connected(state.data.seen_at, now) ? "ok" : "off"}>
             {connected(state.data.seen_at, now) ? "updater connected" : "updater not seen"}
-          </Tag>
+          </Status>
           <span>{summary(state.data, now)}</span>
         </div>
       )}
       {state.data && waiting > 0 && (
-        <span className="faint mono truncate">{state.data.packages?.join(", ")}</span>
+        <span className="caption mono truncate">{state.data.packages?.join(", ")}</span>
       )}
-      {state.error && <span className="tone-alert tinted">{state.error}</span>}
+      {state.error && (
+        <ErrorState title="Could not read the update state." onRetry={reload}>
+          {state.error}
+        </ErrorState>
+      )}
     </div>
   );
 }
