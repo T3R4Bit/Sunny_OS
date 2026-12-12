@@ -145,6 +145,8 @@ async def test_fixtures_report_every_integration(core):
         "projects",
         "stt",
         "tts",
+        "search",
+        "mail",
         "homeassistant",
     }
     assert items["homeassistant"].status == "connected"

@@ -52,6 +52,7 @@ async def test_fixtures_draw_a_homelab(core):
         "metrics",
         "stt",
         "tts",
+        "search",
     }
 
 

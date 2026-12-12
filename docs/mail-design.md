@@ -1,6 +1,7 @@
 # Mail: design before building
 
-Written 2026-11-29. **Nothing here is built.** It covers the Data ingest item "mail" in
+Written 2026-11-29. **Steps 1 to 3 of the build order were built on 2026-12-08, on a sample mailbox.**
+No real mailbox is read, and the reader still runs inside core. It covers the Data ingest item "mail" in
 [PLAN.md](PLAN.md) and its Security section. The decisions at the end are needed first.
 
 ## Goal
@@ -98,6 +99,12 @@ The summary is still shaped by whoever wrote the message, so it stays untrusted:
 4. Sync, Dovecot and notmuch on TrueNAS, only after the owner approves changes there.
 
 ## Decisions for the owner
+
+**Model (decided 2026-12-08): a local model only.** Not met today: Hermes's main model is a hosted
+one (`nvidia/nemotron-3.5-lightning:free`) and the reader's call (`llm.oneshot`, task
+`title_generation`, provider `auto`) is not pointed anywhere else. Before any real mail is synced:
+run a local model, give the reader its own auxiliary task pointed at it, and confirm in the pinned
+source that it cannot fall back to a hosted provider.
 
 | Question | Conservative default |
 | --- | --- |

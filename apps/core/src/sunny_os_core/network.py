@@ -86,6 +86,7 @@ def endpoints_for(settings: Settings) -> list[Endpoint]:
             Endpoint("homeassistant", "http://homeassistant.example.ts.net:8123"),
             Endpoint("stt", f"{nas}:8000"),
             Endpoint("tts", f"{nas}:8880"),
+            Endpoint("search", f"{nas}:8888"),
         ]
     s = settings
     found = [
@@ -94,6 +95,7 @@ def endpoints_for(settings: Settings) -> list[Endpoint]:
         *(Endpoint("calendar", url) for url in s.calendar_urls),
         Endpoint("stt", s.stt_url),
         Endpoint("tts", s.tts_url),
+        Endpoint("search", s.search_url),
     ]
     for key, url in s.metric_endpoints.items():
         if url == "local":

@@ -73,10 +73,10 @@ async def test_unknown_questions_never_reach_a_model(core, monkeypatch):
 
 
 async def test_unbuilt_integrations_are_said_to_be_missing(core):
-    answer = await core.asker.ask("Do I have any new email?")
-    [mail] = [c for c in answer.connections if c.id == "mail"]
-    assert mail.state == "not_built"
-    assert "Mail is not connected" in answer.answer
+    answer = await core.asker.ask("Can you play music on Spotify?")
+    [spotify] = [c for c in answer.connections if c.id == "spotify"]
+    assert spotify.state == "not_built"
+    assert "Spotify is not connected" in answer.answer
 
 
 async def test_model_saying_not_covered_is_honoured(core, monkeypatch):

@@ -12,6 +12,8 @@ export const GO_KEYS: Record<string, string> = {
   "/observer": "o",
   "/ask": "q",
   "/todos": "t",
+  "/shopping": "l",
+  "/mail": "e",
   "/alarms": "a",
   "/projects": "p",
   "/money": "m",
@@ -55,7 +57,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
   {
     group: "On a page",
     items: [
-      { keys: ["N"], label: "New chat, to-do, alarm or project" },
+      { keys: ["N"], label: "New chat, to-do, shopping item, alarm or project" },
       { keys: ["E"], label: "Edit the dashboard layout" },
       { keys: ["[", "]"], label: "Debrief: earlier or later day" },
     ],
