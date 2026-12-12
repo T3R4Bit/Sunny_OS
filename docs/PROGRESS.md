@@ -115,6 +115,16 @@ sections and a phone menu. No API or core change.
 
 Not tried: a real phone or tablet (only emulated sizes), a screen reader, and the desktop app.
 
+## Hermes 1.0 gateway wire (2026-12-10, stand-in only)
+
+The adapter speaks the gateway wire that Hermes 1.0 uses by default, and the dashboard wire
+otherwise; see `docs/hermes-contract.md`, "Gateway wire (Hermes 1.0)". Four new tests drive it: one
+against a local websocket gateway (detection, attaching once, approval cards from snapshots and
+events, answering one, a stale Stop), one that skips clarifying questions at once, one that waits
+for the ready frame before choosing the wire, and one on the exact parameters of create, rename,
+send, move, model switch with confirmation, and Stop. Each fails on the adapter before its change.
+All Python tests, Ruff and mypy pass. Not tried against a real Hermes 1.0.
+
 ## Budgets
 
 | Budget | Target | Measured | How |

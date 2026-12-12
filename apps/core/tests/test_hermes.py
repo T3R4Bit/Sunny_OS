@@ -9,7 +9,8 @@ import websockets
 from sunny_os_core.clock import Clock
 from sunny_os_core.hermes.base import HermesUnavailable
 from sunny_os_core.hermes.events import SessionMeta, normalize
-from sunny_os_core.hermes.real import RealHermes
+from sunny_os_core.hermes.real import HermesRefused, RealHermes
+from sunny_os_core.schemas import ModelChoice
 
 
 def test_normalize_tool_events():
@@ -183,6 +184,7 @@ def _stand_in(rest):
         return {}
 
     adapter.rpc = rpc
+    adapter._connected.set()  # as after the ready frame, so wire choices need not wait
     return adapter, calls
 
 
@@ -297,6 +299,295 @@ async def test_cards_answered_elsewhere_are_dropped():
     await adapter._watch_pass(watched)
     assert await adapter.approvals() == []
     assert watched == {"a"}
+
+
+async def test_a_gateway_that_owns_sessions_is_spoken_to_in_its_own_wire(monkeypatch):
+    """Hermes 1.0: the dashboard relays /api/ws to the gateway, whose ready frame says so."""
+    received: list[dict] = []
+    resumed = asyncio.Event()
+    prompt = {
+        "kind": "approval",
+        "prompt_id": "p1",
+        "execution_generation": 4,
+        "command": "rm -rf build",
+        "description": "",
+        "choices": ["once", "deny"],
+    }
+    open_prompts = [prompt]
+
+    async def gateway(socket):
+        async def send(frame):
+            await socket.send(json.dumps(frame))
+
+        def event(kind, payload):
+            params = {"type": kind, "session_id": "s1", "payload": payload}
+            return {"jsonrpc": "2.0", "method": "event", "params": params}
+
+        ready = {"type": "gateway.ready", "payload": {"session_authority": True}}
+        await send({"jsonrpc": "2.0", "method": "event", "params": ready})
+        async for raw in socket:
+            frame = json.loads(raw)
+            received.append(frame)
+            method = frame.get("method")
+            reply = {"jsonrpc": "2.0", "id": frame.get("id")}
+            if method == "session.active_list":
+                # Listed first: a session core may not open must not hide the ones after it.
+                hidden = {"id": "s0", "session_key": "s0", "status": "working"}
+                row = {"id": "s1", "session_key": "s1", "status": "waiting"}
+                await send({**reply, "result": {"sessions": [hidden, row]}})
+            elif method == "session.resume" and frame["params"]["session_id"] == "s0":
+                refusal = {"code": 4001, "message": "permission_denied"}
+                refusal["data"] = {"reason": "permission_denied"}
+                await send({**reply, "error": refusal})
+            elif method == "session.resume":
+                snapshot = {
+                    "session_id": "s1",
+                    "stored_session_id": "s1",
+                    "revision": 3,
+                    "execution_generation": 4,
+                    "running": True,
+                    "prompts": list(open_prompts),
+                }
+                await send({**reply, "result": snapshot})
+                resumed.set()
+            elif method == "approval.respond":
+                open_prompts[:] = [{**prompt, "prompt_id": "p2"}]
+                await send({**reply, "result": {"status": "resolved", "prompt_id": "p1"}})
+                await send(event("approval.settled", {"prompt_id": "p1"}))
+                await send(event("approval.request", open_prompts[0]))
+            elif method == "session.interrupt":
+                # The turn ended meanwhile: its approval settles and the stop is stale.
+                await send(event("approval.settled", {"prompt_id": "p2"}))
+                refusal = {"code": 4001, "message": "stale_generation"}
+                refusal["data"] = {"reason": "stale_generation"}
+                await send({**reply, "error": refusal})
+            else:
+                await send({**reply, "result": {}})
+
+    pause = asyncio.sleep
+    monkeypatch.setattr(asyncio, "sleep", lambda delay: pause(min(delay, 0.01)))
+    async with websockets.serve(gateway, "127.0.0.1", 0) as server:
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        http = httpx.AsyncClient(base_url=url, transport=httpx.MockTransport(_no_rows))
+        adapter = RealHermes(url, "token", ["default"], Clock(), http)
+        await adapter.start()
+        try:
+            await asyncio.wait_for(resumed.wait(), 5)
+            for _ in range(100):
+                if await adapter.approvals():
+                    break
+                await asyncio.sleep(0.02)
+            (card,) = await adapter.approvals()
+            assert (card.id, card.command, card.choices) == ("p1", "rm -rf build", ["once", "deny"])
+
+            await adapter.respond_approval("p1", "once")
+            for _ in range(100):
+                if [a.id for a in await adapter.approvals()] == ["p2"]:
+                    break
+                await asyncio.sleep(0.02)
+            assert [a.id for a in await adapter.approvals()] == ["p2"]
+
+            await adapter.interrupt("default", "s1")
+            assert await adapter.approvals() == []
+            assert adapter.wire == "gateway"
+        finally:
+            await adapter.stop()
+
+    sent = [(f["method"], f.get("params")) for f in received if "method" in f]
+    methods = {method for method, _ in sent}
+    assert "session.activate" not in methods
+    resumes = [params for method, params in sent if method == "session.resume"]
+    # One attach per session from the watch: a gateway settles cards itself, so no re-reads.
+    assert resumes.count({"session_id": "s1", "omit_messages": True}) == 1
+    assert resumes.count({"session_id": "s0", "omit_messages": True}) == 1
+    answer = {"session_id": "s1", "execution_generation": 4, "prompt_id": "p1", "choice": "once"}
+    assert ("approval.respond", answer) in sent
+    assert ("session.interrupt", {"session_id": "s1", "execution_generation": 4}) in sent
+
+
+async def test_a_gateways_clarifying_questions_are_skipped_at_once(monkeypatch):
+    """Sunny shows no clarify card, so a turn must not sit out Hermes's clarify timeout."""
+    received: list[dict] = []
+    skipped = asyncio.Event()
+    question = {
+        "kind": "clarify",
+        "prompt_id": "c1",
+        "execution_generation": 2,
+        "question": "Which folder?",
+        "choices": ["src", "docs"],
+        "multi_select": False,
+        "timeout_s": 90,
+    }
+
+    async def gateway(socket):
+        async def send(frame):
+            await socket.send(json.dumps(frame))
+
+        def event(kind, payload):
+            params = {"type": kind, "session_id": "s1", "payload": payload}
+            return {"jsonrpc": "2.0", "method": "event", "params": params}
+
+        ready = {"type": "gateway.ready", "payload": {"session_authority": True}}
+        await send({"jsonrpc": "2.0", "method": "event", "params": ready})
+        async for raw in socket:
+            frame = json.loads(raw)
+            received.append(frame)
+            method = frame.get("method")
+            reply = {"jsonrpc": "2.0", "id": frame.get("id")}
+            if method == "session.active_list":
+                row = {"id": "s1", "session_key": "s1", "status": "waiting"}
+                await send({**reply, "result": {"sessions": [row]}})
+            elif method == "session.resume":
+                # Asked while core was away: the snapshot lists it.
+                snapshot = {
+                    "session_id": "s1",
+                    "stored_session_id": "s1",
+                    "revision": 1,
+                    "execution_generation": 2,
+                    "running": True,
+                    "prompts": [question],
+                }
+                await send({**reply, "result": snapshot})
+            elif method == "clarify.respond":
+                prompt_id = frame["params"]["prompt_id"]
+                await send({**reply, "result": {"status": "resolved", "prompt_id": prompt_id}})
+                settled = {"prompt_id": prompt_id, "execution_generation": 2}
+                await send(event("clarify.settled", settled))
+                if prompt_id == "c1":
+                    # The turn's next question arrives as an event.
+                    await send(event("clarify.request", {**question, "prompt_id": "c2"}))
+                else:
+                    skipped.set()
+            else:
+                await send({**reply, "result": {}})
+
+    pause = asyncio.sleep
+    monkeypatch.setattr(asyncio, "sleep", lambda delay: pause(min(delay, 0.01)))
+    async with websockets.serve(gateway, "127.0.0.1", 0) as server:
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        http = httpx.AsyncClient(base_url=url, transport=httpx.MockTransport(_no_rows))
+        adapter = RealHermes(url, "token", ["default"], Clock(), http)
+        await adapter.start()
+        try:
+            await asyncio.wait_for(skipped.wait(), 5)
+            assert await adapter.approvals() == []
+        finally:
+            await adapter.stop()
+
+    answers = [f["params"] for f in received if f.get("method") == "clarify.respond"]
+    skip = {"session_id": "s1", "execution_generation": 2, "answer": ""}
+    assert answers == [{**skip, "prompt_id": "c1"}, {**skip, "prompt_id": "c2"}]
+
+
+async def test_the_wire_is_chosen_after_the_ready_frame():
+    """A chat made while the socket is still opening is built for the wire that answers."""
+    received: list[dict] = []
+
+    async def gateway(socket):
+        await asyncio.sleep(0.3)  # the chat is asked for before this frame arrives
+        ready = {"type": "gateway.ready", "payload": {"session_authority": True}}
+        await socket.send(json.dumps({"jsonrpc": "2.0", "method": "event", "params": ready}))
+        async for raw in socket:
+            frame = json.loads(raw)
+            received.append(frame)
+            result = {}
+            if frame.get("method") == "session.create":
+                result = {"session_id": "s1", "stored_session_id": "s1", "revision": 1}
+            await socket.send(json.dumps({"jsonrpc": "2.0", "id": frame["id"], "result": result}))
+
+    async with websockets.serve(gateway, "127.0.0.1", 0) as server:
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        http = httpx.AsyncClient(base_url=url, transport=httpx.MockTransport(_no_rows))
+        adapter = RealHermes(url, "token", ["default"], Clock(), http)
+        await adapter.start()
+        try:
+            assert (await adapter.create_session("default", None, None, "req")).id == "s1"
+        finally:
+            await adapter.stop()
+
+    (create,) = [f for f in received if f.get("method") == "session.create"]
+    assert create["params"] == {"profile": "default", "source": "gui", "request_id": "req"}
+
+
+async def test_gateway_edits_name_the_revision_and_turn_they_were_made_against():
+    adapter, calls = _stand_in(_no_rows)
+    adapter._canonical = True
+    fences = {"revision": 5, "execution_generation": 2, "running": False}
+    refusals: list[HermesRefused] = []
+
+    async def rpc(method, params, **_):
+        calls.append((method, {k: v for k, v in params.items() if v is not None}))
+        if method in ("session.create", "session.resume"):
+            sid = "new" if method == "session.create" else params["session_id"]
+            return {"session_id": sid, "stored_session_id": sid, "prompts": [], **fences}
+        if method == "session.mutate":
+            if refusals:
+                raise refusals.pop(0)
+            if params["operation"] == "model" and "confirm" not in params["payload"]:
+                return {"confirm_required": True, "confirm": "tok", "confirm_message": "Costs more"}
+            return {"session_id": params["session_id"], "operation": params["operation"]}
+        if method == "prompt.submit":
+            return {"status": "started"}
+        return {}
+
+    def mutations():
+        return [params for method, params in calls if method == "session.mutate"]
+
+    adapter.rpc = rpc
+
+    # Made bare, then named: a titled create would reopen a chat already holding the title.
+    created = await adapter.create_session("default", "/work", "Plans", "req", "parent")
+    assert created.id == "new"
+    create = {"profile": "default", "cwd": "/work", "cwd_explicit": True, "source": "gui"}
+    assert calls[0] == ("session.create", {**create, "request_id": "req"})
+    (rename,) = mutations()
+    assert (rename["operation"], rename["payload"]) == ("rename", {"title": "Plans"})
+    assert rename["expected_revision"] == 5 and "expected_generation" not in rename
+
+    # The receipt's "started" reads as the dashboard's "streaming".
+    assert await adapter.submit("default", "new", "hi") == ("new", "streaming")
+    method, submitted = calls[-1]
+    assert method == "prompt.submit" and set(submitted) == {"session_id", "text", "submission_id"}
+
+    # A stale fence is retried once, with the fresh values the refusal carries.
+    stale = {"reason": "revision_conflict", "revision": 9, "execution_generation": 3}
+    refusals.append(HermesRefused("revision_conflict", "revision_conflict", stale))
+    await adapter.move_chat("default", "new", "/elsewhere")
+    first, second = mutations()[-2:]
+    assert (first["expected_revision"], first["expected_generation"]) == (5, 2)
+    assert (second["expected_revision"], second["expected_generation"]) == (9, 3)
+    assert (
+        second["payload"] == {"cwd": "/elsewhere"} and second["request_id"] != first["request_id"]
+    )
+
+    # A guarded model waits for the yes; with it, the token Hermes gave is sent back.
+    choice = ModelChoice(provider="openrouter", model="big")
+    asked = await adapter.set_chat_model("new", choice)
+    assert (asked.applied, asked.confirm_message) == (False, "Costs more")
+    assert (
+        await adapter.set_chat_model("new", choice.model_copy(update={"confirm": True}))
+    ).applied
+    assert mutations()[-1]["payload"] == {
+        "model": "big",
+        "provider": "openrouter",
+        "confirm": "tok",
+    }
+
+    # A chat with no stored row is renamed through the gateway too.
+    await adapter.update_chat("default", "new", "Renamed", None)
+    assert mutations()[-1]["payload"] == {"title": "Renamed"}
+
+    # Stop names the running turn, and an idle chat is left alone.
+    before = len(calls)
+    await adapter.interrupt("default", "new")
+    assert [method for method, _ in calls[before:]] == ["session.resume"]
+    fences["running"] = True
+    await adapter.interrupt("default", "new")
+    assert calls[-1] == ("session.interrupt", {"session_id": "new", "execution_generation": 2})
+
+    # A refused name leaves the chat made, untitled.
+    refusals.append(HermesRefused("admission_conflict", "admission_conflict", {"reason": "x"}))
+    assert (await adapter.create_session("default", None, "Plans", "req-2")).id == "new"
 
 
 async def test_unconfigured_hermes_degrades_without_crashing(tmp_path):

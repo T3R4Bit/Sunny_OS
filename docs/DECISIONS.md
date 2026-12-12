@@ -14,7 +14,8 @@ text was renamed too; the text as received is in the first commit.
 Alternative: ask first; not worth blocking, the intent was unambiguous.
 
 **Hermes pin `v0.23.4`.** The newest stable tag. The repo also carries `v2026.x` date tags whose
-newest (`v2026.9.24`) is version 0.21.5, and many `rc`/`canary` tags, which were ignored.
+newest (`v2026.9.24`) is version 0.21.5, and many `rc`/`canary` tags, which were ignored. Moved to
+`v1.0.0` on 2026-12-10 for the gateway wire; the dashboard wire's rows keep their `v0.23.4` lines.
 
 **Node 26, Python 3.12, TypeScript 5.9.** Node 26 is the current LTS. TypeScript 7 was available but
 `openapi-typescript` uses the 5.x compiler API.
@@ -111,6 +112,33 @@ the request is the protocol's primary path. Unverified live.
 **Core watches other clients' sessions** by polling `session.active_list` and calling
 `session.activate`, which adds a viewer. Without this the Observer sees only sessions core started.
 Side effect to confirm live: an attached viewer keeps a session from being reaped.
+
+**Core speaks both Hermes wires** (2026-12-10). Hermes 1.0 (released 2026-12-08) relays the
+dashboard's `/api/ws` to the gateway by default, and the gateway refuses most chat calls core made
+before: new chats, sending to a chat that was not open, Stop, moving a chat, renaming an empty chat
+and switching a chat's model. Approval cards would also vanish within 5 seconds. Core now reads
+`session_authority` from `gateway.ready` and uses the gateway's shapes on that connection, and the
+old ones elsewhere, so the installed 0.23.3 keeps working and an upgrade needs no setting.
+Alternative: set `dashboard.sessions: legacy` on Hermes, which keeps the old wire but is deprecated
+and keeps gateway-run turns out of sight.
+
+**On a gateway, a new chat is made untitled, then renamed** (2026-12-10). A titled create there
+reopens any chat already holding the title. A failed rename is logged and the chat is kept; Hermes
+titles it after the first reply. Split chats send no parent link, which the gateway does not take;
+core's own `chat_splits` table already links them.
+
+**On a gateway, Stop and edits read the session first** (2026-12-10). Stop names the running turn
+and edits name the revision, so core resumes the chat (it is already attached, so this is a
+snapshot read) and uses its `execution_generation` and `revision`. A refusal for a stale value
+carries the fresh one and is retried once. A stale Stop means the turn already ended and counts as
+done. A model the gateway guards is sent again with its token only when the owner already said yes.
+
+**On a gateway, clarifying questions are skipped at once** (2026-12-10). Core shows no clarify
+card. On the dashboard wire it declines the `clarify` server request. On a gateway it answers each
+`clarify.request`, and each open question a resume lists, with an empty answer, which Hermes reads
+as a skip. Unanswered, each question held the turn for Hermes's clarify timeout (90 s by default in
+1.0) with nothing on screen. This also skips a question that another client watching the same chat
+could have answered. Alternative: show the question in Sunny.
 
 **All model calls use `llm.oneshot`.** It has no tools, so night jobs structurally cannot create
 tools, send messages or push. Alternative: agent sessions with a restricted toolset.
