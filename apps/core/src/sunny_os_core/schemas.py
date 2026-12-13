@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import ipaddress
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 
 class Model(BaseModel):
@@ -1406,7 +1407,95 @@ MachineAddress = Annotated[
         strip_whitespace=True, max_length=253, pattern=r"^[A-Za-z0-9][A-Za-z0-9.:_-]*$"
     ),
 ]
-MachineKind = Literal["server", "computer", "phone", "tablet", "tv", "display", "other"]
+MachineKind = Literal[
+    "router",
+    "switch",
+    "access_point",
+    "server",
+    "computer",
+    "phone",
+    "tablet",
+    "tv",
+    "display",
+    "other",
+]
+#: A short name the owner gives a device, network or what runs on a device.
+MachineName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^\r\n]*$"),
+]
+#: Core's id for a device or network, or ``internet`` for where the internet comes in.
+MachineRef = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=40, pattern=r"^[a-z0-9-]*$")
+]
+INTERNET = "internet"
+
+
+def _subnet(value: str) -> str:
+    if not value:
+        return value
+    try:
+        return str(ipaddress.ip_network(value, strict=False))
+    except ValueError as error:
+        raise ValueError("a subnet is written like 192.168.1.0/24") from error
+
+
+LinkMedium = Literal["cable", "wifi", "vpn"]
+#: The negotiated speed of a cable. Empty when not known, or not a cable.
+LinkSpeed = Literal["", "100M", "1G", "2.5G", "5G", "10G", "25G"]
+
+
+class MachineUplink(Model):
+    """What a device is plugged into, or reaches over Wi-Fi or a VPN."""
+
+    #: Another device's id, or ``internet`` for the modem or router the internet comes in on.
+    to: Annotated[MachineRef, StringConstraints(min_length=1)]
+    medium: LinkMedium = "cable"
+    speed: LinkSpeed = ""
+
+
+class MachinePart(Model):
+    """A piece of a device's hardware: ``64 GB DDR4``, with ``ECC`` as its note."""
+
+    kind: Literal["cpu", "memory", "gpu", "network", "storage", "other"] = "other"
+    name: MachineName
+    note: MachineText = ""
+
+
+class MachineItem(Model):
+    """Something that runs or is kept on a device."""
+
+    kind: Literal["app", "vm", "container", "pool", "share"] = "app"
+    name: MachineName
+    #: Where it answers, written as the owner likes: ``192.168.1.20``, ``:8096``. No spaces.
+    address: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=100, pattern=r"^\S*$")
+    ] = ""
+    note: MachineText = ""
+
+
+class LocalNetworkIn(Model):
+    """One of the owner's networks: the LAN, or a VLAN. Empty ``id`` for a new one."""
+
+    id: MachineRef = ""
+    name: Annotated[MachineName, StringConstraints(max_length=40)]
+    subnet: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=50), AfterValidator(_subnet)
+    ] = ""
+    vlan: int | None = Field(default=None, ge=1, le=4094)
+    note: MachineText = ""
+
+
+class LocalNetwork(LocalNetworkIn):
+    id: Annotated[MachineRef, StringConstraints(min_length=1)]
+
+
+class LocalNetworksIn(Model):
+    networks: list[LocalNetworkIn] = Field(default_factory=list, max_length=16)
+
+
+class LocalNetworks(Model):
+    networks: list[LocalNetwork]
 
 
 class MachineLogin(Model):
@@ -1424,16 +1513,22 @@ class MachineLogin(Model):
 
 
 class MachineIn(Model):
-    name: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^\r\n]*$"
-        ),
-    ]
+    name: MachineName
     kind: MachineKind = "computer"
     addresses: list[MachineAddress] = Field(min_length=1, max_length=6)
     note: MachineText = ""
     logins: list[MachineLogin] = Field(default_factory=list, max_length=12)
+    #: The maker and model, or "Custom build".
+    model: MachineText = ""
+    #: The operating system and its version.
+    os: MachineText = ""
+    #: The id of the network it sits on, from the owner's networks.
+    network: MachineRef = ""
+    uplink: MachineUplink | None = None
+    #: Sunny OS core runs on this device. At most one device says so.
+    core: bool = False
+    hardware: list[MachinePart] = Field(default_factory=list, max_length=12)
+    items: list[MachineItem] = Field(default_factory=list, max_length=40)
 
 
 class Machine(MachineIn):
@@ -1450,6 +1545,7 @@ class MachineShare(Model):
 
 class MachineList(Model):
     machines: list[Machine]
+    networks: list[LocalNetwork] = Field(default_factory=list)
     share: MachineShare
 
 

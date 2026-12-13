@@ -113,6 +113,22 @@ Context, Agents, Memory and History, voice behind its setting, and `GET /api/fac
 
 Not tried: voice with a real speech server or microphone, a real phone, a screen reader.
 
+## Network diagram (2026-12-13, fixtures only)
+
+The homelab drawn on the Network page from the device list: networks, what each device connects to
+and how, hardware, what runs on it, and the device Sunny OS runs on.
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome, Ruff), typecheck (tsc, mypy) | Clean |
+| Python tests | 562 pass, 15 of them new |
+| TypeScript tests | 67 pass, 10 of them new (the layout) |
+| Playwright, installed Chrome, against a fixture core on port 8796 | `assistant` 14 (1 new) and `pages` 23 pass |
+| Initial web JS | 96 KB gzipped |
+
+Port 8788 was taken by another run, so the suites ran against a separate core with
+`SUNNY_OS_E2E_URL`. Not tried: the owner's real lab, a phone, a screen reader.
+
 ## Devices and logins (2026-12-12, fixtures only)
 
 The owner's devices and their logins on the Network page, joined into the map and sent to Hermes as

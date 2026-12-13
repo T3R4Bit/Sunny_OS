@@ -2532,6 +2532,136 @@
         "title": "LiveSession",
         "type": "object"
       },
+      "LocalNetwork": {
+        "properties": {
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "subnet": {
+            "default": "",
+            "maxLength": 50,
+            "title": "Subnet",
+            "type": "string"
+          },
+          "vlan": {
+            "anyOf": [
+              {
+                "maximum": 4094.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vlan"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LocalNetwork",
+        "type": "object"
+      },
+      "LocalNetworkIn": {
+        "description": "One of the owner's networks: the LAN, or a VLAN. Empty ``id`` for a new one.",
+        "properties": {
+          "id": {
+            "default": "",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "subnet": {
+            "default": "",
+            "maxLength": 50,
+            "title": "Subnet",
+            "type": "string"
+          },
+          "vlan": {
+            "anyOf": [
+              {
+                "maximum": 4094.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vlan"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "LocalNetworkIn",
+        "type": "object"
+      },
+      "LocalNetworks": {
+        "properties": {
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/LocalNetwork"
+            },
+            "title": "Networks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "networks"
+        ],
+        "title": "LocalNetworks",
+        "type": "object"
+      },
+      "LocalNetworksIn": {
+        "properties": {
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/LocalNetworkIn"
+            },
+            "maxItems": 16,
+            "title": "Networks",
+            "type": "array"
+          }
+        },
+        "title": "LocalNetworksIn",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "client": {
@@ -2667,13 +2797,37 @@
             "title": "Addresses",
             "type": "array"
           },
+          "core": {
+            "default": false,
+            "title": "Core",
+            "type": "boolean"
+          },
+          "hardware": {
+            "items": {
+              "$ref": "#/components/schemas/MachinePart"
+            },
+            "maxItems": 12,
+            "title": "Hardware",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MachineItem"
+            },
+            "maxItems": 40,
+            "title": "Items",
+            "type": "array"
+          },
           "kind": {
             "default": "computer",
             "enum": [
+              "router",
+              "switch",
+              "access_point",
               "server",
               "computer",
               "phone",
@@ -2693,11 +2847,25 @@
             "title": "Logins",
             "type": "array"
           },
+          "model": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Model",
+            "type": "string"
+          },
           "name": {
             "maxLength": 60,
             "minLength": 1,
             "pattern": "^[^\\r\\n]*$",
             "title": "Name",
+            "type": "string"
+          },
+          "network": {
+            "default": "",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "Network",
             "type": "string"
           },
           "note": {
@@ -2706,6 +2874,23 @@
             "pattern": "^[^\\r\\n]*$",
             "title": "Note",
             "type": "string"
+          },
+          "os": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Os",
+            "type": "string"
+          },
+          "uplink": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineUplink"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2768,9 +2953,33 @@
             "title": "Addresses",
             "type": "array"
           },
+          "core": {
+            "default": false,
+            "title": "Core",
+            "type": "boolean"
+          },
+          "hardware": {
+            "items": {
+              "$ref": "#/components/schemas/MachinePart"
+            },
+            "maxItems": 12,
+            "title": "Hardware",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MachineItem"
+            },
+            "maxItems": 40,
+            "title": "Items",
+            "type": "array"
+          },
           "kind": {
             "default": "computer",
             "enum": [
+              "router",
+              "switch",
+              "access_point",
               "server",
               "computer",
               "phone",
@@ -2790,6 +2999,81 @@
             "title": "Logins",
             "type": "array"
           },
+          "model": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "network": {
+            "default": "",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "Network",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "os": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Os",
+            "type": "string"
+          },
+          "uplink": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineUplink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "addresses"
+        ],
+        "title": "MachineIn",
+        "type": "object"
+      },
+      "MachineItem": {
+        "description": "Something that runs or is kept on a device.",
+        "properties": {
+          "address": {
+            "default": "",
+            "maxLength": 100,
+            "pattern": "^\\S*$",
+            "title": "Address",
+            "type": "string"
+          },
+          "kind": {
+            "default": "app",
+            "enum": [
+              "app",
+              "vm",
+              "container",
+              "pool",
+              "share"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "name": {
             "maxLength": 60,
             "minLength": 1,
@@ -2806,10 +3090,9 @@
           }
         },
         "required": [
-          "name",
-          "addresses"
+          "name"
         ],
-        "title": "MachineIn",
+        "title": "MachineItem",
         "type": "object"
       },
       "MachineList": {
@@ -2819,6 +3102,13 @@
               "$ref": "#/components/schemas/Machine"
             },
             "title": "Machines",
+            "type": "array"
+          },
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/LocalNetwork"
+            },
+            "title": "Networks",
             "type": "array"
           },
           "share": {
@@ -2884,6 +3174,43 @@
         "title": "MachineLogin",
         "type": "object"
       },
+      "MachinePart": {
+        "description": "A piece of a device's hardware: ``64 GB DDR4``, with ``ECC`` as its note.",
+        "properties": {
+          "kind": {
+            "default": "other",
+            "enum": [
+              "cpu",
+              "memory",
+              "gpu",
+              "network",
+              "storage",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MachinePart",
+        "type": "object"
+      },
       "MachineShare": {
         "description": "Whether Sunny has the list as it is now.",
         "properties": {
@@ -2918,6 +3245,47 @@
           "state"
         ],
         "title": "MachineShare",
+        "type": "object"
+      },
+      "MachineUplink": {
+        "description": "What a device is plugged into, or reaches over Wi-Fi or a VPN.",
+        "properties": {
+          "medium": {
+            "default": "cable",
+            "enum": [
+              "cable",
+              "wifi",
+              "vpn"
+            ],
+            "title": "Medium",
+            "type": "string"
+          },
+          "speed": {
+            "default": "",
+            "enum": [
+              "",
+              "100M",
+              "1G",
+              "2.5G",
+              "5G",
+              "10G",
+              "25G"
+            ],
+            "title": "Speed",
+            "type": "string"
+          },
+          "to": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "title": "MachineUplink",
         "type": "object"
       },
       "MailData": {
@@ -8285,6 +8653,48 @@
           }
         },
         "summary": "Import Machines",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
+    "/api/machines/networks": {
+      "put": {
+        "description": "Replaces the whole list. Devices on a network that is taken out are left on none.",
+        "operationId": "set_networks_api_machines_networks_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalNetworksIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalNetworks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Networks",
         "tags": [
           "machines"
         ]

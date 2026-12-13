@@ -18,7 +18,17 @@ from sunny_os_core.machines import (
     read_tailscale,
     skill_text,
 )
-from sunny_os_core.schemas import Machine, MachineIn, MachineLogin
+from sunny_os_core.schemas import (
+    INTERNET,
+    LocalNetwork,
+    LocalNetworkIn,
+    Machine,
+    MachineIn,
+    MachineItem,
+    MachineLogin,
+    MachinePart,
+    MachineUplink,
+)
 
 TAILSCALE = """
 100.64.0.7    nas            owner@  linux    active; direct 192.168.1.10:41641, tx 1 rx 2
@@ -86,6 +96,9 @@ def test_names_and_addresses_belong_to_one_device(store):
         {"logins": [{"user": "a", "kept_at": "-----BEGIN OPENSSH PRIVATE KEY-----"}]},
         {"logins": [{"user": "a", "note": "use core-own-token-value here"}]},
         {"addresses": ["100.64.0.7", "core-own-token-value"]},
+        {"os": "Debian core-own-token-value"},
+        {"hardware": [{"name": "disk", "note": "core-own-token-value"}]},
+        {"items": [{"name": "app", "address": "core-own-token-value"}]},
     ],
 )
 def test_keys_and_cores_own_secrets_are_refused(store, entry):
@@ -104,11 +117,70 @@ def test_keys_and_cores_own_secrets_are_refused(store, entry):
         {"logins": [{"user": "a b"}]},
         {"logins": [{"user": "root:secret"}]},
         {"logins": [{"user": "a", "port": 0}]},
+        {"uplink": {"to": "Router"}},
+        {"uplink": {"to": "m-1", "speed": "3G"}},
+        {"items": [{"name": "app", "address": "two words"}]},
+        {"hardware": [{"name": ""}]},
     ],
 )
 def test_only_plain_single_line_values_fit(bad):
     with pytest.raises(ValidationError):
         nas(**bad)
+
+
+def wired(to, medium="cable", speed="1G"):
+    return MachineUplink(to=to, medium=medium, speed=speed)
+
+
+def test_a_device_connects_through_another_but_never_in_a_loop(store):
+    router = store.add(
+        nas(name="Router", kind="router", addresses=["10.0.0.1"], uplink=wired(INTERNET))
+    )
+    switch = store.add(nas(name="Switch", addresses=["10.0.0.2"], uplink=wired(router.id)))
+    box = store.add(nas(uplink=wired(switch.id, speed="2.5G")))
+    with pytest.raises(MachineRefused, match="Switch already connects through this device"):
+        store.update(router.id, nas(name="Router", addresses=["10.0.0.1"], uplink=wired(switch.id)))
+    with pytest.raises(MachineRefused, match="cannot connect through itself"):
+        store.update(box.id, nas(uplink=wired(box.id)))
+    with pytest.raises(MachineRefused, match="not in the list"):
+        store.add(nas(name="Lost", addresses=["10.0.0.9"], uplink=wired("m-nope")))
+    assert store.update(box.id, nas(uplink=wired(router.id, "wifi", "")))
+
+
+def test_deleting_a_device_keeps_what_connected_through_it(store):
+    switch = store.add(nas(name="Switch", addresses=["10.0.0.2"]))
+    box = store.add(nas(uplink=wired(switch.id)))
+    assert store.delete(switch.id)
+    kept = store.get(box.id)
+    assert kept is not None and kept.uplink is None and kept.name == "NAS"
+
+
+def test_sunny_os_runs_on_one_device(store):
+    first = store.add(nas(core=True))
+    second = store.add(nas(name="Other", addresses=["100.64.0.8"], core=True))
+    assert [m.name for m in store.all() if m.core] == ["Other"]
+    store.update(first.id, nas(core=True))
+    assert store.get(second.id).core is False and store.get(first.id).core is True
+
+
+def test_networks_keep_their_ids_and_a_removed_one_leaves_its_devices(store):
+    lan, iot = store.set_networks(
+        [LocalNetworkIn(name="LAN", subnet="192.168.1.7/24"), LocalNetworkIn(name="IoT", vlan=40)]
+    )
+    assert lan.subnet == "192.168.1.0/24" and lan.id.startswith("n-")
+    box = store.add(nas(network=iot.id))
+    with pytest.raises(MachineRefused, match="not in the list of networks"):
+        store.add(nas(name="Other", addresses=["10.0.0.9"], network="n-nope"))
+    renamed = LocalNetworkIn(**(lan.model_dump() | {"name": "Home"}))
+    (home,) = store.set_networks([renamed])
+    assert home.id == lan.id
+    assert store.get(box.id).network == ""
+    with pytest.raises(MachineRefused, match="two networks are called LAN"):
+        store.set_networks([LocalNetworkIn(name="LAN"), LocalNetworkIn(name="lan")])
+    with pytest.raises(ValidationError, match=r"192\.168\.1\.0/24"):
+        LocalNetworkIn(name="Bad", subnet="192.168.1")
+    with pytest.raises(ValidationError):
+        LocalNetworkIn(name="Bad", vlan=4095)
 
 
 # ── import ────────────────────────────────────────────────────────────────────
@@ -164,6 +236,30 @@ def test_the_skill_says_whose_each_login_is():
     assert "(**owner only**): user admin, port 22, password, kept at Vaultwarden" in text
     assert text.startswith(f'---\nname: {SKILL}\ndescription: "{DESCRIPTION}"\n---\n')
     assert MARKER in text and len(DESCRIPTION) <= 60
+
+
+def test_the_skill_says_what_a_device_is_where_it_connects_and_what_it_runs():
+    lan = LocalNetworkIn(name="LAN", subnet="192.168.1.0/24", vlan=10).model_dump() | {"id": "n-1"}
+    switch = Machine(id="m-1", **nas(name="Switch", addresses=["10.0.0.2"]).model_dump())
+    box = nas(
+        model="Custom build",
+        os="TrueNAS 25.10",
+        core=True,
+        network="n-1",
+        uplink=wired("m-1", speed="2.5G"),
+        hardware=[MachinePart(kind="cpu", name="Ryzen 5")],
+        items=[
+            MachineItem(name="Jellyfin", address=":8096"),
+            MachineItem(kind="pool", name="tank"),
+        ],
+    )
+    text = skill_text([switch, Machine(id="m-2", **box.model_dump())], [LocalNetwork(**lan)])
+    assert "- Model and system: Custom build · TrueNAS 25.10" in text
+    assert "- Sunny OS core runs here." in text
+    assert "- Network: LAN (192.168.1.0/24, VLAN 10)" in text
+    assert "- Connects to: Switch by cable, 2.5G" in text
+    assert "- Runs or keeps: Jellyfin (app, :8096); tank (pool)" in text
+    assert "Ryzen" not in text
 
 
 class Hermes:
@@ -343,3 +439,42 @@ async def test_the_map_joins_listed_devices_with_what_core_calls(core):
     assert [s.id for s in hosts["m700"].services] == ["metrics"]
     assert hosts["Phone"].scope == "tailnet" and hosts["Phone"].services == []
     assert "hidden" not in found.model_dump_json()
+
+
+async def test_the_device_core_runs_on_takes_its_folders(core):
+    await core.capabilities.check()
+    core.machines.add(nas(name="Storage", addresses=["nas.example.ts.net"], core=True))
+    hosts = {h.name: h for h in core.network_map().hosts}
+    assert "This machine" not in hosts
+    storage = hosts["Storage"]
+    assert storage.scope == "core" and storage.address == "nas.example.ts.net"
+    assert {"vault", "hermes"} <= {s.id for s in storage.services}
+
+
+def test_networks_route_needs_admin(client, tokens):
+    body = {"networks": [{"name": "LAN", "subnet": "192.168.1.0/24"}]}
+    for preset in ("kiosk", "phone"):
+        assert (
+            client.put("/api/machines/networks", headers=tokens(preset), json=body).status_code
+            == 403
+        )
+    web = tokens("web")
+    (lan,) = client.put("/api/machines/networks", headers=web, json=body).json()["networks"]
+    assert client.get("/api/machines", headers=web).json()["networks"] == [lan]
+    twins = {"networks": [{"name": "LAN"}, {"name": "LAN"}]}
+    refused = client.put("/api/machines/networks", headers=web, json=twins)
+    assert refused.status_code == 422 and refused.json()["detail"] == "two networks are called LAN"
+
+
+async def test_the_fixture_lab_hangs_together(core):
+    from sunny_os_core.fixtures.seed import seed_machines
+
+    seed_machines(core)
+    machines = {m.name: m for m in core.machines.all()}
+    ids = {m.id: m.name for m in machines.values()}
+    assert machines["Router"].uplink.to == INTERNET
+    assert ids[machines["Laptop"].uplink.to] == "Access point"
+    assert machines["Phone"].uplink is None
+    assert [m.name for m in machines.values() if m.core] == ["TrueNAS"]
+    networks = {n.id: n.name for n in core.machines.networks()}
+    assert networks[machines["Home Assistant"].network] == "IoT"

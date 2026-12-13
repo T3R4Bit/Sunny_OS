@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ..machines import MachineRefused
 from ..schemas import (
+    LocalNetworks,
+    LocalNetworksIn,
     Machine,
     MachineImport,
     MachineImportIn,
@@ -23,7 +25,11 @@ admin = Depends(require("admin"))
 
 @router.get("", response_model=MachineList, dependencies=[read])
 async def machines(core: Core = Depends(get_core)) -> MachineList:
-    return MachineList(machines=core.machines.all(), share=core.machine_shares.status())
+    return MachineList(
+        machines=core.machines.all(),
+        networks=core.machines.networks(),
+        share=core.machine_shares.status(),
+    )
 
 
 @router.post("", response_model=Machine, dependencies=[admin])
@@ -48,6 +54,15 @@ async def import_machines(body: MachineImportIn, core: Core = Depends(get_core))
 async def share_machines(core: Core = Depends(get_core)) -> MachineShare:
     """Send Sunny the list now. Core also does this by itself soon after a change."""
     return await core.machine_shares.send()
+
+
+@router.put("/networks", response_model=LocalNetworks, dependencies=[admin])
+async def set_networks(body: LocalNetworksIn, core: Core = Depends(get_core)) -> LocalNetworks:
+    """Replaces the whole list. Devices on a network that is taken out are left on none."""
+    try:
+        return LocalNetworks(networks=core.machines.set_networks(body.networks))
+    except MachineRefused as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @router.put("/{machine_id}", response_model=Ok, dependencies=[admin])

@@ -14,22 +14,19 @@ import {
 } from "@sunny-os/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { api, notify, report, useScope } from "../lib/core";
-import { useResource } from "../lib/hooks";
+import type { Resource } from "../lib/hooks";
+import { connection, ITEMS, KINDS, MEDIUMS, PARTS, SPEEDS, through } from "./diagram";
 
 type Machine = Schemas["Machine"];
 type Entry = Schemas["MachineIn"];
 type Login = Schemas["MachineLogin"];
 type Share = Schemas["MachineShare"];
-
-const KINDS: Record<Entry["kind"], string> = {
-  server: "Server",
-  computer: "Computer",
-  phone: "Phone",
-  tablet: "Tablet",
-  tv: "TV",
-  display: "Display",
-  other: "Other",
-};
+type Part = Schemas["MachinePart"];
+type Item = Schemas["MachineItem"];
+type Uplink = Schemas["MachineUplink"];
+type LocalNetwork = Schemas["LocalNetwork"];
+type NetworkEntry = Schemas["LocalNetworkIn"];
+type MachineList = Schemas["MachineList"];
 const METHODS: Record<Login["method"], string> = {
   key: "SSH key",
   password: "Password",
@@ -44,6 +41,30 @@ const NEW_LOGIN: Login = {
   sunny: false,
 };
 const MAX_LOGINS = 12;
+const MAX_PARTS = 12;
+const MAX_ITEMS = 40;
+const MAX_NETWORKS = 16;
+const NEW_PART: Part = { kind: "cpu", name: "", note: "" };
+const NEW_ITEM: Item = { kind: "app", name: "", address: "", note: "" };
+const NEW_NETWORK: NetworkEntry = { id: "", name: "", subnet: "", vlan: null, note: "" };
+const SPEED_NAMES = Object.fromEntries(SPEEDS.map((s) => [s, s || "Not known"])) as Record<
+  Uplink["speed"],
+  string
+>;
+
+/** Rows of a list being edited, each with a key that stays put while others are removed. */
+function useRows<T>(initial: T[]) {
+  const next = useRef(0);
+  const [rows, setRows] = useState(() => initial.map((value) => ({ key: next.current++, value })));
+  return {
+    rows,
+    values: rows.map((row) => row.value),
+    add: (value: T) => setRows((current) => [...current, { key: next.current++, value }]),
+    change: (key: number, value: T) =>
+      setRows((current) => current.map((row) => (row.key === key ? { key, value } : row))),
+    remove: (key: number) => setRows((current) => current.filter((row) => row.key !== key)),
+  };
+}
 
 const path = (id: string) => ({ params: { path: { machine_id: id } } });
 /** Core explains a refused entry in words. A value of the wrong shape only answers 422. */
@@ -173,12 +194,37 @@ function LoginFields({
   );
 }
 
+/** A part of the form that folds away, open when it holds something. */
+function Section({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  count: number;
+  children: ReactNode;
+}) {
+  return (
+    <details className="device-section" open={count > 0}>
+      <summary>
+        <span className="label">{title}</span>
+        <span className="caption">{count === 0 ? "none listed" : count}</span>
+      </summary>
+      <div className="stack">{children}</div>
+    </details>
+  );
+}
+
 function Editor({
   existing,
+  machines,
+  networks,
   onSaved,
   onClose,
 }: {
   existing: Machine | null;
+  machines: Machine[];
+  networks: LocalNetwork[];
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -186,6 +232,21 @@ function Editor({
   const [kind, setKind] = useState<Entry["kind"]>(existing?.kind ?? "server");
   const [addresses, setAddresses] = useState(existing?.addresses.join(", ") ?? "");
   const [note, setNote] = useState(existing?.note ?? "");
+  const [model, setModel] = useState(existing?.model ?? "");
+  const [os, setOs] = useState(existing?.os ?? "");
+  const [network, setNetwork] = useState(existing?.network ?? "");
+  const [to, setTo] = useState(existing?.uplink?.to ?? "");
+  const [medium, setMedium] = useState<Uplink["medium"]>(existing?.uplink?.medium ?? "cable");
+  const [speed, setSpeed] = useState<Uplink["speed"]>(existing?.uplink?.speed ?? "");
+  const [core, setCore] = useState(existing?.core ?? false);
+  const parts = useRows<Part>(existing?.hardware ?? []);
+  const items = useRows<Item>(existing?.items ?? []);
+  // A device cannot connect through itself or through anything that connects through it.
+  const blocked = existing ? through(existing.id, machines) : new Set<string>();
+  const targets: Record<string, string> = { "": "Nothing listed", internet: "The internet" };
+  for (const m of machines) if (!blocked.has(m.id)) targets[m.id] = m.name;
+  const places: Record<string, string> = { "": "None listed" };
+  for (const n of networks) places[n.id] = n.name;
   const nextKey = useRef(0);
   const keyed = (login: Login) => ({ key: nextKey.current++, login });
   const [logins, setLogins] = useState(() => (existing?.logins ?? []).map(keyed));
@@ -194,17 +255,26 @@ function Editor({
   const ready =
     !!name.trim() &&
     split(addresses).length > 0 &&
-    logins.every(({ login }) => login.user.trim() && login.port);
+    logins.every(({ login }) => login.user.trim() && login.port) &&
+    parts.values.every((part) => part.name.trim()) &&
+    items.values.every((item) => item.name.trim());
 
   const save = async () => {
     setBusy(true);
     setError("");
-    const body = {
+    const body: Entry = {
       name,
       kind,
       addresses: split(addresses),
       note,
       logins: logins.map(({ login }) => login),
+      model,
+      os,
+      network,
+      core,
+      uplink: to ? { to, medium, speed: medium === "cable" ? speed : "" } : null,
+      hardware: parts.values,
+      items: items.values,
     };
     try {
       await unwrap<unknown>(
@@ -240,6 +310,126 @@ function Editor({
           onChange={setAddresses}
         />
         <Text label="What it is for" value={note} onChange={setNote} />
+        <div className="split tight">
+          <Text label="Model" value={model} placeholder="Custom build" onChange={setModel} />
+          <Text label="System" value={os} placeholder="Debian 13" onChange={setOs} />
+        </div>
+        <div className="split tight">
+          <Select
+            label="Connects to"
+            value={targets[to] ? to : ""}
+            options={targets}
+            onChange={setTo}
+          />
+          {to && (
+            <Select
+              label="By"
+              value={medium}
+              options={MEDIUMS}
+              onChange={(next) => {
+                setMedium(next);
+                if (next !== "cable") setSpeed("");
+              }}
+            />
+          )}
+          {to && medium === "cable" && (
+            <Select label="Speed" value={speed} options={SPEED_NAMES} onChange={setSpeed} />
+          )}
+        </div>
+        {networks.length > 0 && (
+          <Select
+            label="Network"
+            value={places[network] ? network : ""}
+            options={places}
+            onChange={setNetwork}
+          />
+        )}
+        <label className="check">
+          <input type="checkbox" checked={core} onChange={(e) => setCore(e.target.checked)} />
+          <span>Sunny OS runs on this device</span>
+        </label>
+        <Section title="Hardware" count={parts.rows.length}>
+          {parts.rows.map(({ key, value }) => (
+            <div key={key} className="device-row">
+              <div className="device-fields">
+                <Select
+                  label="Part"
+                  value={value.kind}
+                  options={PARTS}
+                  onChange={(kind) => parts.change(key, { ...value, kind })}
+                />
+                <Text
+                  label="What it is"
+                  value={value.name}
+                  max={60}
+                  placeholder="64 GB DDR4"
+                  onChange={(name) => parts.change(key, { ...value, name })}
+                />
+                <Text
+                  label="Note"
+                  value={value.note}
+                  onChange={(note) => parts.change(key, { ...value, note })}
+                />
+              </div>
+              <Button tone="ghost" size="sm" onClick={() => parts.remove(key)}>
+                Remove
+              </Button>
+            </div>
+          ))}
+          <div>
+            <Button
+              size="sm"
+              disabled={parts.rows.length >= MAX_PARTS}
+              onClick={() => parts.add(NEW_PART)}
+            >
+              Add part
+            </Button>
+          </div>
+        </Section>
+        <Section title="Runs and keeps" count={items.rows.length}>
+          {items.rows.map(({ key, value }) => (
+            <div key={key} className="device-row">
+              <div className="device-fields">
+                <Select
+                  label="Kind"
+                  value={value.kind}
+                  options={ITEMS}
+                  onChange={(kind) => items.change(key, { ...value, kind })}
+                />
+                <Text
+                  label="Name"
+                  value={value.name}
+                  max={60}
+                  onChange={(name) => items.change(key, { ...value, name })}
+                />
+                <Text
+                  label="Address"
+                  value={value.address}
+                  max={100}
+                  placeholder=":8096"
+                  onChange={(address) => items.change(key, { ...value, address })}
+                />
+                <Text
+                  label="Note"
+                  value={value.note}
+                  onChange={(note) => items.change(key, { ...value, note })}
+                />
+              </div>
+              <Button tone="ghost" size="sm" onClick={() => items.remove(key)}>
+                Remove
+              </Button>
+            </div>
+          ))}
+          <div>
+            <Button
+              size="sm"
+              disabled={items.rows.length >= MAX_ITEMS}
+              onClick={() => items.add(NEW_ITEM)}
+            >
+              Add app, VM or pool
+            </Button>
+          </div>
+        </Section>
         {logins.map(({ key, login }, index) => (
           <LoginFields
             key={key}
@@ -345,8 +535,139 @@ function Importer({ onSaved, onClose }: { onSaved: () => void; onClose: () => vo
   );
 }
 
-function Row({ machine, actions }: { machine: Machine; actions?: ReactNode }) {
+function Networks({
+  networks,
+  onSaved,
+  onClose,
+}: {
+  networks: LocalNetwork[];
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const rows = useRows<NetworkEntry>(networks);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const ready = rows.values.every((n) => n.name.trim());
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await unwrap(api.PUT("/api/machines/networks", { body: { networks: rows.values } }));
+      onSaved();
+    } catch (reason) {
+      setError(
+        reason instanceof ApiError && reason.status === 422 && reason.message.startsWith("request")
+          ? "A value does not fit. Subnets look like 192.168.1.0/24, VLANs are 1 to 4094."
+          : said(reason),
+      );
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog title="Networks" onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (ready && !busy) void save();
+        }}
+      >
+        <p>Your LAN and any VLANs. Each device can sit on one, and the diagram lists them.</p>
+        {rows.rows.length === 0 && <p className="caption">No networks listed.</p>}
+        {rows.rows.map(({ key, value }) => (
+          <div key={key} className="device-row">
+            <div className="device-fields">
+              <Text
+                label="Name"
+                value={value.name}
+                max={40}
+                placeholder="LAN"
+                onChange={(name) => rows.change(key, { ...value, name })}
+              />
+              <Text
+                label="Subnet"
+                value={value.subnet ?? ""}
+                max={50}
+                placeholder="192.168.1.0/24"
+                onChange={(subnet) => rows.change(key, { ...value, subnet })}
+              />
+              <label className="field">
+                VLAN
+                <input
+                  type="number"
+                  min={1}
+                  max={4094}
+                  placeholder="untagged"
+                  value={value.vlan ?? ""}
+                  onChange={(e) =>
+                    rows.change(key, {
+                      ...value,
+                      vlan: e.target.value ? Number(e.target.value) : null,
+                    })
+                  }
+                />
+              </label>
+              <Text
+                label="Note"
+                value={value.note ?? ""}
+                onChange={(note) => rows.change(key, { ...value, note })}
+              />
+            </div>
+            <Button tone="ghost" size="sm" onClick={() => rows.remove(key)}>
+              Remove
+            </Button>
+          </div>
+        ))}
+        <div>
+          <Button
+            size="sm"
+            disabled={rows.rows.length >= MAX_NETWORKS}
+            onClick={() => rows.add(NEW_NETWORK)}
+          >
+            Add network
+          </Button>
+        </div>
+        <p className="caption">A device on a network you remove is left on none.</p>
+        {error && (
+          <p className="tone-danger tinted" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="actions">
+          <Button type="submit" tone="primary" busy={busy} disabled={!ready}>
+            Save
+          </Button>
+          <Button tone="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function Row({
+  machine,
+  machines,
+  networks,
+  actions,
+}: {
+  machine: Machine;
+  machines: Machine[];
+  networks: LocalNetwork[];
+  actions?: ReactNode;
+}) {
   const logins = machine.logins ?? [];
+  const items = machine.items ?? [];
+  const linked = connection(machine, machines);
+  const network = networks.find((n) => n.id === machine.network)?.name;
+  const about = [machine.model, machine.os].filter(Boolean).join(" · ");
+  const where = [
+    linked && `Connects to ${linked}`,
+    network && `on ${network}`,
+    machine.core && "Sunny OS runs here",
+  ].filter(Boolean);
+  const shown = items.slice(0, 4).map((item) => item.name);
   return (
     <li className="reminder" data-device={machine.name}>
       <div className="grow stack tight">
@@ -356,6 +677,14 @@ function Row({ machine, actions }: { machine: Machine; actions?: ReactNode }) {
         </div>
         <div className="caption mono">{machine.addresses.join(" · ")}</div>
         {machine.note && <div className="caption">{machine.note}</div>}
+        {about && <div className="caption">{about}</div>}
+        {where.length > 0 && <div className="caption">{where.join(", ")}</div>}
+        {items.length > 0 && (
+          <div className="caption">
+            Runs and keeps {shown.join(", ")}
+            {items.length > shown.length && ` and ${items.length - shown.length} more`}
+          </div>
+        )}
         {logins.map((login) => (
           <div key={`${login.user}:${login.port}:${login.kept_at}`} className="stack tight login">
             <div className="row wrap">
@@ -406,12 +735,18 @@ function Shared({ share, busy, onSend }: { share: Share; busy: boolean; onSend?:
   );
 }
 
-/** ``onChanged`` lets the page draw its map again. */
-export default function Devices({ onChanged }: { onChanged: () => void }) {
+/** ``list`` is the page's copy of the devices; ``onChanged`` lets the page check its map again. */
+export default function Devices({
+  list,
+  onChanged,
+}: {
+  list: Resource<MachineList>;
+  onChanged: () => void;
+}) {
   const admin = useScope("admin");
-  const list = useResource(() => unwrap(api.GET("/api/machines")), "machines");
   const [editing, setEditing] = useState<Machine | "new" | null>(null);
   const [importing, setImporting] = useState(false);
+  const [naming, setNaming] = useState(false);
   const [deleting, setDeleting] = useState<Machine | null>(null);
   const [sending, setSending] = useState(false);
   const { data, reload } = list;
@@ -431,6 +766,7 @@ export default function Devices({ onChanged }: { onChanged: () => void }) {
   const changed = () => {
     setEditing(null);
     setImporting(false);
+    setNaming(false);
     reload();
     onChanged();
     void send();
@@ -443,6 +779,9 @@ export default function Devices({ onChanged }: { onChanged: () => void }) {
       actions={
         admin && (
           <>
+            <Button size="sm" disabled={!data} onClick={() => setNaming(true)}>
+              Networks
+            </Button>
             <Button size="sm" onClick={() => setImporting(true)}>
               Import
             </Button>
@@ -469,6 +808,8 @@ export default function Devices({ onChanged }: { onChanged: () => void }) {
                 <Row
                   key={machine.id}
                   machine={machine}
+                  machines={data.machines}
+                  networks={data.networks ?? []}
                   actions={
                     admin && (
                       <>
@@ -492,11 +833,20 @@ export default function Devices({ onChanged }: { onChanged: () => void }) {
           </p>
         </div>
       )}
-      {editing && (
+      {editing && data && (
         <Editor
           existing={editing === "new" ? null : editing}
+          machines={data.machines}
+          networks={data.networks ?? []}
           onSaved={changed}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {naming && data && (
+        <Networks
+          networks={data.networks ?? []}
+          onSaved={changed}
+          onClose={() => setNaming(false)}
         />
       )}
       {importing && <Importer onSaved={changed} onClose={() => setImporting(false)} />}
@@ -516,8 +866,8 @@ export default function Devices({ onChanged }: { onChanged: () => void }) {
           }}
         >
           <p>
-            {deleting.name} and its logins leave the list and Sunny's copy. Nothing changes on the
-            device.
+            {deleting.name} and its logins leave the list and Sunny's copy. Devices that connect
+            through it stay, with no connection listed. Nothing changes on the device.
           </p>
         </Confirm>
       )}
