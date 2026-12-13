@@ -56,6 +56,17 @@ puts it in the core image pushed to `ghcr.io/t3r4bit/sunny-os-core`. The desktop
 from core and checks the signature before running it. Alternative: Tauri's updater plugin, which
 would need a public download host or new crates.
 
+**The repository and its downloads are public** (2026-12-12, owner's request), so the server and a
+new desktop install fetch updates without a registry or GitHub sign-in. Each merge to main also
+attaches the installer to a GitHub release. Secrets stay out of the repository as before; the whole
+history was searched for keys and tokens before the change and held only test values.
+
+**The server updates on the owner's schedule; the desktop app asks** (2026-12-12, owner's request).
+A cron job on the server restarts the app only when a newer image exists. The desktop app offers a
+newer version once each time it starts, and "Not now" keeps the one it has. It still takes the
+installer from core rather than GitHub, so it never runs ahead of the server it talks to.
+Alternative: the app checking GitHub directly, which could install a client newer than core.
+
 **Hermes job outcomes are relayed by core** (2026-12-08, owner's request: all notifications through
 Home Assistant). Core reads the job list every five minutes and sends the name and outcome, not the
 report. Alternative: a Home Assistant channel inside Hermes, which its dashboard does not list.

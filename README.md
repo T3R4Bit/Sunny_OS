@@ -56,7 +56,10 @@ To run on `sunshine-m700` instead of TrueNAS, change `SUNNY_OS_HERMES_HOST`.
 
 ## Desktop app (Windows)
 
-Needs Rust and the Visual Studio C++ build tools.
+Download the newest installer:
+<https://github.com/T3R4Bit/Sunny_OS/releases/latest/download/sunny-os-setup.exe>.
+
+To build it yourself instead you need Rust and the Visual Studio C++ build tools.
 
 ```sh
 cd apps/desktop
@@ -66,6 +69,28 @@ pnpm app:dev       # development
 
 The first start asks for core's address, your username and your password. Closing the window keeps
 the app in the tray so idle and lock signals continue.
+
+## Updates
+
+Each merge to `main` publishes a new core image, `ghcr.io/t3r4bit/sunny-os-core:latest`, and the
+signed desktop installer, which is also on the
+[Releases page](https://github.com/T3R4Bit/Sunny_OS/releases). Both are public, so nothing needs
+signing in to.
+
+- **Server.** [deploy/server-update.sh](deploy/server-update.sh) updates when there is something
+  newer and otherwise does nothing, so a cron job can run it on any schedule. On TrueNAS the same
+  check is one line: add it under System > Advanced Settings > Cron Jobs, run as root.
+
+  ```sh
+  docker pull ghcr.io/t3r4bit/sunny-os-core:latest | grep -q 'Downloaded newer image' && midclt call -job app.redeploy sunny-os
+  ```
+
+  The app, and Hermes with it, restarts only when the image changed. On a Docker Compose host run
+  `sh deploy/server-update.sh` from the checkout: it pulls `main` and rebuilds when it changed.
+- **Desktop app.** When it starts it offers the version core carries, if that is newer: **Update
+  now** or **Not now**. Not now keeps the current version until the next start; Settings > Desktop
+  app installs it at any time. The installer's signature is checked before it runs. The app takes
+  its update from core, so it updates after the server does.
 
 ## Development
 

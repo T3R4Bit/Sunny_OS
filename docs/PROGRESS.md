@@ -129,6 +129,19 @@ sections and a phone menu. No API or core change.
 
 Not tried: a real phone or tablet (only emulated sizes), a screen reader, and the desktop app.
 
+## Updates (2026-12-12, fixtures and stand-ins)
+
+The desktop app asks to update when it starts; the server updates from a cron job.
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome), typecheck (tsc, mypy) | Clean |
+| Unit tests (Vitest, pytest) | 57 and 521 pass |
+| Playwright, installed Chrome | `desktop` 3 new pass, with a stand-in desktop shell; `flows` 24 pass |
+| `server-update.sh` | Stand-in `docker` and `midclt`: redeploys only on a newer image, fails on a failed pull; Compose branch rebuilds only on a new commit |
+
+Not tried: the real desktop app, `app.redeploy` on the NAS, the first release upload.
+
 ## Hermes 1.0 gateway wire (2026-12-10, stand-in only)
 
 The adapter speaks the gateway wire that Hermes 1.0 uses by default, and the dashboard wire

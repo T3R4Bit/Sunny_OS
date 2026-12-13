@@ -36,6 +36,19 @@ screens were not exercised.
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
 
+## Updates and the public repository (2026-12-12)
+
+Built on `feat/startup-update`.
+
+- The repository is public, and so is the core image. Each merge to main also puts the installer on
+  the Releases page (`release.yml`, job `github-release`).
+- Server: the owner adds a TrueNAS cron job with the line in the README's "Updates" section.
+  `deploy/server-update.sh` does the same and also covers a Docker Compose checkout.
+- Desktop: `apps/web/src/shell/StartupUpdate.tsx` asks once per start. `Dialog` now focuses a child
+  marked `data-autofocus` once it is open. React's `autoFocus` fires while the dialog is still
+  closed, so Confirm's Cancel had not been focused first as intended.
+- Not verified: `app.redeploy` on the live NAS, and the first `github-release` run.
+
 ## Foundation phase (2026-11-29)
 
 Built on `feat/foundation-notify-alarms` (pull request 2) and in `main` since 2026-11-29.

@@ -78,3 +78,24 @@ jobs:
           tags: |
             ghcr.io/t3r4bit/sunny-os-core:latest
             ghcr.io/t3r4bit/sunny-os-core:${{ needs.installer.outputs.version }}
+
+  # The same installer on the Releases page, for a first install with nothing built. It goes up
+  # after the image, so the newest download never runs ahead of the newest server.
+  github-release:
+    needs: [installer, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-update
+          path: desktop/
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.installer.outputs.version }}
+        run: |
+          gh release create "v$VERSION" desktop/sunny-os-setup.exe desktop/latest.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Sunny OS $VERSION" --generate-notes --latest
