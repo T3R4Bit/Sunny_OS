@@ -141,7 +141,7 @@ times the update and goes back when the new version is not healthy.
 | Playwright, installed Chrome | `desktop` 3 new pass, with a stand-in desktop shell; `flows` 24 and the `settings` page pass |
 | `sunny_update.py` | 10 tests on a stand-in NAS: current, updated and timed, reverted and skipped next time, failed revert, failed deploy, redeploy fallback, refused pull, link safety, install |
 | Core reading results | 8 tests: history, notices once and only when fresh, the route |
-| `server-update.sh` (Compose) | Rebuilds only on a new commit, in a throwaway clone |
+| `server-update.sh` (Compose) | In a throwaway clone: rebuilds only on a new commit, and retries after a failed build |
 
 Not tried: the real desktop app, anything on the live NAS, the first release upload.
 

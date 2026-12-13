@@ -15,13 +15,17 @@ main() {
     exit 1
   fi
   repo="$(cd "$(dirname "$0")/.." && pwd)"
-  before="$(git -C "$repo" rev-parse HEAD)"
+  # The last commit that started cleanly, kept in .git so it is never committed. A build that
+  # fails leaves it behind, so the next run tries again.
+  deployed="$(git -C "$repo" rev-parse --absolute-git-dir)/sunny-os-deployed"
   git -C "$repo" pull --ff-only --quiet
-  if [ "$(git -C "$repo" rev-parse HEAD)" = "$before" ]; then
+  head="$(git -C "$repo" rev-parse HEAD)"
+  if [ -f "$deployed" ] && [ "$(cat "$deployed")" = "$head" ]; then
     echo "Sunny OS is up to date."
     return
   fi
   docker compose -f "$repo/deploy/docker-compose.yml" up --build -d
+  echo "$head" > "$deployed"
   echo "Sunny OS rebuilt from $(git -C "$repo" rev-parse --short HEAD)."
 }
 

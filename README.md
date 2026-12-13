@@ -104,7 +104,8 @@ starts it at any time.
 - Hermes restarts with core, as it does when the app is saved.
 
 On a Docker Compose host run `sh deploy/server-update.sh` from the checkout instead: it pulls
-`main` and rebuilds when it changed, with no timing or revert.
+`main` and rebuilds when it changed, and again on the next run if a build failed. It has no timing
+or revert.
 
 ### Desktop app
 
