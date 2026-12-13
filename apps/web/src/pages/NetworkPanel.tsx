@@ -1,4 +1,4 @@
-/** The machines core talks to, grouped by how far away they are. */
+/** The machines core talks to and the devices the owner listed, grouped by how far away they are. */
 import { type Schemas, unwrap } from "@sunny-os/api";
 import { ErrorState, type Health, Panel, Skeleton, Status, Tag } from "@sunny-os/ui";
 import { useEffect } from "react";
@@ -33,7 +33,11 @@ function HostCard({ host }: { host: Host }) {
       {host.address && host.address !== host.name && (
         <span className="caption mono truncate">{host.address}</span>
       )}
-      {host.services.length === 0 && <span className="caption">No local folders in use.</span>}
+      {host.services.length === 0 && (
+        <span className="caption">
+          {host.scope === "core" ? "No local folders in use." : "Nothing here that core calls."}
+        </span>
+      )}
       <ul className="stack">
         {host.services.map((service) => (
           <li key={`${service.id}:${service.port}`} className="row">
@@ -49,7 +53,7 @@ function HostCard({ host }: { host: Host }) {
   );
 }
 
-/** ``checks`` counts the integration checks run from this page, whose results the map shows. */
+/** ``checks`` counts the checks and device changes made from this page, which the map shows. */
 export default function NetworkPanel({ checks }: { checks: number }) {
   const map = useResource(() => unwrap(api.GET("/api/network")), "network");
   const { reload } = map;
@@ -91,7 +95,8 @@ export default function NetworkPanel({ checks }: { checks: number }) {
             <p className="caption">Not on the map: {map.data.unplaced.join(", ")}.</p>
           )}
           <p className="caption">
-            Drawn from core's settings and its last checks. Nothing on the network is scanned.
+            Drawn from core's settings, its last checks and your device list. Nothing on the network
+            is scanned.
           </p>
         </div>
       )}

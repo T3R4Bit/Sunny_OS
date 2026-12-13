@@ -107,6 +107,7 @@ class FixtureHermes(HermesAdapter):
         self._chat_models: dict[str, str] = {}
         self._chats: dict[str, ChatRow] = {}
         self._replying: set[str] = set()
+        self.skills: dict[tuple[str, str], str] = {}
         self._approvals: dict[str, ApprovalItem] = {}
         self.log: list[dict] = json.loads(
             resources.files("sunny_os_core.fixtures").joinpath("events.fixture.json").read_text()
@@ -575,6 +576,9 @@ class FixtureHermes(HermesAdapter):
                 Note("default", ("Skills", "zfs-report"), "# zfs-report\n\nSummarise a scrub.\n"),
             ]
         )
+
+    async def save_skill(self, profile: str, name: str, content: str, marker: str) -> None:
+        self.skills[profile, name] = content
 
     async def usage(self, days: int) -> Usage:
         today = self.clock.now().date()

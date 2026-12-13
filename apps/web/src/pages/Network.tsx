@@ -1,9 +1,10 @@
-/** The network drawn around core, with how busy each reporting machine is. */
+/** The network drawn around core, the owner's devices and logins, and how busy machines are. */
 import { type Schemas, unwrap, type WidgetData } from "@sunny-os/api";
 import { Button, Empty, ErrorState, loadTone, Meter, Panel, Skeleton, Status } from "@sunny-os/ui";
 import { useEffect, useState } from "react";
 import { api, report, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
+import Devices from "./Devices";
 import NetworkPanel from "./NetworkPanel";
 
 type Host = Schemas["NetworkHost"];
@@ -56,7 +57,7 @@ function Diagram({ hosts }: { hosts: Host[] }) {
       {[...placed, ...(core ? [{ host: core, ...centre }] : [])].map(({ host, x, y }) => (
         <g key={host.address || "core"} className="net-node" data-health={health(host)}>
           <title>
-            {`${host.name}: ${host.services.map((s) => s.name).join(", ") || "no services"}`}
+            {`${host.name}: ${host.services.map((s) => s.name).join(", ") || "nothing core calls"}`}
           </title>
           <circle cx={x} cy={y} r={host.scope === "core" ? 16 : 9} />
           <text x={x} y={y + (host.scope === "core" ? 32 : 24)}>
@@ -152,6 +153,7 @@ export default function Network() {
           {!map.data && !map.error && <Skeleton lines={8} />}
           {map.data && <Diagram hosts={map.data.hosts} />}
         </Panel>
+        <Devices onChanged={() => setChecks((n) => n + 1)} />
         <Machines />
         <NetworkPanel checks={checks} />
       </div>

@@ -63,6 +63,39 @@ test("network map: read again after an integration check", async ({ page }) => {
   expect((await again).ok()).toBe(true);
 });
 
+test("devices and logins: import, change, and Sunny gets the list", async ({ page }) => {
+  await open(page, "/network");
+  const panel = page.locator(".panel", {
+    has: page.getByRole("heading", { name: "Devices and logins" }),
+  });
+  await expect(panel.locator('[data-device="TrueNAS"]')).toContainText("Sunny may use");
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "docs/screenshots/devices.png" });
+
+  await panel.getByRole("button", { name: "Import" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("textbox")
+    .fill(
+      "100.64.0.31 spare-box owner@ linux active\nHost spare-agent\n  HostName 100.64.0.31\n  User agent\n  Port 44",
+    );
+  await dialog.getByRole("button", { name: "Import" }).click();
+  const spare = panel.locator('[data-device="spare-box"]');
+  await expect(spare).toContainText("agent :44");
+  await expect(spare).toContainText("yours only");
+  await expect(page.locator('[data-host="spare-box"]')).toBeVisible();
+
+  await spare.getByRole("button", { name: "Edit" }).click();
+  await dialog.getByRole("checkbox", { name: "Sunny may use this login" }).check();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(spare).toContainText("Sunny may use");
+  await expect(panel.getByRole("status")).toContainText("Sunny has this list");
+
+  await spare.getByRole("button", { name: "Delete" }).click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(spare).toHaveCount(0);
+});
+
 test("project wizard: three questions make one folder", async ({ page }) => {
   await open(page, "/projects?new");
   const dialog = page.getByRole("dialog");

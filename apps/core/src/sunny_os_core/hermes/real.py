@@ -1232,6 +1232,29 @@ class RealHermes(HermesAdapter):
             await asyncio.gather(*wanted)
         return read
 
+    async def save_skill(self, profile: str, name: str, content: str, marker: str) -> None:
+        body = {"name": name, "content": content, "profile": profile}
+        try:
+            found = await self._get("/api/skills/content", name=name, profile=profile)
+        except HermesNotFound:
+            request = self.http.post("/api/skills", json=body)
+        else:
+            current = str(found.get("content") or "") if isinstance(found, dict) else ""
+            if marker not in current:
+                raise HermesUnavailable(f"Hermes already has another skill named {name}")
+            if current == content:
+                return
+            request = self.http.put("/api/skills/content", json=body)
+        try:
+            response = await request
+            response.raise_for_status()
+        except httpx.HTTPStatusError as error:
+            # 400 says which rule or safety scan refused the text.
+            status = error.response.status_code
+            raise HermesUnavailable(f"Hermes refused the {name} skill ({status})") from error
+        except httpx.HTTPError as error:
+            raise HermesUnavailable(f"saving a skill failed: {type(error).__name__}") from error
+
     async def usage(self, days: int) -> Usage:
         usage = Usage()
         merged: dict[str, UsageDay] = {}

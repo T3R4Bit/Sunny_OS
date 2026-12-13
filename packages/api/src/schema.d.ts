@@ -687,6 +687,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Machines */
+        get: operations["machines_api_machines_get"];
+        put?: never;
+        /** Add Machine */
+        post: operations["add_machine_api_machines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Machines
+         * @description The pasted text is read once and not kept.
+         */
+        post: operations["import_machines_api_machines_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share Machines
+         * @description Send Sunny the list now. Core also does this by itself soon after a change.
+         */
+        post: operations["share_machines_api_machines_share_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/{machine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Machine */
+        put: operations["update_machine_api_machines__machine_id__put"];
+        post?: never;
+        /** Delete Machine */
+        delete: operations["delete_machine_api_machines__machine_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mail": {
         parameters: {
             query?: never;
@@ -2630,6 +2706,118 @@ export interface components {
             /** Trusted */
             trusted?: string | null;
         };
+        /** Machine */
+        Machine: {
+            /** Addresses */
+            addresses: string[];
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @default computer
+             * @enum {string}
+             */
+            kind: "server" | "computer" | "phone" | "tablet" | "tv" | "display" | "other";
+            /** Logins */
+            logins?: components["schemas"]["MachineLogin"][];
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** MachineImport */
+        MachineImport: {
+            /** Added */
+            added: string[];
+            /** Updated */
+            updated: string[];
+        };
+        /** MachineImportIn */
+        MachineImportIn: {
+            /** Text */
+            text: string;
+        };
+        /** MachineIn */
+        MachineIn: {
+            /** Addresses */
+            addresses: string[];
+            /**
+             * Kind
+             * @default computer
+             * @enum {string}
+             */
+            kind: "server" | "computer" | "phone" | "tablet" | "tv" | "display" | "other";
+            /** Logins */
+            logins?: components["schemas"]["MachineLogin"][];
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** MachineList */
+        MachineList: {
+            /** Machines */
+            machines: components["schemas"]["Machine"][];
+            share: components["schemas"]["MachineShare"];
+        };
+        /**
+         * MachineLogin
+         * @description How to sign in to a device. Says where the key or password is kept, never what it is.
+         */
+        MachineLogin: {
+            /**
+             * Kept At
+             * @default
+             */
+            kept_at: string;
+            /**
+             * Method
+             * @default key
+             * @enum {string}
+             */
+            method: "key" | "password" | "other";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Port
+             * @default 22
+             */
+            port: number;
+            /**
+             * Sunny
+             * @default false
+             */
+            sunny: boolean;
+            /** User */
+            user: string;
+        };
+        /**
+         * MachineShare
+         * @description Whether Sunny has the list as it is now.
+         */
+        MachineShare: {
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "waiting" | "sent" | "failed";
+        };
         /** MailData */
         MailData: {
             /** Checked At */
@@ -2792,6 +2980,8 @@ export interface components {
         NetworkHost: {
             /** Address */
             address: string;
+            /** Machine Id */
+            machine_id?: string | null;
             /** Name */
             name: string;
             /** Online */
@@ -5194,6 +5384,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Layout"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    machines_api_machines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineList"];
+                };
+            };
+        };
+    };
+    add_machine_api_machines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Machine"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_machines_api_machines_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineImport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_machines_api_machines_share_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineShare"];
+                };
+            };
+        };
+    };
+    update_machine_api_machines__machine_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                machine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_machine_api_machines__machine_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                machine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description Validation Error */

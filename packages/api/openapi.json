@@ -2654,6 +2654,272 @@
         "title": "LoginResult",
         "type": "object"
       },
+      "Machine": {
+        "properties": {
+          "addresses": {
+            "items": {
+              "maxLength": 253,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9.:_-]*$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "computer",
+            "enum": [
+              "server",
+              "computer",
+              "phone",
+              "tablet",
+              "tv",
+              "display",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "logins": {
+            "items": {
+              "$ref": "#/components/schemas/MachineLogin"
+            },
+            "maxItems": 12,
+            "title": "Logins",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "addresses",
+          "id"
+        ],
+        "title": "Machine",
+        "type": "object"
+      },
+      "MachineImport": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "updated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Updated",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "updated"
+        ],
+        "title": "MachineImport",
+        "type": "object"
+      },
+      "MachineImportIn": {
+        "properties": {
+          "text": {
+            "maxLength": 40000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "MachineImportIn",
+        "type": "object"
+      },
+      "MachineIn": {
+        "properties": {
+          "addresses": {
+            "items": {
+              "maxLength": 253,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9.:_-]*$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "kind": {
+            "default": "computer",
+            "enum": [
+              "server",
+              "computer",
+              "phone",
+              "tablet",
+              "tv",
+              "display",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "logins": {
+            "items": {
+              "$ref": "#/components/schemas/MachineLogin"
+            },
+            "maxItems": 12,
+            "title": "Logins",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "addresses"
+        ],
+        "title": "MachineIn",
+        "type": "object"
+      },
+      "MachineList": {
+        "properties": {
+          "machines": {
+            "items": {
+              "$ref": "#/components/schemas/Machine"
+            },
+            "title": "Machines",
+            "type": "array"
+          },
+          "share": {
+            "$ref": "#/components/schemas/MachineShare"
+          }
+        },
+        "required": [
+          "machines",
+          "share"
+        ],
+        "title": "MachineList",
+        "type": "object"
+      },
+      "MachineLogin": {
+        "description": "How to sign in to a device. Says where the key or password is kept, never what it is.",
+        "properties": {
+          "kept_at": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Kept At",
+            "type": "string"
+          },
+          "method": {
+            "default": "key",
+            "enum": [
+              "key",
+              "password",
+              "other"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "port": {
+            "default": 22,
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "sunny": {
+            "default": false,
+            "title": "Sunny",
+            "type": "boolean"
+          },
+          "user": {
+            "maxLength": 64,
+            "pattern": "^[^\\s:@/]+$",
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "title": "MachineLogin",
+        "type": "object"
+      },
+      "MachineShare": {
+        "description": "Whether Sunny has the list as it is now.",
+        "properties": {
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "state": {
+            "enum": [
+              "empty",
+              "waiting",
+              "sent",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "MachineShare",
+        "type": "object"
+      },
       "MailData": {
         "properties": {
           "checked_at": {
@@ -3045,6 +3311,17 @@
           "address": {
             "title": "Address",
             "type": "string"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
           },
           "name": {
             "title": "Name",
@@ -7908,6 +8185,222 @@
         "summary": "Put Layout",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/machines": {
+      "get": {
+        "operationId": "machines_api_machines_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Machines",
+        "tags": [
+          "machines"
+        ]
+      },
+      "post": {
+        "operationId": "add_machine_api_machines_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Machine"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Machine",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
+    "/api/machines/import": {
+      "post": {
+        "description": "The pasted text is read once and not kept.",
+        "operationId": "import_machines_api_machines_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineImport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Machines",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
+    "/api/machines/share": {
+      "post": {
+        "description": "Send Sunny the list now. Core also does this by itself soon after a change.",
+        "operationId": "share_machines_api_machines_share_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineShare"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Share Machines",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
+    "/api/machines/{machine_id}": {
+      "delete": {
+        "operationId": "delete_machine_api_machines__machine_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "machine_id",
+            "required": true,
+            "schema": {
+              "title": "Machine Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Machine",
+        "tags": [
+          "machines"
+        ]
+      },
+      "put": {
+        "operationId": "update_machine_api_machines__machine_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "machine_id",
+            "required": true,
+            "schema": {
+              "title": "Machine Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Machine",
+        "tags": [
+          "machines"
         ]
       }
     },

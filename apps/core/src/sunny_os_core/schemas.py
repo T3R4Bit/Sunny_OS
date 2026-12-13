@@ -1106,6 +1106,8 @@ class NetworkHost(Model):
     #: From system metrics; None when this machine reports none.
     online: bool | None = None
     services: list[NetworkService]
+    #: Set when the owner listed this machine themself.
+    machine_id: str | None = None
 
 
 class NetworkMap(Model):
@@ -1389,3 +1391,72 @@ WS_MODELS: list[type[BaseModel]] = [
     SleepState,
     ReminderChange,
 ]
+
+
+# ── the owner's devices and logins ────────────────────────────────────────────
+
+#: One line of the owner's text.
+MachineText = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=200, pattern=r"^[^\r\n]*$")
+]
+#: A host name or IP address: no scheme, user, port or path.
+MachineAddress = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, max_length=253, pattern=r"^[A-Za-z0-9][A-Za-z0-9.:_-]*$"
+    ),
+]
+MachineKind = Literal["server", "computer", "phone", "tablet", "tv", "display", "other"]
+
+
+class MachineLogin(Model):
+    """How to sign in to a device. Says where the key or password is kept, never what it is."""
+
+    user: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=64, pattern=r"^[^\s:@/]+$")
+    ]
+    port: int = Field(22, ge=1, le=65535)
+    method: Literal["key", "password", "other"] = "key"
+    kept_at: MachineText = ""
+    note: MachineText = ""
+    #: Whether Sunny may use this login. Otherwise it is only told that it exists.
+    sunny: bool = False
+
+
+class MachineIn(Model):
+    name: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^\r\n]*$"
+        ),
+    ]
+    kind: MachineKind = "computer"
+    addresses: list[MachineAddress] = Field(min_length=1, max_length=6)
+    note: MachineText = ""
+    logins: list[MachineLogin] = Field(default_factory=list, max_length=12)
+
+
+class Machine(MachineIn):
+    id: str
+
+
+class MachineShare(Model):
+    """Whether Sunny has the list as it is now."""
+
+    state: Literal["empty", "waiting", "sent", "failed"]
+    sent_at: str | None = None
+    error: str = ""
+
+
+class MachineList(Model):
+    machines: list[Machine]
+    share: MachineShare
+
+
+class MachineImportIn(Model):
+    text: str = Field(min_length=1, max_length=40_000)
+
+
+class MachineImport(Model):
+    added: list[str]
+    updated: list[str]

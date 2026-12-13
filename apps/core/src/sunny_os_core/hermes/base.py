@@ -216,6 +216,10 @@ class HermesAdapter(abc.ABC):
         """Each profile's SOUL, memory files and skills. Read only."""
 
     @abc.abstractmethod
+    async def save_skill(self, profile: str, name: str, content: str, marker: str) -> None:
+        """Create or replace a skill. One that lacks ``marker`` is someone else's and is kept."""
+
+    @abc.abstractmethod
     async def usage(self, days: int) -> Usage: ...
 
     @abc.abstractmethod

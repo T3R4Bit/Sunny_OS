@@ -410,6 +410,23 @@ are shown, never the rest of an address. Whether a host is on the tailnet, the L
 is judged from its name or address without a lookup. It needs `read` and is closed to the kiosk.
 Alternative: read the Tailscale and TrueNAS APIs, which is the later "live systems awareness" item.
 
+**The owner lists their devices and logins** (2026-12-12). Sunny's knowledge of them was spread over
+its memory and two skills, and part of it was wrong. The list lives in core and is edited on the
+Network page; a device joins a machine core already calls when an address or name matches. Reading
+it needs `chat`, changing it `admin`, and it is closed to the kiosk and to keys.
+
+**A login says where its secret is kept, never the secret.** Whatever Sunny reads also reaches the
+model provider, and the plan keeps secrets in Vaultwarden. Text holding a private key or one of
+core's own secrets is refused; another password typed into a field cannot be recognised.
+
+**Sunny gets the list as a Hermes skill,** `my-devices`, so chats, schedules and messaging channels
+all read the same one. Core owns that skill and overwrites it, and leaves a skill of that name alone
+if core did not write it. Alternatives: adding the list to each chat's first message (misses other
+channels and fills the thread) or an MCP server (more to run and sign in to).
+
+**Each login is "Sunny may use" or "yours only",** and an imported one starts as yours only. This is
+an instruction to the model, not enforcement: the key on the device decides what is possible.
+
 ## Speech
 
 **Speech services are separate local servers** with OpenAI-style endpoints, so core runs no audio
