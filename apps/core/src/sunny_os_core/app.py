@@ -27,6 +27,7 @@ from .routes import (
     mail,
     pi,
     subagents,
+    updates,
     workspace,
     ws,
 )
@@ -72,6 +73,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         pi.router,
         mail.router,
         desktop.router,
+        updates.router,
         money_router,
         ws.router,
     ):

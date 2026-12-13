@@ -1500,6 +1500,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Server Updates */
+        get: operations["server_updates_api_updates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/voice/speak": {
         parameters: {
             query?: never;
@@ -3416,6 +3433,60 @@ export interface components {
              * @default
              */
             unit: string;
+        };
+        /**
+         * ServerUpdateRun
+         * @description One run of the server's update script. Times are in seconds.
+         */
+        ServerUpdateRun: {
+            /** Boot S */
+            boot_s?: number | null;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * From Version
+             * @default
+             */
+            from_version: string;
+            /** Pull S */
+            pull_s?: number | null;
+            /** Restart S */
+            restart_s?: number | null;
+            /** Revert S */
+            revert_s?: number | null;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "current" | "skipped" | "updated" | "reverted" | "revert_failed" | "error";
+            /**
+             * To Version
+             * @default
+             */
+            to_version: string;
+            /** Total S */
+            total_s?: number | null;
+        };
+        /** ServerUpdates */
+        ServerUpdates: {
+            /**
+             * Configured
+             * @default false
+             */
+            configured: boolean;
+            /**
+             * History
+             * @default []
+             */
+            history: components["schemas"]["ServerUpdateRun"][];
+            last?: components["schemas"]["ServerUpdateRun"] | null;
         };
         /** SessionCreated */
         SessionCreated: {
@@ -6638,6 +6709,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    server_updates_api_updates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerUpdates"];
                 };
             };
         };

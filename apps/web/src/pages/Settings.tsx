@@ -32,6 +32,7 @@ import { DefaultModel } from "./ModelPicker";
 import Notifications from "./Notifications";
 import { PiUpdateControls } from "./PiUpdate";
 import QueuePanel from "./QueuePanel";
+import ServerUpdates from "./ServerUpdates";
 import { WeeklyCheck } from "./WeeklyCheck";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
@@ -138,6 +139,7 @@ export default function Settings() {
           )}
           <Section id="about">
             {isDesktop && <AppUpdate />}
+            <ServerUpdates />
             <Panel title="Core">
               {info.error ? (
                 <ErrorState title="Could not load settings." onRetry={info.reload}>

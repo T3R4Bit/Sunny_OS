@@ -36,18 +36,26 @@ screens were not exercised.
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
 
-## Updates and the public repository (2026-12-12)
+## Updates and the public repository (2026-12-12 and 13)
 
 Built on `feat/startup-update`.
 
 - The repository is public, and so is the core image. Each merge to main also puts the installer on
   the Releases page (`release.yml`, job `github-release`).
-- Server: the owner adds a TrueNAS cron job with the line in the README's "Updates" section.
-  `deploy/server-update.sh` does the same and also covers a Docker Compose checkout.
+- Server: `deploy/sunny_update.py`, installed on the NAS with the one line in the README's
+  "Updates", runs as the TrueNAS cron job "Sunny OS update". It pins core to an image digest,
+  times the update and goes back after five minutes without three healthy answers. Results:
+  `last.json` and `history.jsonl` beside it; core reads them (`server_updates.py`,
+  `GET /api/updates`, Settings > About) and Sunny reads `/opt/data/sunny-os-update.json`.
+- Sunny: the skill in `deploy/hermes/sunny-os-update` says how to start the job and read the
+  result. Not installed in Hermes yet.
+- `deploy/server-update.sh` is now for a Docker Compose checkout only.
 - Desktop: `apps/web/src/shell/StartupUpdate.tsx` asks once per start. `Dialog` now focuses a child
   marked `data-autofocus` once it is open. React's `autoFocus` fires while the dialog is still
   closed, so Confirm's Cancel had not been focused first as intended.
-- Not verified: `app.redeploy` on the live NAS, and the first `github-release` run.
+- Not verified: anything on the live NAS (`app.config`, `app.update`, `cronjob.run`, the NAS's
+  Python), and the first `github-release` run. The API calls were checked against the TrueNAS
+  25.04 and 25.10 reference only.
 
 ## Foundation phase (2026-11-29)
 

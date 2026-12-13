@@ -4828,6 +4828,144 @@
         "title": "Series",
         "type": "object"
       },
+      "ServerUpdateRun": {
+        "description": "One run of the server's update script. Times are in seconds.",
+        "properties": {
+          "boot_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boot S"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "from_version": {
+            "default": "",
+            "title": "From Version",
+            "type": "string"
+          },
+          "pull_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pull S"
+          },
+          "restart_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart S"
+          },
+          "revert_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revert S"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "current",
+              "skipped",
+              "updated",
+              "reverted",
+              "revert_failed",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "to_version": {
+            "default": "",
+            "title": "To Version",
+            "type": "string"
+          },
+          "total_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total S"
+          }
+        },
+        "required": [
+          "started_at",
+          "status"
+        ],
+        "title": "ServerUpdateRun",
+        "type": "object"
+      },
+      "ServerUpdates": {
+        "properties": {
+          "configured": {
+            "default": false,
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "history": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ServerUpdateRun"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServerUpdateRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ServerUpdates",
+        "type": "object"
+      },
       "SessionCreated": {
         "properties": {
           "id": {
@@ -9698,6 +9836,27 @@
         "summary": "Toggle Task",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/updates": {
+      "get": {
+        "operationId": "server_updates_api_updates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerUpdates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Server Updates",
+        "tags": [
+          "updates"
         ]
       }
     },

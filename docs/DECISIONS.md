@@ -61,11 +61,26 @@ new desktop install fetch updates without a registry or GitHub sign-in. Each mer
 attaches the installer to a GitHub release. Secrets stay out of the repository as before; the whole
 history was searched for keys and tokens before the change and held only test values.
 
-**The server updates on the owner's schedule; the desktop app asks** (2026-12-12, owner's request).
-A cron job on the server restarts the app only when a newer image exists. The desktop app offers a
-newer version once each time it starts, and "Not now" keeps the one it has. It still takes the
-installer from core rather than GitHub, so it never runs ahead of the server it talks to.
-Alternative: the app checking GitHub directly, which could install a client newer than core.
+**The desktop app asks at start** (2026-12-12, owner's request). It offers a newer version once
+each time it starts, and "Not now" keeps the one it has. It still takes the installer from core
+rather than GitHub, so it never runs ahead of the server it talks to. Alternative: the app
+checking GitHub directly, which could install a client newer than core.
+
+**The server updates itself from a script on the NAS, with a timed revert** (2026-12-13, owner's
+request: Sunny starts its own updates, they are timed, and a version that does not come up is
+undone). Core and Hermes share one TrueNAS app and restart together, so neither can watch an
+update through to the end; `deploy/sunny_update.py` runs on the NAS as a TrueNAS cron job instead.
+Sunny starts that job with `cronjob.run` through the login it already has, so it gains no new
+rights on the NAS, and the owner's schedule runs the same job. Each update pins core to an image
+digest in the app's compose file, because TrueNAS may pull again on a redeploy and a retagged
+image would not survive that. A version counts as up after three healthy answers in a row from
+inside its container; past five minutes the script saves the logs, goes back to the previous
+digest and records the failed one so it is never tried again. Results are files the script writes:
+core reads them through a read-only mount and sends the notice, and Sunny reads a copy in Hermes's
+data folder, written so a link placed there is replaced, not followed. "Fixing" stops at going
+back and keeping the failed version's logs for a person or Sunny to diagnose; nothing changes the
+code by itself. Alternatives: Hermes and core as separate apps, so Hermes could run the update (a
+second app to manage), or a sidecar with the Docker socket (root on the NAS from inside the app).
 
 **Hermes job outcomes are relayed by core** (2026-12-08, owner's request: all notifications through
 Home Assistant). Core reads the job list every five minutes and sends the name and outcome, not the

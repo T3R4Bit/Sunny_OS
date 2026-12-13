@@ -37,6 +37,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
   SUNNY_OS_WEB_DIST=/app/web \
   SUNNY_OS_DOCS_ROOT=/app/help \
   SUNNY_OS_DESKTOP_DIR=/app/desktop \
+  SUNNY_OS_UPDATE_DIR=/sunny-os-update \
   SUNNY_OS_DATA_DIR=/data \
   SUNNY_OS_VAULT_DIR=/vault \
   PYTHONUNBUFFERED=1

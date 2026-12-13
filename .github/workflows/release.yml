@@ -78,6 +78,8 @@ jobs:
           tags: |
             ghcr.io/t3r4bit/sunny-os-core:latest
             ghcr.io/t3r4bit/sunny-os-core:${{ needs.installer.outputs.version }}
+          # The server's update script reports versions from this.
+          labels: org.opencontainers.image.version=${{ needs.installer.outputs.version }}
 
   # The same installer on the Releases page, for a first install with nothing built. It goes up
   # after the image, so the newest download never runs ahead of the newest server.
