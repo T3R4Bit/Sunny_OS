@@ -121,7 +121,7 @@ the `my-devices` skill.
 | Check | Result |
 | --- | --- |
 | Lint (Biome on `apps`, `packages` and `e2e`; Ruff), typecheck (tsc, mypy) | Clean |
-| Python tests | 543 pass, 22 of them new |
+| Python tests | 547 pass, 26 of them new |
 | Playwright, installed Chrome | `assistant` 13 (1 new) and the `network` page check pass. The rest not run locally |
 | Initial web JS | 96 KB gzipped |
 

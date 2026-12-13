@@ -114,7 +114,7 @@ class MachineStore:
             shared = {a.lower() for a in other.addresses} & {a.lower() for a in addresses}
             if shared:
                 raise MachineRefused(f"{other.name} already has the address {min(shared)}")
-        texts = [entry.name, entry.note]
+        texts = [entry.name, entry.note, *addresses]
         for login in entry.logins:
             texts += [login.user, login.kept_at, login.note]
         for text in texts:
@@ -292,7 +292,7 @@ class MachineShares:
     def status(self) -> MachineShare:
         state = self.db.get(STATE_KEY) or {}
         sent_at = state.get("sent_at")
-        if not sent_at and not self.store.all():
+        if not sent_at and not state.get("begun") and not self.store.all():
             return MachineShare(state="empty")
         digest = self._text()[1]
         if state.get("digest") == digest:
@@ -318,6 +318,11 @@ class MachineShares:
             text, digest = self._text()
             state = self.db.get(STATE_KEY) or {}
             now = iso(self.clock.now())
+            if self.hermes.mode != "unconfigured":
+                # Cut short, this can leave some profiles with the new text and some with the old,
+                # so no earlier text counts as sent until a send gets through to all of them.
+                state = {"begun": True, "sent_at": state.get("sent_at")}
+                self.db.put(STATE_KEY, state)
             try:
                 await self._save(text)
             except HermesUnavailable as error:

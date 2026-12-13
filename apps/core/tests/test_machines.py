@@ -81,15 +81,16 @@ def test_names_and_addresses_belong_to_one_device(store):
 
 
 @pytest.mark.parametrize(
-    "login",
+    "entry",
     [
-        {"user": "a", "kept_at": "-----BEGIN OPENSSH PRIVATE KEY-----"},
-        {"user": "a", "note": "use core-own-token-value here"},
+        {"logins": [{"user": "a", "kept_at": "-----BEGIN OPENSSH PRIVATE KEY-----"}]},
+        {"logins": [{"user": "a", "note": "use core-own-token-value here"}]},
+        {"addresses": ["100.64.0.7", "core-own-token-value"]},
     ],
 )
-def test_keys_and_cores_own_secrets_are_refused(store, login):
+def test_keys_and_cores_own_secrets_are_refused(store, entry):
     with pytest.raises(MachineRefused, match="say where it is kept"):
-        store.add(nas(logins=[MachineLogin(**login)]))
+        store.add(nas(**entry))
     assert store.all() == []
 
 
@@ -166,6 +167,8 @@ def test_the_skill_says_whose_each_login_is():
 
 
 class Hermes:
+    mode = "real"
+
     def __init__(self, *answers):
         self.answers = list(answers)
         self.saved = []
@@ -213,6 +216,46 @@ async def test_a_failed_send_waits_but_a_new_change_goes_at_once(core, clock, st
     store.add(nas(name="Pi", addresses=["pi"]))
     await share.send_if_due()
     assert len(hermes.saved) == 1 and share.status().state == "sent"
+
+
+async def test_a_list_only_some_profiles_got_is_still_cleared(core, clock, store):
+    hermes = Hermes(None, HermesUnavailable("Hermes is down"))
+    share = shares(core, store, hermes, ("default", "school"))
+    made = store.add(nas())
+    assert (await share.send()).state == "failed"
+    assert [p for p, _ in hermes.saved] == ["default"]
+    store.delete(made.id)
+    assert share.status().state == "waiting"
+    await share.send_if_due()
+    assert share.status().state == "sent"
+    assert [(p, "None are listed." in text) for p, text in hermes.saved[1:]] == [
+        ("default", True),
+        ("school", True),
+    ]
+
+
+async def test_undoing_a_half_sent_change_is_sent_again(core, store):
+    hermes = Hermes(None, None, None, HermesUnavailable("Hermes is down"))
+    share = shares(core, store, hermes, ("default", "school"))
+    store.add(nas())
+    assert (await share.send()).state == "sent"
+    extra = store.add(nas(name="Pi", addresses=["pi"]))
+    assert (await share.send()).state == "failed"
+    store.delete(extra.id)
+    # "default" still holds the list with the Pi in it.
+    assert share.status().state == "waiting"
+    await share.send_if_due()
+    assert "### Pi" not in hermes.saved[-2][1] and hermes.saved[-2][0] == "default"
+
+
+async def test_nothing_is_owed_to_a_hermes_that_was_never_set_up(core, store):
+    hermes = Hermes(HermesUnavailable("Set HERMES_URL"))
+    hermes.mode = "unconfigured"
+    share = shares(core, store, hermes)
+    made = store.add(nas())
+    assert (await share.send()).state == "failed"
+    store.delete(made.id)
+    assert share.status().state == "empty"
 
 
 async def test_a_profile_hermes_lacks_is_skipped(core, store):
