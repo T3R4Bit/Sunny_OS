@@ -188,7 +188,7 @@ function Card({ card }: { card: Placed }) {
         {clip(
           card.model || (card.machine ? "Model not listed" : "Core calls it"),
           inner - (status || offline ? 68 : 0),
-          13,
+          14,
         )}
       </text>
       <text className="net-mono net-dim" x={left} y={addressLine}>
