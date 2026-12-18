@@ -23,6 +23,11 @@ describe("avatarState", () => {
     expect(avatarState("open", "sleeping", widgets(["working"]), [])).toBe("sleeping");
     expect(avatarState("open", "cant_sleep", widgets([]), [])).toBe("cant-sleep");
   });
+  it("speaks over everything but what waits on you", () => {
+    const broke = events(["session_start"], ["error"]);
+    expect(avatarState("open", "sleeping", widgets(["working"]), broke, true)).toBe("speaking");
+    expect(avatarState("open", "awake", widgets([], 1), [], true)).toBe("approval");
+  });
   it("shows work, including a reply being written, then rest", () => {
     expect(avatarState("open", "awake", widgets(["idle", "working"]), [])).toBe("working");
     expect(avatarState("open", "awake", widgets(["streaming"]), [])).toBe("working");

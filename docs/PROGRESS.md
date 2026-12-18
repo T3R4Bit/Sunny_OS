@@ -97,6 +97,25 @@ Model and speech calls wait in one queue by class, with starvation protection, b
 each call starts, and a view in Settings. Python tests cover ordering, starvation, cancellation,
 the budget race, night time limits and waking. Not tried against a real Hermes or speech server.
 
+## Sunny's voice (2026-12-18)
+
+| Piece | Status |
+| --- | --- |
+| Reading replies, answers and debriefs aloud, while they are written | Done |
+| One voice for Sunny, mixed from two, with speed and a trial | Done |
+| When replies are read, per device | Done |
+| Dictation that also works in the desktop app | Done, the desktop app itself not run |
+| The speech servers | Not installed. Not tried: Kokoro, Whisper, an iPhone |
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome, Ruff), typecheck (tsc, mypy) | Clean |
+| Python tests | 737 pass, 36 more than before |
+| TypeScript tests | Web 107, UI kit 21, API 2 |
+| Playwright, installed Chrome | All 96 pass: `voice` 7 (new), `assistant` 15, `flows` 24, `pages` 23, `notion` 11, `workspace` 13, `desktop` 3 |
+| A chat reply through a stand-in speech server with Windows' own voice | First sound 1.3 s after sending; at most 7 ms between sentences |
+| Initial web JS | 101 KB gzipped |
+
 ## Sunny workspace (2026-12-10, fixtures only)
 
 Chats became the Sunny workspace on `feat/sunny-workspace`, on top of the UI refresh: canvas,
@@ -262,4 +281,4 @@ because its runners render in software. Cold start is not checked in CI.
 - Project commit counts include only commits made in agent sessions core observed.
 - Night spend is estimated, because `llm.oneshot` reports no usage.
 - The compute queue does not order chat prompts or Hermes's own cron and subagent work.
-- No microphone capture, light mode or mobile packaging. Plugin sandboxing is not started.
+- No hands-free listening, light mode or mobile packaging. Plugin sandboxing is not started.

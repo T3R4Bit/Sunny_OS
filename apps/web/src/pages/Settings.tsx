@@ -33,6 +33,7 @@ import Notifications from "./Notifications";
 import { PiUpdateControls } from "./PiUpdate";
 import QueuePanel from "./QueuePanel";
 import ServerUpdates from "./ServerUpdates";
+import { VoicePanel } from "./VoiceSettings";
 import { WeeklyCheck } from "./WeeklyCheck";
 
 type Preset = Schemas["DeviceCreate"]["preset"];
@@ -41,6 +42,7 @@ type StateName = Schemas["Correction"]["state"];
 /** The sections, in page order. Their ids are the addresses: /settings#sleep. */
 const SECTIONS = [
   { id: "connections", title: "Connections" },
+  { id: "voice", title: "Voice" },
   { id: "notifications", title: "Notifications" },
   { id: "sleep", title: "Sleep" },
   { id: "night", title: "Night jobs" },
@@ -108,6 +110,9 @@ export default function Settings() {
         <div className="settings-body">
           <Section id="connections" note="What Sunny reads from, and whether it is working.">
             <Integrations />
+          </Section>
+          <Section id="voice">
+            <VoicePanel />
           </Section>
           <Section id="notifications">
             <Notifications />

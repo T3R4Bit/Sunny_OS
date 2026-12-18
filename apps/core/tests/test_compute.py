@@ -498,7 +498,7 @@ async def test_speech_does_not_wait_behind_the_model(core):
     work.add("busy", "now")
     await settle()
     assert await core.transcribe(b"x", "audio/wav", "now")
-    assert (await core.speak("hello", "now")).content_type == "audio/wav"
+    assert (await core.speaking.say("hello", "now")).content_type == "audio/wav"
     await work.drain()
 
 
@@ -530,7 +530,7 @@ async def test_interactive_speech_goes_before_background_speech(core, monkeypatc
     said: list[str] = []
     gate = asyncio.Event()
 
-    async def synthesize(text):
+    async def synthesize(text, voice, speed):
         said.append(text)
         await gate.wait()
         return Speech(b"x", "audio/wav")
@@ -538,11 +538,11 @@ async def test_interactive_speech_goes_before_background_speech(core, monkeypatc
     monkeypatch.setattr(core.tts, "synthesize", synthesize)
     calls = []
     for text, priority in (("first", "later"), ("background", "later"), ("reply", "now")):
-        calls.append(asyncio.create_task(core.speak(text, priority)))
+        calls.append(asyncio.create_task(core.speaking.say(text, priority)))
         await settle()
     gate.set()
     await asyncio.gather(*calls)
-    assert said == ["first", "reply", "background"]
+    assert said == ["first.", "reply.", "background."]
 
 
 async def test_changes_are_announced_once_and_never_to_the_kiosk(core, monkeypatch):

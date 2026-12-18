@@ -6489,6 +6489,27 @@
         "title": "ReadinessData",
         "type": "object"
       },
+      "Recording": {
+        "properties": {
+          "data": {
+            "maxLength": 14000000,
+            "minLength": 1,
+            "title": "Data",
+            "type": "string"
+          },
+          "type": {
+            "maxLength": 100,
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "title": "Recording",
+        "type": "object"
+      },
       "Recurring": {
         "properties": {
           "amount": {
@@ -7440,18 +7461,63 @@
         "type": "object"
       },
       "SpeakIn": {
+        "description": "A piece of a reply, in markdown. Core decides how it is said.",
         "properties": {
+          "speed": {
+            "anyOf": [
+              {
+                "maximum": 1.5,
+                "minimum": 0.7,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          },
           "text": {
-            "maxLength": 1000,
+            "maxLength": 4000,
             "minLength": 1,
             "title": "Text",
             "type": "string"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
           }
         },
         "required": [
           "text"
         ],
         "title": "SpeakIn",
+        "type": "object"
+      },
+      "SpeechClip": {
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "data"
+        ],
+        "title": "SpeechClip",
         "type": "object"
       },
       "Stats": {
@@ -8060,6 +8126,77 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VoiceIn": {
+        "properties": {
+          "speed": {
+            "maximum": 1.5,
+            "minimum": 0.7,
+            "title": "Speed",
+            "type": "number"
+          },
+          "voice": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "voice",
+          "speed"
+        ],
+        "title": "VoiceIn",
+        "type": "object"
+      },
+      "VoiceInfo": {
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "hears": {
+            "title": "Hears",
+            "type": "boolean"
+          },
+          "speaks": {
+            "title": "Speaks",
+            "type": "boolean"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "number"
+          },
+          "voice": {
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaks",
+          "hears",
+          "voice",
+          "speed"
+        ],
+        "title": "VoiceInfo",
+        "type": "object"
+      },
+      "VoiceList": {
+        "properties": {
+          "voices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Voices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "voices"
+        ],
+        "title": "VoiceList",
         "type": "object"
       },
       "WeatherData": {
@@ -13486,6 +13623,67 @@
         ]
       }
     },
+    "/api/voice": {
+      "get": {
+        "operationId": "voice_api_voice_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Voice",
+        "tags": [
+          "foundation"
+        ]
+      },
+      "put": {
+        "description": "One voice for every device, since it is Sunny's.",
+        "operationId": "choose_voice_api_voice_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Voice",
+        "tags": [
+          "foundation"
+        ]
+      }
+    },
     "/api/voice/speak": {
       "post": {
         "operationId": "speak_api_voice_speak_post",
@@ -13502,7 +13700,11 @@
         "responses": {
           "200": {
             "content": {
-              "audio/wav": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeechClip"
+                }
+              }
             },
             "description": "Successful Response"
           },
@@ -13529,10 +13731,9 @@
         "operationId": "transcribe_api_voice_transcribe_post",
         "requestBody": {
           "content": {
-            "audio/*": {
+            "application/json": {
               "schema": {
-                "format": "binary",
-                "type": "string"
+                "$ref": "#/components/schemas/Recording"
               }
             }
           },
@@ -13548,9 +13749,40 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Transcribe",
+        "tags": [
+          "foundation"
+        ]
+      }
+    },
+    "/api/voice/voices": {
+      "get": {
+        "operationId": "voices_api_voice_voices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Voices",
         "tags": [
           "foundation"
         ]

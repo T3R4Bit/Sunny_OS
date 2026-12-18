@@ -132,6 +132,24 @@ conversation: pick an answer, type your own, or leave it to Sunny. The chat wait
 half, then goes on without you. A notice also goes to your phone, without the question's words. While
 you sleep nothing is asked, so work overnight never waits.
 
+## Sunny's voice
+
+Once a speech server is connected, Sunny can speak. **Listen** beside a reply, an answer on the Ask
+page or a debrief reads it aloud, and the button becomes Stop. In a chat, L reads the last reply or
+stops.
+
+Settings, under Voice, has the voice itself: pick one, mix a second one in by as much as you like, set
+the speed, and press Hear it before you save. Sunny has the same voice on every device. Below it you
+choose, for this device only, when replies are read aloud by themselves: never, when you speak, or
+always. "When I speak" means a message you dictate gets a spoken reply and a typed one does not.
+
+A reply is read while Sunny is still writing it, and goes on when you open another page, where a small
+note lets you stop it. Code, tables and pictures are named, not read out. If Sunny asks you something
+or needs an approval meanwhile, it says so. Dictating or sending a new message stops the voice.
+
+To dictate, press Voice in the message box, speak, and press Stop. The words land in the box for you to
+read before sending. A phone's browser only allows the microphone over HTTPS.
+
 ## Compute queue and priority
 
 Calls that Sunny OS makes to a model wait in a compute queue, so work you need now runs before work
@@ -213,8 +231,8 @@ it was last checked and when a declared key expires.
 | Connect money | `SUNNY_OS_MONEY_CSV_DIR`, a folder of CSV exports |
 | Connect system metrics from servers | `SUNNY_OS_METRICS_TARGETS` |
 | Connect Home Assistant notifications | `SUNNY_OS_HOMEASSISTANT_URL`, `SUNNY_OS_HOMEASSISTANT_TOKEN` and `SUNNY_OS_HOMEASSISTANT_NOTIFY` |
-| Connect speech to text for transcription | `SUNNY_OS_STT_URL`, a local faster-whisper server |
-| Connect text to speech, a voice | `SUNNY_OS_TTS_URL`, a local Kokoro server |
+| Connect speech to text for transcription and dictation | `SUNNY_OS_STT_URL`, a local faster-whisper server (`deploy/speech.md`) |
+| Connect text to speech, Sunny's voice | `SUNNY_OS_TTS_URL`, a local Kokoro server, and `SUNNY_OS_SPEECH_KEY` if it asks for a key (`deploy/speech.md`) |
 | Connect the projects folder for the Project Wizard | `SUNNY_OS_PROJECTS_DIR`, an existing folder |
 | Connect the Obsidian vault | `SUNNY_OS_VAULT_DIR` |
 | Set or change your password | `uv run core set-password` on the host; it signs out everywhere |

@@ -128,6 +128,7 @@ export type AssistantState =
   | "waiting"
   | "running"
   | "writing"
+  | "speaking"
   | "thinking"
   | "error"
   | "background"
@@ -138,6 +139,8 @@ export interface StateInput {
   listening: boolean;
   /** This chat's turn: started, the text so far, and its tool calls. */
   live: { active: boolean; text: string; tools: ToolCall[] };
+  /** Sunny's voice is saying this chat's reply. */
+  speaking?: boolean;
   /** Approvals waiting for this chat. */
   waiting: number;
   /** The last turn ended in an error and nothing came after it. */
@@ -166,9 +169,10 @@ export function assistantState(input: StateInput): StateView {
   if (input.link !== "open") return view("offline", "Offline", "danger");
   if (input.listening) return view("listening", "Listening", "brand", true);
   if (input.waiting > 0) return view("waiting", "Waiting for you", "warning");
+  const tool = input.live.active && input.live.tools.find((t) => t.status === "running");
+  if (tool) return view("running", `Running ${tool.name}`, "brand", true);
+  if (input.speaking) return view("speaking", "Speaking", "brand", true);
   if (input.live.active) {
-    const tool = input.live.tools.find((t) => t.status === "running");
-    if (tool) return view("running", `Running ${tool.name}`, "brand", true);
     if (input.live.text) return view("writing", "Writing", "brand", true);
     return view("thinking", "Thinking", "brand", true);
   }

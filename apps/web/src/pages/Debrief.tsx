@@ -19,12 +19,29 @@ import {
 import { Markdown } from "@sunny-os/ui/markdown";
 import { useState } from "react";
 import { BrainDump } from "../components/BrainDump";
+import { Listen } from "../components/Listen";
 import { api, confirmLink, report, toggleTask, useApp } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { useHotkeys } from "../lib/hotkeys";
 import { navigate, useLocation } from "../lib/router";
+import { useVoiceInfo } from "../lib/speech";
 
 type Mode = "morning" | "night";
+
+/** The debrief as markdown to be read out: what is on the page, without its buttons. */
+function script(debrief: DebriefData): string {
+  const line = ({ card, text }: DebriefLine) => {
+    if (!card) return text ?? "";
+    if (card.status === "dismissed") return "";
+    return card.detail && card.kind !== "report" ? `${card.title}. ${card.detail}` : card.title;
+  };
+  return debrief.sections
+    .map((section) => {
+      const lines = section.lines.map(line).filter(Boolean);
+      return [`## ${section.label}`, ...lines.map((text) => `- ${text}`)].join("\n");
+    })
+    .join("\n\n");
+}
 
 export default function Debrief() {
   const { query } = useLocation();
@@ -104,6 +121,7 @@ function Body({ mode, day, today }: { mode: Mode; day: string; today: string }) 
   );
   const writable = useApp((s) => s.session?.scopes?.includes("chat") ?? false) && day === today;
   const [running, setRunning] = useState(false);
+  const { speaks } = useVoiceInfo();
 
   const act = async (card: Card, action: "approve" | "dismiss" | "revert") => {
     const apply = (next: Card) =>
@@ -166,12 +184,21 @@ function Body({ mode, day, today }: { mode: Mode; day: string; today: string }) 
       <Panel
         title={mode === "morning" ? "Morning debrief" : "1 · Recap"}
         actions={
-          <span className="caption">
-            <span className="mono">
-              {data.day} · {clockTime(data.generated_at)}
+          <>
+            <span className="caption">
+              <span className="mono">
+                {data.day} · {clockTime(data.generated_at)}
+              </span>
+              {data.reused ? " · prepared ahead" : ""}
             </span>
-            {data.reused ? " · prepared ahead" : ""}
-          </span>
+            {speaks && (
+              <Listen
+                id={`debrief:${mode}:${day}`}
+                text={script(data)}
+                label="Read this debrief aloud"
+              />
+            )}
+          </>
         }
       >
         <dl className="debrief">

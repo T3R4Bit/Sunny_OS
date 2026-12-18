@@ -2,21 +2,18 @@
  * The Sunny workspace. The conversation takes the canvas; a drawer holds context, agents, memory and
  * history; a side pane opens only when a reply makes something worth seeing on its own.
  */
-import {
-  type ApprovalItem,
-  type Capability,
-  type ChatList,
-  unwrap,
-  type WidgetData,
-} from "@sunny-os/api";
+import { type ApprovalItem, type ChatList, unwrap, type WidgetData } from "@sunny-os/api";
 import { ago, Button, Keys } from "@sunny-os/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { VoiceControl } from "../components/Listen";
 import { api, report, store, useApp, useScope } from "../lib/core";
 import { useMedia, useResource } from "../lib/hooks";
 import { MOD, useHotkeys } from "../lib/hotkeys";
 import { Link, navigate, useLocation } from "../lib/router";
+import { isSpeaking, stopSpeaking, toggleReading, useSpeaking, useVoiceInfo } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { ArtifactPane } from "../workspace/ArtifactPane";
+import { chatReading } from "../workspace/aloud";
 import { ChatTitle, MoveDialog } from "../workspace/ChatActions";
 import { handOver, useConversation } from "../workspace/conversation";
 import { Drawer, type DrawerTab } from "../workspace/Drawer";
@@ -52,23 +49,8 @@ function useAmbient(current: string | null) {
   };
 }
 
-/** Whether speech to text is set up, so the composer can offer voice. */
-function useVoiceReady(): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let live = true;
-    unwrap(api.GET("/api/capabilities"))
-      .then((list) => {
-        const stt = list.items.find((item: Capability) => item.id === "stt");
-        if (live) setReady(stt?.status === "connected");
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
-  return ready;
-}
+/** A message typed or dictated before its chat exists. */
+type First = { text: string; attachments: string[]; spoken: boolean };
 
 export default function Chats() {
   const { path, query } = useLocation();
@@ -84,7 +66,7 @@ export default function Chats() {
   const [artifact, setArtifact] = useState<Artifact | null>(null);
   const [term, setTerm] = useState("");
   const [creating, setCreating] = useState(false);
-  const voice = useVoiceReady();
+  const { hears, speaks } = useVoiceInfo();
   const list = useResource<ChatList>(
     () => unwrap(api.GET("/api/chats", { params: { query: { q: term, limit: 100 } } })),
     `chats:${term}`,
@@ -125,7 +107,7 @@ export default function Chats() {
     if (wide) setDrawer(false);
   };
 
-  const create = async (first?: { text: string; attachments: string[] }) => {
+  const create = async (first?: First) => {
     if (creating) return false;
     setCreating(true);
     try {
@@ -134,7 +116,7 @@ export default function Chats() {
           body: { profile: "default", request_id: crypto.randomUUID() },
         }),
       );
-      if (first) handOver(made.id, first.text, first.attachments);
+      if (first) handOver(made.id, first.text, first.attachments, first.spoken);
       navigate(`/chats/${encodeURIComponent(made.id)}?profile=default`);
       list.reload();
       return true;
@@ -169,7 +151,8 @@ export default function Chats() {
   const shared = {
     profile,
     writable,
-    voice,
+    hears,
+    speaks,
     drawer,
     drawerToggle,
     onOpen: open,
@@ -214,11 +197,12 @@ export default function Chats() {
 type Shared = {
   profile: string;
   writable: boolean;
-  voice: boolean;
+  hears: boolean;
+  speaks: boolean;
   drawer: boolean;
   drawerToggle: React.ReactNode;
   onOpen: (artifact: Artifact) => void;
-  onNew: (first?: { text: string; attachments: string[] }) => Promise<boolean>;
+  onNew: (first?: First) => Promise<boolean>;
   drawerProps: Omit<React.ComponentProps<typeof Drawer>, "chat" | "onMove">;
   list: ReturnType<typeof useResource<ChatList>>;
 };
@@ -234,7 +218,8 @@ function ChatCanvas({
   id,
   profile,
   writable,
-  voice,
+  hears,
+  speaks,
   drawer,
   drawerToggle,
   onOpen,
@@ -253,16 +238,26 @@ function ChatCanvas({
   const [modelRequest, setModelRequest] = useState(0);
   const field = useFocusComposer();
   const liveState = useLiveState(live);
+  const speaking = useSpeaking((s) => s.sounding && s.key === chatReading(id));
   const view: StateView = assistantState({
     link,
     listening,
     live: liveState,
+    speaking,
     waiting: ambient.mine.length + ambient.questions.length,
     failed,
     background: ambient.background,
   });
   const title =
     thread.data?.chat.title ?? list.data?.chats.find((c) => c.id === id)?.title ?? "Chat";
+
+  // L reads the last reply, or stops whatever is being said.
+  const last = conversation.messages.findLast((m) => m.role === "assistant" && m.text);
+  const listen = () => {
+    if (isSpeaking()) stopSpeaking();
+    else if (last) toggleReading(`message:${last.id}`, last.text ?? "");
+  };
+  useHotkeys({ l: listen }, speaks);
 
   const command = (name: string, rest: string) => {
     if (name === "new") void onNew();
@@ -296,6 +291,7 @@ function ChatCanvas({
           <StateBadge view={view} />
           <span className="grow" />
           <div className="row canvas-actions">
+            <VoiceControl />
             {running && writable && (
               <Button tone="danger" size="sm" onClick={stop}>
                 Stop
@@ -332,6 +328,7 @@ function ChatCanvas({
           conversation={conversation}
           approvals={ambient.mine}
           questions={ambient.questions}
+          speaks={speaks}
           onOpen={onOpen}
         />
         {writable && (
@@ -340,7 +337,7 @@ function ChatCanvas({
               inChat
               field={field}
               disabled={!thread.data}
-              voice={voice}
+              voice={hears}
               draft={conversation.restore}
               onListening={setListening}
               placeholder="Message Sunny. / for commands, @ attaches a server file."
@@ -370,7 +367,7 @@ function useLiveState(live: ReturnType<typeof useConversation>["live"]) {
   return { active, text: writing ? "…" : "", tools: tool ? [tool] : [] };
 }
 
-function IdleCanvas({ writable, voice, drawer, drawerToggle, onNew, drawerProps, list }: Shared) {
+function IdleCanvas({ writable, hears, drawer, drawerToggle, onNew, drawerProps, list }: Shared) {
   const link = useApp((s) => s.link);
   const ambient = useAmbient(null);
   const [listening, setListening] = useState(false);
@@ -401,6 +398,7 @@ function IdleCanvas({ writable, voice, drawer, drawerToggle, onNew, drawerProps,
           <h2 className="canvas-title">New chat</h2>
           <StateBadge view={view} />
           <span className="grow" />
+          <VoiceControl />
           {drawerToggle}
         </header>
         <div className="idle">
@@ -409,10 +407,10 @@ function IdleCanvas({ writable, voice, drawer, drawerToggle, onNew, drawerProps,
               <Omnibar
                 inChat={false}
                 field={field}
-                voice={voice}
+                voice={hears}
                 onListening={setListening}
                 placeholder="Ask Sunny anything. / for commands, @ attaches a server file."
-                onSend={(text, attachments) => onNew({ text, attachments })}
+                onSend={(text, attachments, spoken) => onNew({ text, attachments, spoken })}
                 onCommand={(name, rest) => {
                   if (name === "new") void onNew();
                   if (name === "ask") {

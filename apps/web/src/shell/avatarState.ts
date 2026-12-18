@@ -11,6 +11,7 @@ export type AvatarState =
   | "offline"
   | "approval"
   | "error"
+  | "speaking"
   | "sleeping"
   | "cant-sleep"
   | "working"
@@ -20,6 +21,7 @@ export const AVATAR_LABEL: Record<AvatarState, string> = {
   offline: "not connected",
   approval: "waiting for you",
   error: "something failed",
+  speaking: "speaking",
   sleeping: "sleeping",
   "cant-sleep": "can't sleep",
   working: "working",
@@ -48,10 +50,12 @@ export function avatarState(
   sleep: SleepStateName,
   widgets: Record<string, WidgetState>,
   events: AgentEvent[],
+  speaking = false,
 ): AvatarState {
   if (link !== "open") return "offline";
   const approvals = widgets.approvals?.data as WidgetData["approvals"] | null | undefined;
   if (approvals?.pending.length) return "approval";
+  if (speaking) return "speaking";
   const agent = widgets.agent?.data as WidgetData["agent"] | null | undefined;
   const statuses = agent?.sessions.map((session) => session.status) ?? [];
   if (failed(events)) return "error";

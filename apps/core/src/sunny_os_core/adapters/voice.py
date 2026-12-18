@@ -4,9 +4,9 @@ Both speech services are separate local servers with OpenAI-style HTTP endpoints
 for speech and a faster-whisper server for transcription. Audio only goes to an address on this
 machine, the local network or the tailnet.
 
-Microphone capture is not built. When it is, that audio pipeline runs in an isolated child process
-under a supervisor (the Sunny V2 rule), and ``VoiceAdapter`` is the only thing the rest of core
-sees of it.
+Clients record and play; core only passes audio on. A microphone that core itself listens to is not
+built. When it is, that pipeline runs in an isolated child process under a supervisor (the Sunny V2
+rule), and ``VoiceAdapter`` is the only thing the rest of core sees of it.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from __future__ import annotations
 import abc
 import io
 import json
+import re
 import wave
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -83,7 +84,11 @@ class TextToSpeech(abc.ABC):
         """Reads only."""
 
     @abc.abstractmethod
-    async def synthesize(self, text: str) -> Speech: ...
+    async def voices(self) -> list[str]:
+        """The names of the voices it has."""
+
+    @abc.abstractmethod
+    async def synthesize(self, text: str, voice: str, speed: float) -> Speech: ...
 
 
 class UnconfiguredStt(SpeechToText):
@@ -108,7 +113,10 @@ class UnconfiguredTts(TextToSpeech):
     async def check(self) -> None:
         raise Unconfigured(self.missing)
 
-    async def synthesize(self, text: str) -> Speech:
+    async def voices(self) -> list[str]:
+        raise Unconfigured(self.missing)
+
+    async def synthesize(self, text: str, voice: str, speed: float) -> Speech:
         raise Unconfigured(self.missing)
 
 
@@ -133,25 +141,29 @@ def silence(seconds: float = 0.2, rate: int = 16_000) -> bytes:
 
 
 class FixtureTts(TextToSpeech):
-    """A short silent recording: nothing is synthesised."""
+    """Silence, about as long as the text would take to say: nothing is synthesised."""
 
     mode = "fixture"
 
     async def check(self) -> None:
         return None
 
-    async def synthesize(self, text: str) -> Speech:
-        return Speech(silence(), "audio/wav")
+    async def voices(self) -> list[str]:
+        return ["af_bella", "af_heart", "af_nicole", "am_michael", "bf_emma", "bm_george"]
+
+    async def synthesize(self, text: str, voice: str, speed: float) -> Speech:
+        return Speech(silence(min(8.0, 0.2 + len(text) / 15 / speed), 8000), "audio/wav")
 
 
 class _Server:
     """Requests to one speech server. Messages never quote its address."""
 
     def __init__(
-        self, url: str, name: str, transport: httpx.AsyncBaseTransport | None = None
+        self, url: str, name: str, key: str = "", transport: httpx.AsyncBaseTransport | None = None
     ) -> None:
         self.url = url.rstrip("/").removesuffix("/v1")
         self.name = name
+        self.headers = {"Authorization": f"Bearer {key}"} if key else {}
         self.transport = transport
 
     async def request(self, method: str, path: str, wait: float, **kwargs) -> tuple[bytes, str]:
@@ -159,8 +171,12 @@ class _Server:
             # No proxy from the environment and no redirects: audio stays on its way home.
             async with (
                 httpx.AsyncClient(timeout=wait, trust_env=False, transport=self.transport) as http,
-                http.stream(method, f"{self.url}{path}", **kwargs) as response,
+                http.stream(
+                    method, f"{self.url}{path}", headers=self.headers, **kwargs
+                ) as response,
             ):
+                if response.status_code in (401, 403):
+                    raise SourceError(f"{self.name} refused the key (SUNNY_OS_SPEECH_KEY)")
                 if response.status_code != 200:
                     raise SourceError(f"{self.name} answered {response.status_code}")
                 body = bytearray()
@@ -185,9 +201,13 @@ class _Server:
 
 class HttpStt(SpeechToText):
     def __init__(
-        self, url: str, model: str, transport: httpx.AsyncBaseTransport | None = None
+        self,
+        url: str,
+        model: str,
+        key: str = "",
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        self.server = _Server(url, "Speech to text", transport)
+        self.server = _Server(url, "Speech to text", key, transport)
         self.model = model
 
     async def check(self) -> None:
@@ -209,22 +229,44 @@ class HttpStt(SpeechToText):
         return str(text).strip()
 
 
+def _sound(audio: bytes, kind: str) -> str:
+    """The type of what came back. Some servers do not name it, so the first bytes are read too."""
+    if audio.startswith(b"RIFF"):
+        return "audio/wav"
+    if audio.startswith(b"ID3") or audio[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+        return "audio/mpeg"
+    return kind if audio and kind.startswith("audio/") else ""
+
+
 class HttpTts(TextToSpeech):
+    """Kokoro-FastAPI, or Speaches, which differ in their voices but not in these requests."""
+
     def __init__(
         self,
         url: str,
         model: str,
-        voice: str,
+        key: str = "",
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        self.server = _Server(url, "Text to speech", transport)
+        self.server = _Server(url, "Text to speech", key, transport)
         self.model = model
-        self.voice = voice
 
     async def check(self) -> None:
         await self.server.check()
 
-    async def synthesize(self, text: str) -> Speech:
+    async def voices(self) -> list[str]:
+        body, _ = await self.server.request("GET", "/v1/audio/voices", 10)
+        try:
+            listed = json.loads(body)["voices"]
+            names = {
+                str(one.get("id") or one["name"]) if isinstance(one, dict) else str(one)
+                for one in listed
+            }
+        except (ValueError, KeyError, TypeError) as error:
+            raise SourceError("Text to speech did not list its voices") from error
+        return sorted(name for name in names if re.fullmatch(r"[A-Za-z0-9][\w.\-]{0,63}", name))
+
+    async def synthesize(self, text: str, voice: str, speed: float) -> Speech:
         audio, kind = await self.server.request(
             "POST",
             "/v1/audio/speech",
@@ -232,13 +274,18 @@ class HttpTts(TextToSpeech):
             json={
                 "model": self.model,
                 "input": text,
-                "voice": self.voice,
-                "response_format": "wav",
+                "voice": voice,
+                "speed": speed,
+                # A tenth of the size of wav, which matters on a phone away from home.
+                "response_format": "mp3",
+                # The whole sentence at once. Streamed audio comes without its length.
+                "stream": False,
             },
         )
-        if not audio or not (kind.startswith("audio/") or audio.startswith(b"RIFF")):
+        sound = _sound(audio, kind)
+        if not sound:
             raise SourceError("Text to speech sent no audio")
-        return Speech(audio, "audio/wav")
+        return Speech(audio, sound)
 
 
 def _refusal(url: str, setting: str) -> str:
@@ -253,11 +300,11 @@ def _refusal(url: str, setting: str) -> str:
     return ""
 
 
-def build_stt(url: str, model: str) -> SpeechToText:
+def build_stt(url: str, model: str, key: str = "") -> SpeechToText:
     why = _refusal(url, "SUNNY_OS_STT_URL")
-    return UnconfiguredStt(why) if why else HttpStt(url, model)
+    return UnconfiguredStt(why) if why else HttpStt(url, model, key)
 
 
-def build_tts(url: str, model: str, voice: str) -> TextToSpeech:
+def build_tts(url: str, model: str, key: str = "") -> TextToSpeech:
     why = _refusal(url, "SUNNY_OS_TTS_URL")
-    return UnconfiguredTts(why) if why else HttpTts(url, model, voice)
+    return UnconfiguredTts(why) if why else HttpTts(url, model, key)

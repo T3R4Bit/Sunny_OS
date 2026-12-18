@@ -3,6 +3,7 @@ import type { ApprovalItem, ChatMessage, Schemas, ToolCall } from "@sunny-os/api
 import { Button, Empty, ErrorState, Skeleton, VirtualList } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
 import { memo, useCallback, useMemo, useState } from "react";
+import { Listen } from "../components/Listen";
 import { answerQuestion, confirmLink, decideApproval, useScope } from "../lib/core";
 import { useNow } from "../lib/hooks";
 import { type Store, useStore } from "../lib/store";
@@ -212,14 +213,27 @@ const ROLE: Record<ChatMessage["role"], string> = {
   tool: "Tool",
 };
 
-const Turn = memo(function Turn({ message, onOpen }: { message: ChatMessage; onOpen: Open }) {
+const Turn = memo(function Turn({
+  message,
+  speaks,
+  onOpen,
+}: {
+  message: ChatMessage;
+  speaks: boolean;
+  onOpen: Open;
+}) {
   const artifacts = useMemo(
     () => (message.role === "assistant" ? findArtifacts(message.text ?? "", message.id) : []),
     [message],
   );
   return (
     <div className="turn" data-role={message.role}>
-      <span className="label">{ROLE[message.role]}</span>
+      <div className="turn-head">
+        <span className="label">{ROLE[message.role]}</span>
+        {speaks && message.role === "assistant" && message.text && (
+          <Listen id={`message:${message.id}`} text={message.text} label="Read this reply aloud" />
+        )}
+      </div>
       <Markdown text={message.text ?? ""} onLink={confirmLink} />
       <ArtifactChips artifacts={artifacts} onOpen={onOpen} />
     </div>
@@ -255,9 +269,12 @@ export function Thread({
   conversation,
   approvals,
   questions,
+  speaks,
   onOpen,
 }: {
   conversation: Conversation;
+  /** Sunny has a voice, so replies can be listened to. */
+  speaks: boolean;
   approvals: ApprovalItem[];
   questions: Schemas["QuestionItem"][];
   onOpen: Open;
@@ -313,13 +330,21 @@ export function Thread({
               : row.block.message.id
         }
         render={(row) => (
-          <div className="thread-row">
+          <div
+            className="thread-row"
+            data-last={
+              (row.kind === "block" &&
+                row.block.kind === "message" &&
+                row.block.message.id === messages.at(-1)?.id) ||
+              undefined
+            }
+          >
             {row.kind === "live" ? (
               <LiveTurn store={live} onOpen={onOpen} />
             ) : row.block.kind === "steps" ? (
               <Steps tools={row.block.tools} onOpen={onOpen} />
             ) : (
-              <Turn message={row.block.message} onOpen={onOpen} />
+              <Turn message={row.block.message} speaks={speaks} onOpen={onOpen} />
             )}
           </div>
         )}

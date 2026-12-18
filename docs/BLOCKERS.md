@@ -32,8 +32,8 @@ Then restart core and use **Send test** in Settings.
 
 | What | Exactly what to provide |
 | --- | --- |
-| Speech to text | A faster-whisper server with an OpenAI-style `/v1/audio/transcriptions` endpoint on this machine, the LAN or the tailnet. Set `SUNNY_OS_STT_URL`, and `SUNNY_OS_STT_MODEL` if it is not `Systran/faster-whisper-small`. |
-| Text to speech | Kokoro-FastAPI (CPU image) as a TrueNAS custom app. Set `SUNNY_OS_TTS_URL`, and `SUNNY_OS_TTS_VOICE` for your blended voice. A server that needs an API key is not supported yet. |
+| Sunny's voice | Install the `sunny-speech` app from [deploy/speech.md](../deploy/speech.md), then set `SUNNY_OS_TTS_URL` and `SUNNY_OS_SPEECH_KEY`. Pick the voice in Settings |
+| Dictation | The same app does it. Set `SUNNY_OS_STT_URL`. On a phone it also needs HTTPS |
 | Project Wizard | `SUNNY_OS_PROJECTS_DIR`, an existing folder. On Docker set `SUNNY_OS_PROJECTS_PATH` to the host folder (writable by uid 10001) and `SUNNY_OS_PROJECTS_DIR=/projects`. For Hermes to open a new project, it must see the same folder. |
 | Web search | Optional: your own SearXNG ([deploy/search.md](../deploy/search.md)), `SUNNY_OS_SEARCH_URL` and `SUNNY_OS_RESEARCH_ALLOWLIST`. |
 | Mail | Reading, checking and the Mail page work on a sample mailbox. To read real mail, answer which account, and which model may see it ([mail-design.md](mail-design.md)). |

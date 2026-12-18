@@ -14,7 +14,7 @@ Start here on a new device, whether you are a person or a coding agent. Last upd
 - A source check against the installed 0.23.3 is in [hermes-compat.md](hermes-compat.md).
 - Hermes 1.0 (2026-12-08) changed the chat wire. Core speaks both the old and the new one and picks
   per connection, so upgrading the Hermes image needs no setting. Tested against stand-ins only.
-- Next job: try an approval from Sunny OS. The speech server is planned in
+- Next job: try an approval from Sunny OS. The speech servers Sunny's voice needs are described in
   [deploy/speech.md](../deploy/speech.md) and not installed.
 
 ## Hermes live test (2026-12-07)
@@ -140,6 +140,19 @@ Built on `feat/compute-queue`, on top of the branch above. Run on fixtures and t
 - It cannot order chat prompts (`hermes.submit`) or Hermes's own cron and subagent work.
 
 See "Compute queue" in [DECISIONS.md](DECISIONS.md).
+
+## Sunny's voice (2026-12-18)
+
+Built on `feat/voice`. Run on fixtures, and once against a stand-in speech server using Windows'
+own voice: real requests with a key, and real sound. Never against Kokoro or Speaches.
+
+- `speaking.py` has Sunny's voice, what is said of markdown, and the speech kept in memory.
+  `adapters/voice.py` talks to the servers. Routes are in `routes/foundation.py`.
+- In the web app, `lib/speech.ts` plays, `workspace/sentences.ts` cuts a reply while it is written,
+  `workspace/aloud.ts` follows a chat, and `pages/VoiceSettings.tsx` is the choice of voice.
+- Fixtures speak silence of about the right length, so the buttons and timing can be tested.
+- Next: install the servers, time the first sentence on the NAS, and listen for the pause between
+  sentences, which is whatever the server leaves at each end.
 
 ## Sunny workspace (2026-12-10)
 

@@ -85,6 +85,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
       { keys: ["Enter"], label: "Send" },
       { keys: ["Shift", "Enter"], label: "New line" },
       { keys: ["@"], label: "Attach a server file" },
+      { keys: ["L"], label: "Listen to the last reply, or stop" },
     ],
   },
 ];

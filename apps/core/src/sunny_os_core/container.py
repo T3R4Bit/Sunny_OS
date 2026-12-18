@@ -71,6 +71,7 @@ from .server_updates import UpdateNotices
 from .shopping import ShoppingStore
 from .sleep.engine import CANT_SLEEP, SLEEPING, Transition
 from .sleep.service import SleepService
+from .speaking import Speaking
 from .spend import MODEL_LANE, Llm
 from .splits import ChatSplits
 from .stats import StatsService
@@ -118,6 +119,8 @@ class Core:
         self.test_limit = RateLimiter(10, 60)
         self.ask_limit = RateLimiter(12, 60)
         self.voice_limit = RateLimiter(30, 60)
+        # A reply is spoken a sentence or two at a time.
+        self.speak_limit = RateLimiter(120, 60)
 
         self.hermes = hermes or self._build_hermes()
         self.calendar: calendar.CalendarAdapter
@@ -157,15 +160,16 @@ class Core:
             )
             money = CsvMoney(s.money_csv_dir) if s.money_csv_dir else UnconfiguredMoney()
 
+        speech_key = settings.speech_key.get_secret_value()
         self.stt: voice.SpeechToText = (
             voice.FixtureStt()
             if fixtures
-            else voice.build_stt(settings.stt_url, settings.stt_model)
+            else voice.build_stt(settings.stt_url, settings.stt_model, speech_key)
         )
         self.tts: voice.TextToSpeech = (
             voice.FixtureTts()
             if fixtures
-            else voice.build_tts(settings.tts_url, settings.tts_model, settings.tts_voice)
+            else voice.build_tts(settings.tts_url, settings.tts_model, speech_key)
         )
 
         self.queue = ComputeQueue(self.clock, self._queue_changed)
@@ -178,6 +182,13 @@ class Core:
         self.queue.add_lane(self.stt_lane)
         self.queue.add_lane(self.tts_lane)
         self._queue_publishing = False
+        self.speaking = Speaking(
+            self.db,
+            self.clock,
+            self.tts,
+            settings.tts_voice,
+            lambda priority, work: self.queue.run(self.tts_lane, priority, "text to speech", work),
+        )
 
         self.sleep = SleepService(self.db, self.clock, self.bus)
         self.notifier = Notifier(
@@ -553,7 +564,7 @@ class Core:
                 "stt",
                 "Speech to text",
                 lambda: self.stt.mode,
-                ("SUNNY_OS_STT_URL", "SUNNY_OS_STT_MODEL"),
+                ("SUNNY_OS_STT_URL", "SUNNY_OS_STT_MODEL", "SUNNY_OS_SPEECH_KEY"),
                 lambda: self.stt.check(),
                 self.stt.missing,
             ),
@@ -561,7 +572,12 @@ class Core:
                 "tts",
                 "Text to speech",
                 lambda: self.tts.mode,
-                ("SUNNY_OS_TTS_URL", "SUNNY_OS_TTS_MODEL", "SUNNY_OS_TTS_VOICE"),
+                (
+                    "SUNNY_OS_TTS_URL",
+                    "SUNNY_OS_TTS_MODEL",
+                    "SUNNY_OS_TTS_VOICE",
+                    "SUNNY_OS_SPEECH_KEY",
+                ),
                 lambda: self.tts.check(),
                 self.tts.missing,
             ),
@@ -592,11 +608,6 @@ class Core:
             priority,
             "speech to text",
             lambda: self.stt.transcribe(audio, content_type),
-        )
-
-    async def speak(self, text: str, priority: Priority) -> voice.Speech:
-        return await self.queue.run(
-            self.tts_lane, priority, "text to speech", lambda: self.tts.synthesize(text)
         )
 
     def queue_data(self) -> ComputeQueueData:

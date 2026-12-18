@@ -489,6 +489,32 @@ service off. Proxies from the environment are ignored and redirects are not foll
 are passed on and not kept. These are not language model calls, so they do not go through Hermes.
 The routes need `chat` and are closed to the kiosk.
 
+**Kokoro-FastAPI speaks and Speaches listens** (2026-12-18). One container could do both, but
+Speaches takes only Kokoro's built-in voices, and the owner wanted one of Sunny's own: Kokoro-FastAPI
+mixes them by weight. Two servers also means speaking never waits for dictation. Alternatives read
+about and not tried: Piper (faster, for small computers), Chatterbox (needs a graphics card).
+
+**Sunny has one voice, chosen in Settings and kept by core.** When replies are read aloud is kept on
+each device, since a desk is not a phone. It starts as "when I speak": a dictated message gets a
+spoken reply and a typed one stays silent. Alternative: always, which talks in a quiet room.
+
+**The client decides when, core decides what.** The window cuts a reply at sentence ends while it is
+still being written (`workspace/sentences.ts`) and asks for each piece. Core turns the markdown into
+words (`speaking.py`), so every client says things the same way. Code, tables and pictures are named
+rather than read or silently skipped. Square brackets are removed, because Kokoro-FastAPI reads some
+as instructions (a pause, another voice) and a reply is untrusted text.
+
+**Audio travels as base64 in JSON,** because the desktop app passes text between its window and core.
+Before this, dictation could not have worked there. Speech is asked for as MP3, about a tenth of WAV.
+
+**Played with Web Audio, not an audio element:** no change to the content policy, no gap between
+sentences, and the loudness moves the dot in Sunny's mark. The sound device is let go a second after
+the last word, so it does not keep a computer awake or a headset busy. On an iPhone the page asks to
+play like music does, or the silent switch would silence it.
+
+**Speech made lately is kept in memory,** up to 16 MB, so hearing a reply again is instant. It is
+never written to disk.
+
 ## Shopping, research search and mail
 
 **The shopping list is its own table,** not tasks with a category: it has no dates, and bought

@@ -72,14 +72,15 @@ System Monitor, Uptime Kuma, Garmin Connect (HACS).
 
 ## Voice
 
+Built 2026-12-18: replies read aloud a sentence at a time while they are written, a voice mixed from
+two, and dictation. The servers are not installed yet ([deploy/speech.md](../deploy/speech.md)).
+
 - Speech: Kokoro-FastAPI, CPU image, as a TrueNAS custom app with an OpenAI-compatible speech
-  endpoint.
-- Use the int8 ONNX model, set threads to the physical core count, stream sentence by sentence and
-  cache common phrases.
-- Make an original voice by blending Kokoro voice style vectors, and save the blend as a fixed
-  vector file so it does not drift. Piper can optionally be fine-tuned on that voice later for lower
-  latency.
-- Transcription: faster-whisper.
+  endpoint. Its version is pinned, so a mixed voice does not drift.
+- Transcription: faster-whisper, in Speaches.
+- Later, if the NAS proves slow: run the voice on the PC's graphics card, or fine-tune Piper on
+  Sunny's voice.
+- Later: talking hands free, with the end of your sentence heard instead of a press.
 
 ## Security
 
@@ -155,10 +156,10 @@ be decided or done. Nothing in it is built unless it says so.
 | 1 | "sunny os public repo" | The repository has been public since 2026-12-12. It has no licence, description or published release, and the core image still refuses anonymous pulls (403, checked 2026-12-18). The docs name the owner's tailnet, one tailnet address and host names | Answered below |
 | 2 | "Integrate a notion like workspace with sync across all devices through one software + desktop app for notes it can read and write + planning for events and todos + projects" | Separate To-dos, Projects and calendar views. Core writes debriefs, health checks and a copy of Hermes's notes to the vault folder. No page reads or edits a note. The calendar is read only (iCal) | Markdown files or a database; where events are written; how it works offline; which features come first |
 | 3 | "a claude MCP" | None. Core has no MCP server | Which Claude apps connect: those on the owner's own machines can use the tailnet, but claude.ai on the web and phone needs a public address, which the security plan rules out |
-| 4 | "auto updates" | Built in [pull request 34](https://github.com/T3R4Bit/Sunny_OS/pull/34), not merged. The server script has never run on the real NAS | Merge it, make the core image public, install the script once |
+| 4 | "auto updates" | Built in [pull request 34](https://github.com/T3R4Bit/Sunny_OS/pull/34), merged 2026-12-18. The server script has never run on the real NAS | Make the core image public, install the script once |
 | 5 | "phone text and calls through sri" (read as Siri) | An iPhone key can only send sleep and alarm signals | Whether Siri talks to Sunny, or Sunny texts and calls the owner, or Sunny texts and calls other people |
 | 6 | "make a watchdog / research when an ai turns" | The sentence stops there. Nearest things: the weekly check, night research, and the plan's revert watchdog | What the AI turns, and what the watchdog does then |
-| 7 | "give sunny a voice" | Speech to text and text to speech are in core (`adapters/voice.py`) and Chats has a microphone button. Nothing plays Sunny's replies, and no speech server is installed ([deploy/speech.md](../deploy/speech.md)) | Which voice; whether replies are read out always or on request; installing the server |
+| 7 | "give sunny a voice" | Built 2026-12-18: Sunny reads replies, debriefs and answers aloud. No speech server is installed ([deploy/speech.md](../deploy/speech.md)) | Install the servers, then pick the voice in Settings |
 | 8 | "If sunny does not know how to do something or know what im asking it figures it out first then asks for clarification" | The opposite in two places. Ask stops at "Not connected" when Sunny OS's docs do not cover a question, and core skips every clarifying question Hermes asks (`_skip_clarify` in `hermes/real.py`) | Show those questions and let the owner answer; give Sunny the rule "look first, then ask one question" |
 | 9 | "Sunny needs a better way to index mail" | Mail is a sample mailbox. Nothing is indexed or searchable | Which account; which model may read it (decided 2026-12-08: a local one only, and none is running) |
 
@@ -221,8 +222,8 @@ Order of work:
    things above (request 13), built the same day.
 3. Clarifying questions in Chats (request 8). Built 2026-12-18. Sunny's half is the skill in
    [deploy/hermes/figure-it-out](../deploy/hermes/figure-it-out/SKILL.md), not installed yet.
-4. Voice replies, then Siri (requests 7 and 5). Ringing the phone needs a paid number or a $99 a year
-   Apple developer account, which is the owner's to choose.
+4. Voice replies (request 7). Built 2026-12-18. Then Siri (request 5). Ringing the phone needs a paid
+   number or a $99 a year Apple developer account, which is the owner's to choose.
 5. The watchdog (request 6).
 6. The mail index (request 9). It needs the owner's mailbox and a read-only way into it.
 7. Google Calendar in both directions (request 2). It needs a Google sign-in the owner sets up.
