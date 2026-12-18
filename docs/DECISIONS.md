@@ -616,8 +616,8 @@ and core. It costs a third more to send, so a file can be at most 20 MB.
 **The properties are hidden from the text and protected** (2026-12-18). They are edited above the page.
 Selecting everything and deleting it leaves them, since they can hold a whole database's columns.
 
-**Emoji are the owner's own** (2026-12-18). The interface still uses none. A page's icon is content
-its owner chose.
+**Emoji are the owner's own** (2026-12-18). The interface still uses none and offers none: an icon is
+typed, or picked from the computer's own emoji list.
 
 **Notices sit at the foot of the page** (2026-12-18). At the top right they covered the buttons most
 pages have there, for as long as ten seconds.

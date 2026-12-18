@@ -28,11 +28,6 @@ const OWN = new Set([
 ]);
 
 export const COVERS = ["ember", "dusk", "paper", "line"];
-const ICONS =
-  "📓 📄 📌 ✅ 📚 💡 🔧 ⚙️ 🏁 🏎️ 🛠️ 🧪 📐 💻 🖥️ 📡 🗂️ 📅 ⏰ 🎯 🚀 💰 🧾 🛒 🏠 🚗 ✈️ 🗺️ 🏕️ 🏋️ 🥗 ☕ 🎵 🎮 🎬 📷 🎨 ✏️ 📝 🔒 🔑 ❤️ ⭐ 🔥 🌱 🌧️ 🌙 🐕 🐈 👤 👥 🎁 📦 🧠 ❓ ⚠️".split(
-    " ",
-  );
-
 export type SetProps = (props: Record<string, string | string[] | null>) => Promise<void>;
 
 export function Cover({ value, files }: { value: string; files: Files }) {
@@ -104,22 +99,11 @@ export function LookDialog({
               </Button>
             )}
           </form>
-          <div className="icon-grid">
-            {ICONS.map((found) => (
-              <button
-                key={found}
-                type="button"
-                aria-label={`Icon ${found}`}
-                aria-pressed={props.icon === found}
-                onClick={() => {
-                  setIcon(found);
-                  void put({ icon: found });
-                }}
-              >
-                {found}
-              </button>
-            ))}
-          </div>
+          <span className="field-hint">
+            {/Mac|iPhone|iPad/.test(navigator.userAgent)
+              ? "Control Command Space opens the emoji list."
+              : "The Windows key and . open the emoji list."}
+          </span>
         </div>
         <div className="field">
           <span>Cover</span>

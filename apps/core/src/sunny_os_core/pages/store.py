@@ -24,7 +24,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import IO, Any
 
-from ..clock import Clock, iso, parse_iso, utc_iso
+from ..clock import Clock, iso, logging_day, parse_iso, utc_iso
 from ..db import Database
 from ..schemas import (
     PageDetail,
@@ -480,6 +480,15 @@ class PageStore:
 
     # ── writing ───────────────────────────────────────────────────────────────
 
+    def _unlocked(self, path: str, author: str) -> None:
+        """A locked page stays where it is, and so does whatever holds it, unless the owner asks."""
+        if author == OWNER:
+            return
+        for page in self._under(path):
+            row = self.db.one("SELECT props FROM pages WHERE path = ?", (page,))
+            if row and t.yes(json.loads(row["props"]).get("locked")):
+                raise PageRefused(f"The owner locked {page}. Ask them to unlock it.")
+
     def _editable(self, path: str) -> None:
         if generated(path):
             raise PageRefused("Sunny OS writes this page itself, so changes would be lost.")
@@ -639,14 +648,15 @@ class PageStore:
             return self.save(page.path, "\n".join(whole) + "\n", page.version, author)
 
     def capture(self, text: str, author: str) -> str:
-        """Keeps a passing thought in the inbox page, under today's date."""
+        """Keeps a passing thought in the inbox page, under the day it is lived in."""
         with self._lock:
             if not self.exists(INBOX):
                 self.create("", INBOX, "", author)
             now = self.clock.now()
             first, *rest = t.normalise(text).strip().split("\n")
             item = "\n".join([f"- {now:%H:%M} {first}", *[f"  {line}".rstrip() for line in rest]])
-            return self.append(INBOX, item, f"{now:%Y-%m-%d}", author).page.path
+            # A thought at 2 AM belongs to the day that is ending.
+            return self.append(INBOX, item, logging_day(now).isoformat(), author).page.path
 
     def set_props(self, path: str, changes: Mapping[str, t.Value], author: str) -> PageSaved:
         with self._lock:
@@ -684,6 +694,7 @@ class PageStore:
         with self._lock:
             path = self._place(path)
             self._editable(path)
+            self._unlocked(path, author)
             was = parent_of(path)
             where = was if parent is None else self._folder(parent)
             name = name_of(path) if title is None else clean_name(title)
@@ -733,6 +744,12 @@ class PageStore:
             kept = self.db.one("SELECT updated_at FROM pages WHERE path = ?", (path,))
             self.db.run("UPDATE page_history SET path = ? WHERE path = ?", (at, path))
             self.db.run("UPDATE tasks SET project = ? WHERE project = ?", (at, path))
+            # A block approved in a debrief names its event, so that it can be taken back.
+            self.db.run(
+                "UPDATE cards SET payload = json_set(payload, '$.page', ?) "
+                "WHERE json_extract(payload, '$.page') = ?",
+                (at, path),
+            )
             self._forget(path)
             self._changed.add(path)
             self._moved[path] = at
@@ -757,11 +774,12 @@ class PageStore:
 
     # ── trash ─────────────────────────────────────────────────────────────────
 
-    def trash(self, path: str) -> str:
+    def trash(self, path: str, author: str = OWNER) -> str:
         """Moves a page and everything inside it to the vault's ``.trash`` folder."""
         with self._lock:
             path = self._place(path)
             self._editable(path)
+            self._unlocked(path, author)
             stamp = f"{self.clock.now():%Y%m%dT%H%M%S}-{secrets.token_hex(3)}"
             bin_ = self.root / TRASH / stamp
             gone = self._under(path)
