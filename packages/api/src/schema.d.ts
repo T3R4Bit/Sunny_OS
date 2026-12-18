@@ -244,6 +244,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Line
+         * @description Finds the time in a typed line. Writes nothing.
+         */
+        post: operations["read_line_api_calendar_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar/skip": {
         parameters: {
             query?: never;
@@ -1083,6 +1103,133 @@ export interface paths {
         put?: never;
         /** Create */
         post: operations["create_api_pages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Capture */
+        post: operations["capture_api_pages_capture_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Database */
+        get: operations["read_database_api_pages_database_get"];
+        /**
+         * Save Database
+         * @description Sets the columns and views. With neither, the page gets a set to start from.
+         */
+        put: operations["save_database_api_pages_database_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/database/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename Column */
+        post: operations["rename_column_api_pages_database_rename_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/database/row": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Row */
+        post: operations["add_row_api_pages_database_row_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate */
+        post: operations["duplicate_api_pages_duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export
+         * @description The whole vault as a zip, in the same plain files.
+         */
+        get: operations["export_api_pages_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get File */
+        get: operations["get_file_api_pages_file_get"];
+        put?: never;
+        /** Add File */
+        post: operations["add_file_api_pages_file_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2466,6 +2613,15 @@ export interface components {
             /** Questions */
             questions: components["schemas"]["Question"][];
         };
+        /** ColumnRename */
+        ColumnRename: {
+            /** New */
+            new: string;
+            /** Old */
+            old: string;
+            /** Path */
+            path: string;
+        };
         /** ComputeQueueData */
         ComputeQueueData: {
             /** Lanes */
@@ -2525,6 +2681,141 @@ export interface components {
             note: string;
             /** Title */
             title: string;
+        };
+        /**
+         * DatabaseColumn
+         * @description A column. Its cells are properties of the pages in the database, under its name.
+         */
+        DatabaseColumn: {
+            /**
+             * Kind
+             * @default text
+             * @enum {string}
+             */
+            kind: "text" | "number" | "select" | "multi" | "date" | "checkbox" | "url" | "page" | "created" | "edited";
+            /** Name */
+            name: string;
+            /** Options */
+            options?: string[];
+        };
+        /** DatabaseData */
+        DatabaseData: {
+            info: components["schemas"]["DatabaseInfo"];
+            /** Path */
+            path: string;
+            /** Rows */
+            rows: components["schemas"]["DatabaseRow"][];
+        };
+        /** DatabaseFilter */
+        DatabaseFilter: {
+            /** Column */
+            column: string;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "is" | "is not" | "contains" | "lacks" | "is empty" | "is not empty" | "before" | "after" | "more than" | "less than";
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+        };
+        /** DatabaseInfo */
+        DatabaseInfo: {
+            /** Columns */
+            columns?: components["schemas"]["DatabaseColumn"][];
+            /** Views */
+            views?: components["schemas"]["DatabaseView"][];
+        };
+        /** DatabaseRow */
+        DatabaseRow: {
+            /** Created At */
+            created_at: string;
+            /**
+             * Icon
+             * @default
+             */
+            icon: string;
+            /** Path */
+            path: string;
+            /** Props */
+            props: {
+                [key: string]: string | string[];
+            };
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** DatabaseRowNew */
+        DatabaseRowNew: {
+            /** Path */
+            path: string;
+            /** Props */
+            props?: {
+                [key: string]: string | string[];
+            };
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Title
+             * @default Untitled
+             */
+            title: string;
+        };
+        /** DatabaseSave */
+        DatabaseSave: {
+            info: components["schemas"]["DatabaseInfo"];
+            /** Path */
+            path: string;
+        };
+        /** DatabaseView */
+        DatabaseView: {
+            /**
+             * Date
+             * @default
+             */
+            date: string;
+            /**
+             * Descending
+             * @default false
+             */
+            descending: boolean;
+            /** Filters */
+            filters?: components["schemas"]["DatabaseFilter"][];
+            /**
+             * Group
+             * @default
+             */
+            group: string;
+            /** Hidden */
+            hidden?: string[];
+            /**
+             * Kind
+             * @default table
+             * @enum {string}
+             */
+            kind: "table" | "board" | "gallery" | "list" | "calendar";
+            /** Name */
+            name: string;
+            /**
+             * Sort
+             * @default
+             */
+            sort: string;
+            /** Totals */
+            totals?: {
+                [key: string]: "filled" | "sum" | "average" | "least" | "most";
+            };
         };
         /** Debrief */
         Debrief: {
@@ -2810,6 +3101,15 @@ export interface components {
             /** Facts */
             facts: components["schemas"]["SavedFact"][];
         };
+        /** FileData */
+        FileData: {
+            /** Data */
+            data: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
         /** FileEntry */
         FileEntry: {
             /** Directory */
@@ -2825,6 +3125,16 @@ export interface components {
             entries: components["schemas"]["FileEntry"][];
             /** Path */
             path: string;
+        };
+        /**
+         * FileNew
+         * @description A picture or other file for a page. It is kept in the vault's ``files`` folder.
+         */
+        FileNew: {
+            /** Data */
+            data: string;
+            /** Name */
+            name: string;
         };
         /** FixtureLoginRequest */
         FixtureLoginRequest: {
@@ -3036,6 +3346,23 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /** Line */
+        Line: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * LineRead
+         * @description A typed line with its time taken out, when it holds one. Nothing is stored.
+         */
+        LineRead: {
+            /** End */
+            end?: string | null;
+            /** Start */
+            start?: string | null;
+            /** Title */
+            title: string;
         };
         /** LiveSession */
         LiveSession: {
@@ -3719,15 +4046,40 @@ export interface components {
             /** Backlinks */
             backlinks?: string[];
             /**
+             * Created At
+             * @default
+             */
+            created_at: string;
+            /**
+             * Database
+             * @default false
+             */
+            database: boolean;
+            /**
              * Event
              * @default false
              */
             event: boolean;
             /**
+             * Favorite
+             * @default false
+             */
+            favorite: boolean;
+            /**
              * Folder Only
              * @default false
              */
             folder_only: boolean;
+            /**
+             * Icon
+             * @default
+             */
+            icon: string;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
             /**
              * Parent
              * @default
@@ -3740,6 +4092,10 @@ export interface components {
              * @default false
              */
             project: boolean;
+            /** Props */
+            props?: {
+                [key: string]: string | string[];
+            };
             /**
              * Read Only
              * @default false
@@ -3811,10 +4167,17 @@ export interface components {
         /** PageNew */
         PageNew: {
             /**
+             * Free
+             * @default false
+             */
+            free: boolean;
+            /**
              * Parent
              * @default
              */
             parent: string;
+            /** Template */
+            template?: string | null;
             /**
              * Text
              * @default
@@ -3832,7 +4195,7 @@ export interface components {
             path: string;
             /** Props */
             props: {
-                [key: string]: string | null;
+                [key: string]: string | string[] | null;
             };
         };
         /**
@@ -3841,15 +4204,30 @@ export interface components {
          */
         PageRow: {
             /**
+             * Database
+             * @default false
+             */
+            database: boolean;
+            /**
              * Event
              * @default false
              */
             event: boolean;
             /**
+             * Favorite
+             * @default false
+             */
+            favorite: boolean;
+            /**
              * Folder Only
              * @default false
              */
             folder_only: boolean;
+            /**
+             * Icon
+             * @default
+             */
+            icon: string;
             /**
              * Parent
              * @default
@@ -5503,6 +5881,39 @@ export interface operations {
             };
         };
     };
+    read_line_api_calendar_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Line"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     skip_event_api_calendar_skip_post: {
         parameters: {
             query?: never;
@@ -7036,6 +7447,287 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    capture_api_pages_capture_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Line"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_database_api_pages_database_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_database_api_pages_database_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_column_api_pages_database_rename_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColumnRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_row_api_pages_database_row_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseRowNew"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_api_pages_duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageAt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_api_pages_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_file_api_pages_file_get: {
+        parameters: {
+            query: {
+                target: string;
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileData"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_file_api_pages_file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileNew"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
                 };
             };
             /** @description Validation Error */

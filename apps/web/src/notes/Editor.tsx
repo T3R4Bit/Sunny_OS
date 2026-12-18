@@ -6,24 +6,34 @@
 import { autocompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { markdown, markdownKeymap, markdownLanguage } from "@codemirror/lang-markdown";
-import { indentUnit } from "@codemirror/language";
+import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
+import { languages } from "@codemirror/language-data";
+import { openSearchPanel, search, searchKeymap } from "@codemirror/search";
 import {
   Annotation,
   type ChangeSet,
   EditorSelection,
   EditorState,
+  type Extension,
   type Text,
   Transaction,
 } from "@codemirror/state";
 import { drawSelection, EditorView, keymap, placeholder } from "@codemirror/view";
-import { useEffect, useImperativeHandle, useRef } from "react";
-import { type Follow, followHere, linkClicks, livePreview, look } from "./live";
-import { blockMenu, pageMenu } from "./menus";
+import { tags } from "@lezer/highlight";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { report } from "../lib/core";
+import { Handles, shiftBlock } from "./Handles";
+import { type Follow, followHere, linkClicks, livePreview, look, propsLength } from "./live";
+import { type BlockActions, blockMenu, pageMenu } from "./menus";
 import type { Change, PageRow } from "./model";
+import { insertFiles, pasting } from "./paste";
+import { type Files, richBlocks } from "./rich";
 import { showWriting, writing } from "./writing";
 
 /** Marks a change that came from core, so it is not sent back. */
 const Arrived = Annotation.define<boolean>();
+/** Marks an edit that may reach the properties, which typing may not. */
+const Whole = Annotation.define<boolean>();
 
 export interface EditorHandle {
   /** A change from core. It is not an edit made here, so Undo skips it. */
@@ -31,6 +41,9 @@ export interface EditorHandle {
   /** An edit made here, as if typed. */
   replace(change: Change): void;
   focus(): void;
+  find(): void;
+  /** Brings a line, counted from 0, to the top of the view. */
+  show(line: number): void;
 }
 
 /** Puts marks around the selection, or takes them away when it has them. */
@@ -67,6 +80,61 @@ function wrap(marks: string) {
   };
 }
 
+/** The first place in the text, after the properties shown above the page. */
+const textStart = (doc: Text) => {
+  const front = propsLength(doc);
+  return front ? Math.min(front + 1, doc.length) : 0;
+};
+
+/** Typing, selecting all and deleting spare the properties, which are edited above the page. */
+const guarded: Extension = [
+  EditorState.changeFilter.of((tr) => {
+    const start = textStart(tr.startState.doc);
+    const free =
+      tr.annotation(Arrived) ||
+      tr.annotation(Whole) ||
+      tr.isUserEvent("undo") ||
+      tr.isUserEvent("redo");
+    return !start || free ? true : [0, start];
+  }),
+  EditorState.transactionFilter.of((tr) => {
+    const start = textStart(tr.newDoc);
+    const { main } = tr.newSelection;
+    if (main.anchor >= start && main.head >= start) return tr;
+    const selection = { anchor: Math.max(start, main.anchor), head: Math.max(start, main.head) };
+    return [tr, { selection, sequential: true }];
+  }),
+];
+
+/** Code in the tints that are safe for text. */
+const code = HighlightStyle.define([
+  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: "var(--color-brand-text)" },
+  { tag: [tags.string, tags.special(tags.string)], color: "var(--color-warning-text)" },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "var(--color-danger-text)" },
+  { tag: [tags.comment, tags.meta], color: "var(--color-text-faint)" },
+]);
+
+const searchLook = EditorView.theme({
+  ".cm-panels": {
+    color: "var(--color-text)",
+    background: "var(--color-overlay)",
+    border: "1px solid var(--color-hairline-strong)",
+    borderRadius: "var(--radius-md)",
+  },
+  ".cm-panel.cm-search": { padding: "var(--space-2)", fontSize: "var(--font-size-sm)" },
+  ".cm-panel.cm-search input, .cm-panel.cm-search button": {
+    padding: "var(--space-1) var(--space-2)",
+    font: "inherit",
+    color: "var(--color-text)",
+    background: "var(--color-panel-raised)",
+    backgroundImage: "none",
+    border: "1px solid var(--color-control)",
+    borderRadius: "var(--radius-sm)",
+  },
+  ".cm-searchMatch": { background: "var(--color-highlight)" },
+  ".cm-searchMatch-selected": { outline: "1px solid var(--color-brand)" },
+});
+
 export function Editor({
   ref,
   initial,
@@ -74,9 +142,13 @@ export function Editor({
   label,
   pages,
   follow,
+  files,
+  actions,
+  upload,
   onEdit,
   onText,
   onReady,
+  onCopyLink,
 }: {
   ref: React.Ref<EditorHandle>;
   /** The text to start with. Later changes go through the handle. */
@@ -85,17 +157,27 @@ export function Editor({
   label: string;
   pages: () => PageRow[];
   follow: Follow;
+  files: Files;
+  /** What the block menu can do beyond writing markdown. */
+  actions: BlockActions;
+  /** Keeps a file in the vault and returns its path there. */
+  upload: (file: File) => Promise<string>;
   /** Every edit made here. */
   onEdit: (changes: ChangeSet) => void;
   /** The text after any change. */
   onText: (text: Text) => void;
   /** The editor can take changes from now on. */
   onReady: () => void;
+  onCopyLink: (heading: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const view = useRef<EditorView | null>(null);
-  const latest = useRef({ pages, follow, onEdit, onText });
-  latest.current = { pages, follow, onEdit, onText };
+  const [ready, setReady] = useState<EditorView | null>(null);
+  const [menu, setMenu] = useState(false);
+  const latest = useRef({ pages, follow, files, actions, upload, onEdit, onText });
+  latest.current = { pages, follow, files, actions, upload, onEdit, onText };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: one editor per page; the page keys it
   useEffect(() => {
@@ -110,6 +192,7 @@ export function Editor({
       key: name,
       run,
       stopPropagation: true,
+      preventDefault: true,
     });
     const editor = new EditorView({
       root,
@@ -117,9 +200,17 @@ export function Editor({
       state: EditorState.create({
         doc: initial,
         extensions: [
-          markdown({ base: markdownLanguage, addKeymap: false, completeHTMLTags: false }),
+          markdown({
+            base: markdownLanguage,
+            codeLanguages: languages,
+            addKeymap: false,
+            completeHTMLTags: false,
+          }),
+          syntaxHighlighting(code),
           history(),
           drawSelection(),
+          search({ top: true }),
+          searchLook,
           EditorView.lineWrapping,
           indentUnit.of("  "),
           EditorState.readOnly.of(readOnly),
@@ -131,22 +222,40 @@ export function Editor({
             autocorrect: "on",
           }),
           placeholder(readOnly ? "This page is empty." : "Write, or press / for blocks"),
+          guarded,
           autocompletion({
-            override: [blockMenu, pageMenu(() => latest.current.pages())],
+            override: [
+              blockMenu(
+                () => latest.current.actions,
+                () => picker.current?.click(),
+              ),
+              pageMenu(() => latest.current.pages()),
+            ],
             icons: false,
           }),
           keymap.of([
             key("Mod-b", wrap("**")),
             key("Mod-i", wrap("*")),
             key("Mod-e", wrap("`")),
+            key("Mod-Shift-s", wrap("~~")),
+            key("Mod-Shift-h", wrap("==")),
             key("Mod-Enter", (v) => followHere(v, links)),
+            key("Mod-Shift-ArrowUp", (v) => shiftBlock(v, -1)),
+            key("Mod-Shift-ArrowDown", (v) => shiftBlock(v, 1)),
+            key("Mod-/", () => {
+              setMenu(true);
+              return true;
+            }),
             ...markdownKeymap,
+            ...searchKeymap.map((binding) => ({ ...binding, stopPropagation: true })),
             ...historyKeymap,
             indentWithTab,
             ...defaultKeymap,
           ]),
+          richBlocks({ open: (target) => latest.current.files.open(target) }),
           livePreview,
           writing,
+          pasting((file) => latest.current.upload(file), report),
           linkClicks(links),
           look,
           EditorView.updateListener.of((update) => {
@@ -159,7 +268,9 @@ export function Editor({
         ],
       }),
     });
+    editor.dispatch({ selection: { anchor: textStart(editor.state.doc) } });
     view.current = editor;
+    setReady(editor);
     onReady();
     return () => {
       editor.destroy();
@@ -176,11 +287,44 @@ export function Editor({
           effects: by ? showWriting(change, by) : [],
           annotations: [Arrived.of(true), Transaction.addToHistory.of(false)],
         }),
-      replace: (change) => view.current?.dispatch({ changes: change, userEvent: "input.replace" }),
+      replace: (change) =>
+        view.current?.dispatch({
+          changes: change,
+          userEvent: "input.replace",
+          annotations: Whole.of(true),
+        }),
       focus: () => view.current?.focus(),
+      find: () => {
+        if (view.current) openSearchPanel(view.current);
+      },
+      show: (line) => {
+        const editor = view.current;
+        if (!editor) return;
+        const at = editor.state.doc.line(Math.min(editor.state.doc.lines, line + 1)).from;
+        editor.dispatch({ effects: EditorView.scrollIntoView(at, { y: "start", yMargin: 24 }) });
+      },
     }),
     [],
   );
 
-  return <div ref={host} className="editor" data-editor />;
+  return (
+    <div ref={wrapper} className="editor-wrap">
+      {ready && !readOnly && (
+        <Handles view={ready} wrap={wrapper} open={menu} onOpen={setMenu} onCopyLink={onCopyLink} />
+      )}
+      <div ref={host} className="editor" data-editor />
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        aria-label="Choose pictures or files"
+        onChange={(event) => {
+          const chosen = [...(event.target.files ?? [])];
+          event.target.value = "";
+          if (view.current) insertFiles(view.current, chosen, upload).catch(report);
+        }}
+      />
+    </div>
+  );
 }

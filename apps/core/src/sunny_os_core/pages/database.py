@@ -1,0 +1,128 @@
+"""Databases: a page whose own pages are rows. Nothing but markdown is kept.
+
+A cell is a property of the row's page. The columns and views are one ``database`` property of the
+page that holds them, so Obsidian and assistants read the same thing, and moving a page into the
+folder makes it a row.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+
+from pydantic import ValidationError
+
+from ..schemas import (
+    DatabaseColumn,
+    DatabaseData,
+    DatabaseInfo,
+    DatabaseRow,
+    DatabaseView,
+    PropValue,
+)
+from . import text as t
+from .paths import MEMORY, name_of
+from .store import ICON_LIMIT, PageRefused, PageStore
+
+log = logging.getLogger(__name__)
+
+#: What a page starts with when it becomes a database.
+STARTER = DatabaseInfo(
+    columns=[
+        DatabaseColumn(
+            name="Status", kind="select", options=["Not started", "In progress", "Done"]
+        ),
+        DatabaseColumn(name="Date", kind="date"),
+    ],
+    views=[
+        DatabaseView(name="Table", kind="table"),
+        DatabaseView(name="Board", kind="board", group="Status"),
+    ],
+)
+
+
+def _info(props: t.Props) -> DatabaseInfo | None:
+    found = props.get("database")
+    if not isinstance(found, dict):
+        return None
+    try:
+        return DatabaseInfo.model_validate(found)
+    except ValidationError:
+        log.warning("a database's columns cannot be read")
+        return DatabaseInfo(views=[DatabaseView(name="Table")])
+
+
+def read(store: PageStore, path: str) -> DatabaseData:
+    path = store.find(path)
+    record = store.db.one("SELECT props FROM pages WHERE path = ?", (path,))
+    info = _info(json.loads(record["props"])) if record else None
+    if info is None:
+        raise PageRefused("That page is not a database.")
+    rows = []
+    for row in store.db.all(
+        "SELECT p.path, p.props, p.summary, p.updated_at, "
+        "(SELECT min(saved_at) FROM page_history h WHERE h.path = p.path) AS created "
+        "FROM pages p WHERE p.parent = ? ORDER BY p.path",
+        (path,),
+    ):
+        if name_of(row["path"]) == MEMORY:
+            continue
+        props = json.loads(row["props"])
+        rows.append(
+            DatabaseRow(
+                path=row["path"],
+                title=name_of(row["path"]),
+                icon=t.words(props.get("icon"))[:ICON_LIMIT],
+                summary=row["summary"],
+                props=t.simple(props),
+                created_at=min(filter(None, [row["created"], row["updated_at"]])),
+                updated_at=row["updated_at"],
+            )
+        )
+    return DatabaseData(path=path, info=info, rows=rows)
+
+
+def save(store: PageStore, path: str, info: DatabaseInfo, author: str) -> str:
+    """Sets the columns and views. A page that was not a database becomes one."""
+    names = [c.name.casefold() for c in info.columns]
+    if len(set(names)) != len(names):
+        raise PageRefused("Two columns cannot have the same name.")
+    kept = info.model_dump(exclude_defaults=True)
+    return store.set_props(path, {"database": kept or {"columns": []}}, author).page.path
+
+
+def rename_column(store: PageStore, path: str, old: str, new: str, author: str) -> None:
+    """Gives a column another name, in its views and on every row."""
+    found = read(store, path)
+    info = found.info
+    if not any(c.name == old for c in info.columns):
+        raise PageRefused(f"There is no column called {old}.")
+    if old.casefold() != new.casefold() and any(
+        c.name.casefold() == new.casefold() for c in info.columns
+    ):
+        raise PageRefused(f"There is already a column called {new}.")
+
+    def swap(name: str) -> str:
+        return new if name == old else name
+
+    for column in info.columns:
+        column.name = swap(column.name)
+    for view in info.views:
+        view.group, view.date, view.sort = swap(view.group), swap(view.date), swap(view.sort)
+        view.hidden = [swap(n) for n in view.hidden]
+        view.totals = {swap(n): total for n, total in view.totals.items()}
+        for rule in view.filters:
+            rule.column = swap(rule.column)
+    for row in found.rows:
+        if old in row.props:
+            store.set_props(row.path, {old: None, new: row.props[old]}, author)
+    save(store, found.path, info, author)
+
+
+def add_row(
+    store: PageStore, path: str, title: str, props: dict[str, PropValue], text: str, author: str
+) -> str:
+    found = read(store, path)
+    name = store.free_name(found.path, title)
+    filled = {k: v for k, v in props.items() if v}
+    return store.create(found.path, name, t.with_props(text, filled), author).path

@@ -30,6 +30,7 @@ const Settings = lazy(() => import("../pages/Settings"));
 const Kiosk = lazy(() => import("../pages/Kiosk"));
 const Palette = lazy(() => import("./Palette"));
 const Shortcuts = lazy(() => import("./Shortcuts"));
+const QuickAdd = lazy(() => import("./QuickAdd"));
 const StartupUpdate = lazy(() => import("./StartupUpdate"));
 
 interface Entry {
@@ -141,6 +142,7 @@ export default function App() {
 function Shell({ path }: { path: string }) {
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  const [quick, setQuick] = useState(false);
   const [menu, setMenu] = useState(false);
   // Ctrl B hides the sidebar on wide screens, for room; the choice is remembered.
   const [hidden, setHidden] = useState(() => localStorage.getItem("sunny.sidebar") === "hidden");
@@ -157,6 +159,7 @@ function Shell({ path }: { path: string }) {
     (path === "/" ? ALL[0] : undefined);
   const Page = current?.page;
   const pages = ALL.filter(allowed);
+  const writable = scopes?.includes("chat") ?? false;
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -184,6 +187,7 @@ function Shell({ path }: { path: string }) {
   useHotkeys({
     ...go,
     "?": () => setHelp(true),
+    ...(writable ? { c: () => setQuick(true) } : {}),
     "/": () => {
       if (!focusSearch()) setPalette(true);
     },
@@ -300,6 +304,12 @@ function Shell({ path }: { path: string }) {
           {fixtures && <span className="caption">Fixture data</span>}
         </div>
         <div className="nav-group">
+          {writable && (
+            <Button tone="ghost" className="nav-item" onClick={() => setQuick(true)}>
+              <span>Quick add</span>
+              <Keys keys={["C"]} />
+            </Button>
+          )}
           <Button tone="ghost" className="nav-item" onClick={() => setPalette(true)}>
             <span>Commands</span>
             <Keys keys={[MOD, "K"]} />
@@ -335,6 +345,11 @@ function Shell({ path }: { path: string }) {
       {palette && (
         <Suspense fallback={null}>
           <Palette onClose={() => setPalette(false)} />
+        </Suspense>
+      )}
+      {quick && (
+        <Suspense fallback={null}>
+          <QuickAdd onClose={() => setQuick(false)} />
         </Suspense>
       )}
       {help && (

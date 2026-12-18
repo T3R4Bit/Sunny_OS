@@ -635,6 +635,12 @@ class Core:
         self.bus.publish("pages", news.model_dump(), kiosk=False)
         self.refresh_soon("events")
 
+    async def _first_scan(self) -> None:
+        await self.scan_pages()
+        if self.pages.root.is_dir():
+            await asyncio.to_thread(self.debriefs.adopt_blocks)
+            self.announce_pages()
+
     async def scan_pages(self) -> None:
         """Picks up pages changed outside Sunny OS: in Obsidian, or over a file share."""
         if self._scanning or not self.pages.root.is_dir():
@@ -756,9 +762,8 @@ class Core:
             from .fixtures.seed import seed
 
             await seed(self)
-        await self.scan_pages()
-        if self.pages.root.is_dir():
-            await asyncio.to_thread(self.debriefs.adopt_blocks)
+        # A large vault takes a while the first time, and nothing else has to wait for it.
+        self.spawn(self._first_scan())
         await self.hermes.start()
         self.notifier.recover()
         self._scheduler_task = asyncio.create_task(self._scheduler())

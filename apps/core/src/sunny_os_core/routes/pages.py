@@ -7,21 +7,38 @@ open clients are told about a change from the event loop afterwards.
 from __future__ import annotations
 
 import asyncio
+import base64
+import mimetypes
+import tempfile
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 from ..adapters import SourceError, Unconfigured
+from ..pages import database
+from ..pages import text as t
 from ..pages.paths import PathRefused
 from ..pages.store import OWNER, PageMissing, PageRefused
+from ..reminders.phrase import spot
 from ..schemas import (
     CalendarFeed,
     CalendarRange,
+    ColumnRename,
+    DatabaseData,
+    DatabaseRowNew,
+    DatabaseSave,
     EventChange,
     EventDetail,
     EventIn,
     EventSkip,
+    FileData,
+    FileNew,
+    Line,
+    LineRead,
     Ok,
     PageAt,
     PageDetail,
@@ -35,6 +52,7 @@ from ..schemas import (
     PageSaved,
     PageVersions,
     PageVersionText,
+    PropValue,
     TrashList,
     TrashRef,
 )
@@ -45,6 +63,7 @@ read = require("read")
 write = require("chat")
 #: The longest stretch of calendar one request may ask for.
 MAX_DAYS = 100
+MAX_FILE = 20_000_000
 
 
 async def stored[T](core: Core, work: Callable[[], T], *, changes: bool = False) -> T:
@@ -75,11 +94,13 @@ async def page(path: str = Query(max_length=1200), core: Core = Depends(get_core
 
 @router.post("/pages", response_model=PageDetail, dependencies=[Depends(write)])
 async def create(body: PageNew, core: Core = Depends(get_core)) -> PageDetail:
-    return await stored(
-        core,
-        lambda: core.pages.create(body.parent, body.title, body.text, OWNER),
-        changes=True,
-    )
+    def work() -> PageDetail:
+        store = core.pages
+        text = store.from_template(body.template, OWNER) if body.template else body.text
+        title = store.free_name(body.parent, body.title) if body.free else body.title
+        return store.create(body.parent, title, text, OWNER)
+
+    return await stored(core, work, changes=True)
 
 
 @router.put("/pages/item", response_model=PageSaved, dependencies=[Depends(write)])
@@ -89,9 +110,16 @@ async def save(body: PageSave, core: Core = Depends(get_core)) -> PageSaved:
     )
 
 
+def _tidy(value: PropValue | None) -> str | list[str] | None:
+    """One line of text, or a list without gaps. Nothing left means the property goes."""
+    if isinstance(value, list):
+        return [found for v in value if (found := t.words(v))] or None
+    return t.words(value) or None
+
+
 @router.patch("/pages/item", response_model=PageSaved, dependencies=[Depends(write)])
 async def set_props(body: PageProps, core: Core = Depends(get_core)) -> PageSaved:
-    props: dict[str, str | list[str] | None] = {k: v or None for k, v in body.props.items()}
+    props: dict[str, t.Value] = {k: _tidy(v) for k, v in body.props.items()}
     return await stored(core, lambda: core.pages.set_props(body.path, props, OWNER), changes=True)
 
 
@@ -151,6 +179,104 @@ async def restore(body: TrashRef, core: Core = Depends(get_core)) -> PageAt:
     return PageAt(path=await stored(core, lambda: core.pages.restore(body.id), changes=True))
 
 
+@router.post("/pages/capture", response_model=PageAt, dependencies=[Depends(write)])
+async def capture(body: Line, core: Core = Depends(get_core)) -> PageAt:
+    return PageAt(
+        path=await stored(core, lambda: core.pages.capture(body.text, OWNER), changes=True)
+    )
+
+
+@router.post("/pages/duplicate", response_model=PageAt, dependencies=[Depends(write)])
+async def duplicate(body: PageAt, core: Core = Depends(get_core)) -> PageAt:
+    return PageAt(
+        path=await stored(core, lambda: core.pages.duplicate(body.path, OWNER), changes=True)
+    )
+
+
+# ── files ─────────────────────────────────────────────────────────────────────
+
+# As JSON, because the desktop app passes text between its window and core.
+
+
+@router.post("/pages/file", response_model=PageAt, dependencies=[Depends(write)])
+async def add_file(body: FileNew, core: Core = Depends(get_core)) -> PageAt:
+    try:
+        data = base64.b64decode(body.data, validate=True)
+    except ValueError as error:
+        raise HTTPException(422, "The file did not arrive whole.") from error
+    return PageAt(path=await stored(core, lambda: core.pages.add_file(body.name, data)))
+
+
+@router.get("/pages/file", response_model=FileData, dependencies=[Depends(read)])
+async def get_file(
+    target: str = Query(max_length=1200),
+    source: str = Query("", max_length=1200),
+    core: Core = Depends(get_core),
+) -> FileData:
+    def work() -> FileData:
+        file = core.pages.file(target, source)
+        if file.stat().st_size > MAX_FILE:
+            raise PageRefused("That file is too large to show here.")
+        kind = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+        return FileData(
+            name=file.name, type=kind, data=base64.b64encode(file.read_bytes()).decode()
+        )
+
+    return await stored(core, work)
+
+
+@router.get("/pages/export", dependencies=[Depends(read)])
+async def export(core: Core = Depends(get_core)) -> FileResponse:
+    """The whole vault as a zip, in the same plain files."""
+    with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as out:
+        await stored(core, lambda: core.pages.export(out))
+    name = f"sunny-workspace-{core.clock.now():%Y-%m-%d}.zip"
+    return FileResponse(
+        out.name,
+        filename=name,
+        media_type="application/zip",
+        background=BackgroundTask(Path(out.name).unlink, missing_ok=True),
+    )
+
+
+# ── databases ─────────────────────────────────────────────────────────────────
+
+
+@router.get("/pages/database", response_model=DatabaseData, dependencies=[Depends(read)])
+async def read_database(
+    path: str = Query(max_length=1200), core: Core = Depends(get_core)
+) -> DatabaseData:
+    return await stored(core, lambda: database.read(core.pages, path))
+
+
+@router.put("/pages/database", response_model=DatabaseData, dependencies=[Depends(write)])
+async def save_database(body: DatabaseSave, core: Core = Depends(get_core)) -> DatabaseData:
+    """Sets the columns and views. With neither, the page gets a set to start from."""
+
+    def work() -> DatabaseData:
+        info = body.info if body.info.columns or body.info.views else database.STARTER
+        return database.read(core.pages, database.save(core.pages, body.path, info, OWNER))
+
+    return await stored(core, work, changes=True)
+
+
+@router.post("/pages/database/rename", response_model=DatabaseData, dependencies=[Depends(write)])
+async def rename_column(body: ColumnRename, core: Core = Depends(get_core)) -> DatabaseData:
+    def work() -> DatabaseData:
+        database.rename_column(core.pages, body.path, body.old, body.new, OWNER)
+        return database.read(core.pages, body.path)
+
+    return await stored(core, work, changes=True)
+
+
+@router.post("/pages/database/row", response_model=PageAt, dependencies=[Depends(write)])
+async def add_row(body: DatabaseRowNew, core: Core = Depends(get_core)) -> PageAt:
+    def work() -> str:
+        return database.add_row(core.pages, body.path, body.title, body.props, body.text, OWNER)
+
+    return PageAt(path=await stored(core, work, changes=True))
+
+
 # ── calendar ──────────────────────────────────────────────────────────────────
 
 
@@ -170,9 +296,25 @@ async def calendar(
     except SourceError as error:
         problem = str(error)
     last = (start + timedelta(days=days - 1)).isoformat()
-    todos = [t for t in core.tasks.open() if t.due and start.isoformat() <= t.due <= last]
+    todos = [
+        task for task in core.tasks.open() if task.due and start.isoformat() <= task.due <= last
+    ]
     events.sort(key=lambda e: (e.start, not e.all_day, e.title))
     return CalendarRange(events=events, todos=todos, problem=problem)
+
+
+@router.post("/calendar/read", response_model=LineRead, dependencies=[Depends(write)])
+async def read_line(body: Line, core: Core = Depends(get_core)) -> LineRead:
+    """Finds the time in a typed line. Writes nothing."""
+    found = spot(body.text[:300], core.clock.now())
+    if not found:
+        return LineRead(title=body.text)
+    form = "%Y-%m-%dT%H:%M" if found.timed else "%Y-%m-%d"
+    return LineRead(
+        title=found.title,
+        start=found.start.strftime(form),
+        end=found.end.strftime(form) if found.end else None,
+    )
 
 
 @router.get("/calendar/event", response_model=EventDetail, dependencies=[Depends(read)])

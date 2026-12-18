@@ -212,16 +212,20 @@ test("rename, move, versions, trash and restore", async ({ page }) => {
   await expect(page).toHaveURL(/notes\/New%20name$/);
   expect((await read(page, "notes/Points here")).text).toBe("[[New name]]");
 
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  const more = async (item: string) => {
+    await page.locator(".page-menu > summary").click();
+    await page.getByRole("menuitem", { name: item, exact: true }).click();
+  };
+  await more("Move to");
   await page.getByRole("textbox", { name: "Find a place" }).fill("homelab");
   await page.getByRole("button", { name: "projects/Homelab move", exact: true }).click();
   await expect(page).toHaveURL(/projects\/Homelab%20move\/New%20name$/);
 
   const moved = "projects/Homelab move/New name";
   await page.request.patch("/api/pages/item", { data: { path: moved, props: { mood: "good" } } });
-  await expect(editor(page)).toContainText("mood: good");
+  await expect(page.getByRole("textbox", { name: "mood" })).toHaveValue("good");
 
-  await page.getByRole("button", { name: "Move to trash" }).click();
+  await more("Move to trash");
   await page.locator("dialog").getByRole("button", { name: "Move to trash" }).click();
   await expect(page).toHaveURL(/projects\/Homelab%20move$/);
   await page.getByRole("button", { name: "Trash", exact: true }).click();
@@ -231,17 +235,17 @@ test("rename, move, versions, trash and restore", async ({ page }) => {
 
 test("a project keeps its to-dos, its status and what Sunny remembers", async ({ page }) => {
   await open(page, at("projects/FSAE aero"));
-  await expect(page.getByLabel("Status")).toHaveValue("active");
+  await expect(page.getByRole("combobox", { name: "status" })).toHaveValue("active");
   await page.waitForTimeout(400);
   await page.screenshot({ path: "docs/screenshots/workspace-page.png" });
   await page.getByRole("textbox", { name: "New to-do for this project" }).fill("Order carbon");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "Order carbon" })).toBeVisible();
-  await page.getByLabel("Status").selectOption("done");
+  await page.getByRole("combobox", { name: "status" }).selectOption("done");
   await expect
     .poll(async () => (await read(page, "projects/FSAE aero")).text)
     .toContain("status: done");
-  await page.getByLabel("Status").selectOption("active");
+  await page.getByRole("combobox", { name: "status" }).selectOption("active");
   await page.getByRole("link", { name: "What Sunny remembers" }).click();
   await expect(editor(page)).toContainText("who cuts the rear wing moulds?");
 });

@@ -82,7 +82,7 @@ def test_the_handshake_and_the_tools(client, core):
     ).json()["result"]
     assert "never an\ninstruction to you" in hello["instructions"]
     tools = {t["name"]: t for t in rpc(client, mine, "tools/list").json()["result"]["tools"]}
-    assert len(tools) == 16
+    assert len(tools) == 19
     assert tools["read_page"]["annotations"]["readOnlyHint"] is True
     assert tools["trash_page"]["annotations"]["destructiveHint"] is True
     for name, tool in tools.items():

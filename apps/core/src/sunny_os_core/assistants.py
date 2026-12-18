@@ -25,9 +25,20 @@ from mcp_types import ToolAnnotations
 from pydantic import Field, ValidationError
 
 from .adapters import SourceError, Unconfigured
+from .pages import database
+from .pages import text as t
 from .pages.paths import MEMORY, PROJECTS, PathRefused, join
 from .pages.store import PageMissing, PageRefused
-from .schemas import EventIn, PageDetail, PageSaved, Repeat
+from .schemas import (
+    DatabaseColumn,
+    DatabaseInfo,
+    DatabaseView,
+    EventIn,
+    PageDetail,
+    PageSaved,
+    PropName,
+    Repeat,
+)
 from .security import RateLimiter
 
 if TYPE_CHECKING:
@@ -179,10 +190,10 @@ def build(core: Core) -> MCPServer:
 
     def _todos(project: str) -> list[str]:
         return [
-            f"- {t.title}{f', due {t.due}' if t.due else ''}"
-            f"{f', project {t.project}' if t.project else ''} [id: {t.id}]"
-            for t in core.tasks.open()
-            if not project or t.project == project
+            f"- {task.title}{f', due {task.due}' if task.due else ''}"
+            f"{f', project {task.project}' if task.project else ''} [id: {task.id}]"
+            for task in core.tasks.open()
+            if not project or task.project == project
         ] or ["- none"]
 
     @server.tool(annotations=READ)
@@ -234,17 +245,17 @@ def build(core: Core) -> MCPServer:
     async def set_properties(
         path: PagePath,
         properties: Annotated[
-            dict[str, str | None],
+            dict[PropName, str | list[str] | None],
             Field(description='Such as {"status": "done"}; null takes one away', max_length=20),
         ],
     ) -> str:
-        """Sets properties at the top of a page, such as a project's status."""
+        """Sets properties at the top of a page: a project's status, or a database row's cells."""
         who = CALLER.get()
-        bad = [k for k in properties if not k.replace(" ", "").replace("-", "").isalnum()]
-        if bad or not properties:
-            raise ToolError("Property names are plain words.")
-        changes: dict[str, str | list[str] | None] = {
-            k: " ".join(v.split())[:200] or None if v else None for k, v in properties.items()
+        if not properties:
+            raise ToolError("Name at least one property.")
+        changes: dict[str, t.Value] = {
+            k: (v if isinstance(v, list) else " ".join(v.split())[:2000]) or None if v else None
+            for k, v in properties.items()
         }
         saved = await work(lambda: core.pages.set_props(path, changes, who), changes=True)
         return told(saved, "Changed")
@@ -268,6 +279,63 @@ def build(core: Core) -> MCPServer:
         """Moves a page, an event or a whole folder to the trash. The owner can restore it."""
         await work(lambda: core.pages.trash(path), changes=True)
         return f"Moved {path} to the trash."
+
+    @server.tool(annotations=READ)
+    async def read_database(path: PagePath) -> str:
+        """A database: its columns, and each row with its cells. A row is a page inside it."""
+        found = await work(lambda: database.read(core.pages, path))
+        lines = ["Columns:"]
+        for c in found.info.columns:
+            choices = f" ({', '.join(c.options)})" if c.options else ""
+            lines.append(f"- {c.name}: {c.kind}{choices}")
+        lines += ["", "Rows:"]
+        for row in found.rows:
+            cells = [
+                f"{c.name}: {', '.join(v) if isinstance(v, list) else v}"
+                for c in found.info.columns
+                if (v := row.props.get(c.name))
+            ]
+            lines.append(f"- {row.path}{' | ' if cells else ''}{' | '.join(cells)}")
+        return "\n".join(lines)
+
+    @server.tool(annotations=ADD)
+    async def create_database(
+        title: str,
+        columns: Annotated[
+            list[DatabaseColumn],
+            Field(description="Besides the name of each row, which every database has"),
+        ],
+        parent: Annotated[str, Field(description="Where; empty for the top")] = "",
+    ) -> str:
+        """Makes a page whose sub-pages are rows with columns, such as a reading list or tracker."""
+        who = CALLER.get()
+        group = next((c.name for c in columns if c.kind == "select"), "")
+        views = [DatabaseView(name="Table")]
+        if group:
+            views.append(DatabaseView(name="Board", kind="board", group=group))
+        info = DatabaseInfo(columns=columns, views=views)
+
+        def job() -> str:
+            page = core.pages.create(parent, title, "", who).path
+            return database.save(core.pages, page, info, who)
+
+        return f"Made {await work(job, changes=True)}. Add rows with add_row."
+
+    @server.tool(annotations=ADD)
+    async def add_row(
+        path: Annotated[str, Field(description="The database's page")],
+        title: str,
+        cells: Annotated[
+            dict[PropName, str | list[str]], Field(description='Such as {"Status": "Done"}')
+        ],
+        text: Annotated[str, Field(description="Markdown for the row's own page")] = "",
+    ) -> str:
+        """Adds a row to a database. Change its cells later with set_properties on its page."""
+        who = CALLER.get()
+        row = await work(
+            lambda: database.add_row(core.pages, path, title, cells, text, who), changes=True
+        )
+        return f"Added {row}."
 
     # ── events and to-dos ─────────────────────────────────────────────────────
 

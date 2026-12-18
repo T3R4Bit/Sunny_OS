@@ -292,6 +292,12 @@ class TaskInput(Model):
 PagePath = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1200)]
 
 
+def _not_reserved(name: str) -> str:
+    if name.casefold() == "database":
+        raise ValueError("that name is used by Sunny OS")
+    return name
+
+
 class PageRow(Model):
     """A page in the tree. Its path is its file in the vault, without ``.md``."""
 
@@ -309,6 +315,11 @@ class PageRow(Model):
     #: A project's own word for where it stands.
     status: str = ""
     event: bool = False
+    #: One emoji or character the owner chose for it.
+    icon: str = ""
+    favorite: bool = False
+    #: Its pages are rows with columns.
+    database: bool = False
 
 
 class PageList(Model):
@@ -323,6 +334,11 @@ class PageDetail(PageRow):
     version: str
     #: Who saved it last, when known.
     author: str = ""
+    created_at: str = ""
+    #: The owner locked it, so it is not changed by accident, and assistants cannot change it.
+    locked: bool = False
+    #: Text and lists at the top of the page, as they are shown above it.
+    props: dict[str, str | list[str]] = Field(default_factory=dict)
     #: Pages that link here.
     backlinks: list[str] = Field(default_factory=list)
 
@@ -331,6 +347,10 @@ class PageNew(Model):
     parent: PagePath = ""
     title: str = Field(min_length=1, max_length=200)
     text: str = Field(default="", max_length=500_000)
+    #: Pick a free name, such as "Untitled 2", rather than refuse one that is taken.
+    free: bool = False
+    #: A page to start from. Its text and properties are copied.
+    template: PagePath | None = None
 
 
 class PageSave(Model):
@@ -357,18 +377,119 @@ class PageMove(Model):
     before: str | None = Field(default=None, max_length=200)
 
 
+#: A property's or a column's name. Its letters may be from any language.
+PropName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, pattern=r"^[^\W\d_][\w -]{0,39}$"),
+    AfterValidator(_not_reserved),
+]
+PropText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+PropValue = PropText | Annotated[list[PropText], Field(max_length=100)]
+
+
 class PageProps(Model):
     """Properties to set at the top of a page, or to take away when null."""
 
     path: PagePath
-    props: dict[
-        Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9 _-]{0,39}$")],
-        Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None,
-    ] = Field(min_length=1, max_length=20)
+    props: dict[PropName, PropValue | None] = Field(min_length=1, max_length=40)
 
 
 class PageAt(Model):
     path: PagePath
+
+
+class FileNew(Model):
+    """A picture or other file for a page. It is kept in the vault's ``files`` folder."""
+
+    name: str = Field(min_length=1, max_length=200)
+    #: Base64, which the desktop app can also carry.
+    data: str = Field(max_length=28_000_000)
+
+
+class FileData(Model):
+    name: str
+    type: str
+    data: str
+
+
+ColumnKind = Literal[
+    "text", "number", "select", "multi", "date", "checkbox", "url", "page", "created", "edited"
+]
+
+
+class DatabaseColumn(Model):
+    """A column. Its cells are properties of the pages in the database, under its name."""
+
+    name: PropName
+    kind: ColumnKind = "text"
+    #: The choices of a ``select`` or ``multi`` column, in order.
+    options: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = Field(
+        default_factory=list, max_length=100
+    )
+
+
+class DatabaseFilter(Model):
+    column: str = Field(max_length=40)
+    op: Literal[
+        "is", "is not", "contains", "lacks", "is empty", "is not empty", "before", "after",
+        "more than", "less than",
+    ]  # fmt: skip
+    value: str = Field(default="", max_length=200)
+
+
+class DatabaseView(Model):
+    name: str = Field(min_length=1, max_length=60)
+    kind: Literal["table", "board", "gallery", "list", "calendar"] = "table"
+    #: The column a board has its lanes from, and the one a calendar places pages by.
+    group: str = Field(default="", max_length=40)
+    date: str = Field(default="", max_length=40)
+    sort: str = Field(default="", max_length=40)
+    descending: bool = False
+    filters: list[DatabaseFilter] = Field(default_factory=list, max_length=20)
+    hidden: list[str] = Field(default_factory=list, max_length=40)
+    #: A sum or the like under a column.
+    totals: dict[str, Literal["filled", "sum", "average", "least", "most"]] = Field(
+        default_factory=dict
+    )
+
+
+class DatabaseInfo(Model):
+    columns: list[DatabaseColumn] = Field(default_factory=list, max_length=40)
+    views: list[DatabaseView] = Field(default_factory=list, max_length=20)
+
+
+class DatabaseRow(Model):
+    path: str
+    title: str
+    icon: str = ""
+    summary: str = ""
+    props: dict[str, str | list[str]]
+    created_at: str
+    updated_at: str
+
+
+class DatabaseData(Model):
+    path: str
+    info: DatabaseInfo
+    rows: list[DatabaseRow]
+
+
+class DatabaseSave(Model):
+    path: PagePath
+    info: DatabaseInfo
+
+
+class ColumnRename(Model):
+    path: PagePath
+    old: PropName
+    new: PropName
+
+
+class DatabaseRowNew(Model):
+    path: PagePath
+    title: str = Field(default="Untitled", min_length=1, max_length=100)
+    props: dict[PropName, PropValue] = Field(default_factory=dict, max_length=40)
+    text: str = Field(default="", max_length=500_000)
 
 
 class PageLink(Model):
@@ -462,6 +583,19 @@ class EventDetail(EventIn):
     """An event as it is kept, before its repeats are worked out."""
 
     page: str
+
+
+class Line(Model):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+
+
+class LineRead(Model):
+    """A typed line with its time taken out, when it holds one. Nothing is stored."""
+
+    title: str
+    #: A day, or a local time, as ``EventIn`` takes them.
+    start: str | None = None
+    end: str | None = None
 
 
 class CalendarRange(Model):

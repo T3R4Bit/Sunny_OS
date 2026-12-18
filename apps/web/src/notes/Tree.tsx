@@ -124,6 +124,11 @@ export function Tree({
                 draggable={false}
                 aria-current={row.path === current ? "page" : undefined}
               >
+                {row.icon && (
+                  <span className="tree-icon" aria-hidden="true">
+                    {row.icon}
+                  </span>
+                )}
                 {title}
               </Link>
               {writable && !row.read_only && (

@@ -28,6 +28,8 @@ export interface Notice {
   tone: "info" | "error";
   /** Where a click on it leads. */
   to?: string;
+  /** Something to do about it, most often to take it back. */
+  action?: { label: string; run: () => void };
 }
 
 export interface AppState {
@@ -75,8 +77,10 @@ export function useScope(scope: string): boolean {
   return useApp((s) => s.session?.scopes?.includes(scope) ?? false);
 }
 
-export const notify = (text: string, tone: Notice["tone"] = "info") =>
-  store.set({ notice: { text, tone } });
+export const notify = (text: string, more: Notice["tone"] | Partial<Notice> = "info") =>
+  store.set({
+    notice: { text, tone: "info", ...(typeof more === "string" ? { tone: more } : more) },
+  });
 export const confirmLink = (url: string) => store.set({ confirmUrl: url });
 
 export function report(error: unknown): void {
@@ -304,6 +308,14 @@ export async function toggleTask(id: string): Promise<void> {
   }
   try {
     await unwrap(api.POST("/api/tasks/{task_id}/toggle", { params: { path: { task_id: id } } }));
+    const done = (state?.data as { open: { id: string; title: string }[] } | undefined)?.open.find(
+      (t) => t.id === id,
+    );
+    // A tick in the wrong place is easily made, and the to-do then leaves the list.
+    if (done) {
+      const run = () => void toggleTask(id);
+      notify(`Done: ${done.title}`, { action: { label: "Undo", run } });
+    }
   } catch (error) {
     if (state) store.set((s) => ({ widgets: { ...s.widgets, tasks: state } }));
     report(error);

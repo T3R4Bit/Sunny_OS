@@ -8,13 +8,13 @@ from __future__ import annotations
 import difflib
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import yaml
 
 #: Longer property blocks are treated as plain text.
-PROPS_LIMIT = 8_000
+PROPS_LIMIT = 64_000
 SUMMARY_LIMIT = 140
 #: Merging compares line by line, which is slow on very long pages.
 MERGE_LINES = 20_000
@@ -26,6 +26,8 @@ LINK = re.compile(r"\[\[([^\]|#\n]+)((?:#[^\]|\n]*)?(?:\|[^\]\n]*)?)\]\]")
 _PLAIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _./+()'-]*")
 
 Props = dict[str, Any]
+#: What a property may be set to. A map is written as JSON, which is YAML on one line.
+Value = str | list[str] | dict[str, Any] | None
 
 
 class _Strings(yaml.BaseLoader):
@@ -59,6 +61,21 @@ def words(value: object) -> str:
     return " ".join(value.split()) if isinstance(value, str) else ""
 
 
+def simple(props: Props) -> dict[str, str | list[str]]:
+    """The properties a person sets: text and lists, without Sunny OS's own maps."""
+    out: dict[str, str | list[str]] = {}
+    for key, value in props.items():
+        if isinstance(value, str):
+            out[key] = words(value)
+        elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+            out[key] = items(value)
+    return out
+
+
+def yes(value: object) -> bool:
+    return isinstance(value, str) and value.strip().casefold() in ("true", "yes", "on")
+
+
 def items(value: object) -> list[str]:
     """A property as a list: a YAML list, or text separated by commas."""
     if isinstance(value, str):
@@ -73,7 +90,7 @@ def _scalar(value: str) -> str:
     return value if plain else json.dumps(value, ensure_ascii=False)
 
 
-def with_props(text: str, changes: dict[str, str | list[str] | None]) -> str:
+def with_props(text: str, changes: Mapping[str, Value]) -> str:
     """The text with some properties set, or removed when None. Other lines stay as they are."""
     found = _FRONT.match(text)
     lines = found[1].splitlines() if found else []
@@ -93,6 +110,8 @@ def with_props(text: str, changes: dict[str, str | list[str] | None]) -> str:
         elif isinstance(value, list):
             quoted = ", ".join(json.dumps(v, ensure_ascii=False) for v in value)
             new = [f"{key}: [{quoted}]"]
+        elif isinstance(value, dict):
+            new = [f"{key}: {json.dumps(value, ensure_ascii=False)}"]
         else:
             new = [f"{key}: {_scalar(value)}"]
         if start is None:

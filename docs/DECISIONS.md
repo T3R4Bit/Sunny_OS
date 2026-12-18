@@ -596,6 +596,27 @@ a shadow root, where its styles are allowed by the content security policy.
 are pages with a `start` property. Linked calendars are shown beside them, read only. Blocks approved
 in a debrief now go there as well. Adding events to Google Calendar comes later.
 
+**A database is a page, and its rows are the pages inside it** (2026-12-18). Cells are the rows'
+properties, and the columns and views are one `database` property of the page. Nothing is kept
+anywhere else, so Obsidian, assistants and a moved file all agree. It answers the open question from
+October on where views live. Alternative: Obsidian's `.base` files, which put views in a second file
+in a format that is still changing.
+
+**Filters, sorting and totals are worked out in the browser** (2026-12-18). One person's database is
+small, and this way a view changes without a request.
+
+**Files travel as base64 in JSON** (2026-12-18). The desktop app passes only text between its window
+and core. It costs a third more to send, so a file can be at most 20 MB.
+
+**The properties are hidden from the text and protected** (2026-12-18). They are edited above the page.
+Selecting everything and deleting it leaves them, since they can hold a whole database's columns.
+
+**Emoji are the owner's own** (2026-12-18). The interface still uses none. A page's icon is content
+its owner chose.
+
+**Notices sit at the foot of the page** (2026-12-18). At the top right they covered the buttons most
+pages have there, for as long as ten seconds.
+
 **Assistants reach the workspace from outside, with a key each** (2026-12-18, owner's choice). Sunny
 gets no private way in: it uses the same MCP server as Claude, so the workspace works with no model
 at all. An assistant key opens `/mcp` and nothing else. Assistants write directly rather than

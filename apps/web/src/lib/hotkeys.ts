@@ -49,6 +49,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
   {
     group: "Anywhere",
     items: [
+      { keys: ["C"], label: "Quick add: a note, a to-do or an event" },
       { keys: [MOD, "K"], label: "Command palette" },
       { keys: ["?"], label: "Keyboard shortcuts" },
       { keys: ["/"], label: "Search this page, or open the palette" },
@@ -70,6 +71,9 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
       { keys: ["/"], label: "Headings, lists, tables and other blocks" },
       { keys: ["[", "["], label: "Link to a page" },
       { keys: [MOD, "Enter"], label: "Open the link or tick the to-do at the cursor" },
+      { keys: [MOD, "/"], label: "The block's menu: duplicate, delete, turn into" },
+      { keys: [MOD, "Shift", "↑"], label: "Move the block up, or ↓ for down" },
+      { keys: [MOD, "F"], label: "Find and replace" },
       { keys: [MOD, "B"], label: "Bold" },
       { keys: [MOD, "I"], label: "Italic" },
     ],

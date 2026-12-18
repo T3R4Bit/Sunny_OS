@@ -1207,6 +1207,32 @@
         "title": "CheckinData",
         "type": "object"
       },
+      "ColumnRename": {
+        "properties": {
+          "new": {
+            "pattern": "^[^\\W\\d_][\\w -]{0,39}$",
+            "title": "New",
+            "type": "string"
+          },
+          "old": {
+            "pattern": "^[^\\W\\d_][\\w -]{0,39}$",
+            "title": "Old",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 1200,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "old",
+          "new"
+        ],
+        "title": "ColumnRename",
+        "type": "object"
+      },
       "ComputeQueueData": {
         "properties": {
           "lanes": {
@@ -1335,6 +1361,335 @@
           "note"
         ],
         "title": "Correlation",
+        "type": "object"
+      },
+      "DatabaseColumn": {
+        "description": "A column. Its cells are properties of the pages in the database, under its name.",
+        "properties": {
+          "kind": {
+            "default": "text",
+            "enum": [
+              "text",
+              "number",
+              "select",
+              "multi",
+              "date",
+              "checkbox",
+              "url",
+              "page",
+              "created",
+              "edited"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[^\\W\\d_][\\w -]{0,39}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DatabaseColumn",
+        "type": "object"
+      },
+      "DatabaseData": {
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/DatabaseInfo"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DatabaseRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "path",
+          "info",
+          "rows"
+        ],
+        "title": "DatabaseData",
+        "type": "object"
+      },
+      "DatabaseFilter": {
+        "properties": {
+          "column": {
+            "maxLength": 40,
+            "title": "Column",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "is",
+              "is not",
+              "contains",
+              "lacks",
+              "is empty",
+              "is not empty",
+              "before",
+              "after",
+              "more than",
+              "less than"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "op"
+        ],
+        "title": "DatabaseFilter",
+        "type": "object"
+      },
+      "DatabaseInfo": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/DatabaseColumn"
+            },
+            "maxItems": 40,
+            "title": "Columns",
+            "type": "array"
+          },
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/DatabaseView"
+            },
+            "maxItems": 20,
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "title": "DatabaseInfo",
+        "type": "object"
+      },
+      "DatabaseRow": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "icon": {
+            "default": "",
+            "title": "Icon",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "props": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "title": "Props",
+            "type": "object"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "props",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DatabaseRow",
+        "type": "object"
+      },
+      "DatabaseRowNew": {
+        "properties": {
+          "path": {
+            "maxLength": 1200,
+            "title": "Path",
+            "type": "string"
+          },
+          "props": {
+            "maxProperties": 40,
+            "patternProperties": {
+              "^[^\\W\\d_][\\w -]{0,39}$": {
+                "anyOf": [
+                  {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  {
+                    "items": {
+                      "maxLength": 2000,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  }
+                ]
+              }
+            },
+            "title": "Props",
+            "type": "object"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 500000,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "default": "Untitled",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "DatabaseRowNew",
+        "type": "object"
+      },
+      "DatabaseSave": {
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/DatabaseInfo"
+          },
+          "path": {
+            "maxLength": 1200,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "info"
+        ],
+        "title": "DatabaseSave",
+        "type": "object"
+      },
+      "DatabaseView": {
+        "properties": {
+          "date": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Date",
+            "type": "string"
+          },
+          "descending": {
+            "default": false,
+            "title": "Descending",
+            "type": "boolean"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/DatabaseFilter"
+            },
+            "maxItems": 20,
+            "title": "Filters",
+            "type": "array"
+          },
+          "group": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Group",
+            "type": "string"
+          },
+          "hidden": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Hidden",
+            "type": "array"
+          },
+          "kind": {
+            "default": "table",
+            "enum": [
+              "table",
+              "board",
+              "gallery",
+              "list",
+              "calendar"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "sort": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Sort",
+            "type": "string"
+          },
+          "totals": {
+            "additionalProperties": {
+              "enum": [
+                "filled",
+                "sum",
+                "average",
+                "least",
+                "most"
+              ],
+              "type": "string"
+            },
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DatabaseView",
         "type": "object"
       },
       "Debrief": {
@@ -2127,6 +2482,29 @@
         "title": "FactList",
         "type": "object"
       },
+      "FileData": {
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "data"
+        ],
+        "title": "FileData",
+        "type": "object"
+      },
       "FileEntry": {
         "properties": {
           "directory": {
@@ -2169,6 +2547,28 @@
           "entries"
         ],
         "title": "FileList",
+        "type": "object"
+      },
+      "FileNew": {
+        "description": "A picture or other file for a page. It is kept in the vault's ``files`` folder.",
+        "properties": {
+          "data": {
+            "maxLength": 28000000,
+            "title": "Data",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "data"
+        ],
+        "title": "FileNew",
         "type": "object"
       },
       "FixtureLoginRequest": {
@@ -2758,6 +3158,57 @@
           "y"
         ],
         "title": "LayoutItem",
+        "type": "object"
+      },
+      "Line": {
+        "properties": {
+          "text": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Line",
+        "type": "object"
+      },
+      "LineRead": {
+        "description": "A typed line with its time taken out, when it holds one. Nothing is stored.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "LineRead",
         "type": "object"
       },
       "LiveSession": {
@@ -4476,14 +4927,39 @@
             "title": "Backlinks",
             "type": "array"
           },
+          "created_at": {
+            "default": "",
+            "title": "Created At",
+            "type": "string"
+          },
+          "database": {
+            "default": false,
+            "title": "Database",
+            "type": "boolean"
+          },
           "event": {
             "default": false,
             "title": "Event",
             "type": "boolean"
           },
+          "favorite": {
+            "default": false,
+            "title": "Favorite",
+            "type": "boolean"
+          },
           "folder_only": {
             "default": false,
             "title": "Folder Only",
+            "type": "boolean"
+          },
+          "icon": {
+            "default": "",
+            "title": "Icon",
+            "type": "string"
+          },
+          "locked": {
+            "default": false,
+            "title": "Locked",
             "type": "boolean"
           },
           "parent": {
@@ -4499,6 +4975,23 @@
             "default": false,
             "title": "Project",
             "type": "boolean"
+          },
+          "props": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "title": "Props",
+            "type": "object"
           },
           "read_only": {
             "default": false,
@@ -4669,11 +5162,28 @@
       },
       "PageNew": {
         "properties": {
+          "free": {
+            "default": false,
+            "title": "Free",
+            "type": "boolean"
+          },
           "parent": {
             "default": "",
             "maxLength": 1200,
             "title": "Parent",
             "type": "string"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "maxLength": 1200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
           },
           "text": {
             "default": "",
@@ -4703,14 +5213,22 @@
             "type": "string"
           },
           "props": {
-            "maxProperties": 20,
+            "maxProperties": 40,
             "minProperties": 1,
             "patternProperties": {
-              "^[A-Za-z][A-Za-z0-9 _-]{0,39}$": {
+              "^[^\\W\\d_][\\w -]{0,39}$": {
                 "anyOf": [
                   {
-                    "maxLength": 200,
+                    "maxLength": 2000,
                     "type": "string"
+                  },
+                  {
+                    "items": {
+                      "maxLength": 2000,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
                   },
                   {
                     "type": "null"
@@ -4732,15 +5250,30 @@
       "PageRow": {
         "description": "A page in the tree. Its path is its file in the vault, without ``.md``.",
         "properties": {
+          "database": {
+            "default": false,
+            "title": "Database",
+            "type": "boolean"
+          },
           "event": {
             "default": false,
             "title": "Event",
+            "type": "boolean"
+          },
+          "favorite": {
+            "default": false,
+            "title": "Favorite",
             "type": "boolean"
           },
           "folder_only": {
             "default": false,
             "title": "Folder Only",
             "type": "boolean"
+          },
+          "icon": {
+            "default": "",
+            "title": "Icon",
+            "type": "string"
           },
           "parent": {
             "default": "",
@@ -8457,6 +8990,48 @@
         ]
       }
     },
+    "/api/calendar/read": {
+      "post": {
+        "description": "Finds the time in a typed line. Writes nothing.",
+        "operationId": "read_line_api_calendar_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Line"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Line",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
     "/api/calendar/skip": {
       "post": {
         "operationId": "skip_event_api_calendar_skip_post",
@@ -10492,6 +11067,366 @@
           }
         },
         "summary": "Create",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/capture": {
+      "post": {
+        "operationId": "capture_api_pages_capture_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Line"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Capture",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/database": {
+      "get": {
+        "operationId": "read_database_api_pages_database_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "maxLength": 1200,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Database",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "put": {
+        "description": "Sets the columns and views. With neither, the page gets a set to start from.",
+        "operationId": "save_database_api_pages_database_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatabaseSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Database",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/database/rename": {
+      "post": {
+        "operationId": "rename_column_api_pages_database_rename_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColumnRename"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Column",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/database/row": {
+      "post": {
+        "operationId": "add_row_api_pages_database_row_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatabaseRowNew"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Row",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/duplicate": {
+      "post": {
+        "operationId": "duplicate_api_pages_duplicate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageAt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Duplicate",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/export": {
+      "get": {
+        "description": "The whole vault as a zip, in the same plain files.",
+        "operationId": "export_api_pages_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/file": {
+      "get": {
+        "operationId": "get_file_api_pages_file_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "maxLength": 1200,
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1200,
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileData"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get File",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "post": {
+        "operationId": "add_file_api_pages_file_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileNew"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add File",
         "tags": [
           "workspace pages"
         ]

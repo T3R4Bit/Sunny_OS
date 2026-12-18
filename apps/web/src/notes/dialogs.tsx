@@ -1,12 +1,15 @@
 /** The workspace's dialogs: a new page, moving one, earlier versions and the trash. */
 import { unwrap } from "@sunny-os/api";
-import { ago, Button, Dialog, Empty, ErrorState, Skeleton } from "@sunny-os/ui";
+import { ago, Button, Dialog, Empty, ErrorState, Segmented, Skeleton } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
 import { useMemo, useState } from "react";
 import { api, confirmLink, report } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { navigate } from "../lib/router";
+import { readPages } from "./drafts";
 import { canMove, type PageRow, pageHref, parentOf } from "./model";
+
+type Kind = "page" | "project" | "database";
 
 export function NewPage({
   parent,
@@ -20,8 +23,12 @@ export function NewPage({
   onClose: () => void;
 }) {
   const [title, setTitle] = useState(first);
+  const [kind, setKind] = useState<Kind>(project ? "project" : "page");
+  const [template, setTemplate] = useState("");
   const [busy, setBusy] = useState(false);
-  const where = project ? "projects" : parent;
+  const pages = useResource(readPages, "templates");
+  const templates = pages.data?.filter((r) => r.path.startsWith("templates/")) ?? [];
+  const where = kind === "project" ? "projects" : parent;
   return (
     <Dialog title={project ? "New project" : "New page"} onClose={onClose}>
       <form
@@ -30,10 +37,22 @@ export function NewPage({
           event.preventDefault();
           setBusy(true);
           try {
-            const text = project ? "---\nstatus: active\n---\n" : "";
+            const text = kind === "project" && !template ? "---\nstatus: active\n---\n" : "";
+            const name = title.trim();
             const page = await unwrap(
-              api.POST("/api/pages", { body: { parent: where, title, text } }),
+              api.POST("/api/pages", {
+                body: {
+                  parent: where,
+                  title: name || "Untitled",
+                  text,
+                  free: !name,
+                  template: template || null,
+                },
+              }),
             );
+            if (kind === "database") {
+              await unwrap(api.PUT("/api/pages/database", { body: { path: page.path, info: {} } }));
+            }
             onClose();
             navigate(pageHref(page.path));
           } catch (error) {
@@ -48,19 +67,45 @@ export function NewPage({
             type="text"
             data-autofocus
             maxLength={100}
+            placeholder="Untitled"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
           <span className="field-hint">
-            {project
+            {kind === "project"
               ? "A project gets its own page, a memory page for Sunny, and room for more."
               : where
                 ? `In ${where}`
                 : "At the top of the workspace"}
           </span>
         </label>
+        {!project && (
+          <Segmented
+            label="Kind of page"
+            value={kind}
+            options={[
+              { value: "page", label: "Page" },
+              { value: "database", label: "Database" },
+              { value: "project", label: "Project" },
+            ]}
+            onChange={setKind}
+          />
+        )}
+        {templates.length > 0 && (
+          <label className="field">
+            Start from
+            <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+              <option value="">An empty page</option>
+              {templates.map((t) => (
+                <option key={t.path} value={t.path}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="actions">
-          <Button type="submit" tone="primary" busy={busy} disabled={!title.trim()}>
+          <Button type="submit" tone="primary" busy={busy}>
             Create
           </Button>
           <Button onClick={onClose}>Cancel</Button>

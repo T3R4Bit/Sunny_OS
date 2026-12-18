@@ -48,13 +48,50 @@ function asText(text: () => string, back = 0, then?: (view: EditorView) => void)
 const today = () => dayOf(new Date());
 const TABLE = "|  |  |\n| --- | --- |\n|  |  |";
 
-export const BLOCKS: Completion[] = [
+/** What a block may need beyond writing markdown. */
+export interface BlockActions {
+  /** Makes a page inside this one, or a database, and returns its path. */
+  page(database: boolean): Promise<string>;
+  report(error: unknown): void;
+}
+
+/** Takes the slash away, makes the page, then writes a link to it on a line of its own. */
+function asPage(actions: () => BlockActions, database: boolean) {
+  return (view: EditorView, _: Completion, from: number, to: number) => {
+    view.dispatch({ changes: { from, to }, userEvent: "input.complete" });
+    const { page, report } = actions();
+    page(database)
+      .then((path) => {
+        const at = view.state.selection.main.head;
+        const insert = `[[${path}|${path.slice(path.lastIndexOf("/") + 1)}]]`;
+        view.dispatch({
+          changes: { from: at, insert },
+          selection: { anchor: at + insert.length },
+          userEvent: "input",
+        });
+      })
+      .catch(report);
+  };
+}
+
+const blocksFor = (actions: () => BlockActions, pick: () => void): Completion[] => [
   { label: "Heading 1", detail: "#", apply: asLine("# ") },
   { label: "Heading 2", detail: "##", apply: asLine("## ") },
   { label: "Heading 3", detail: "###", apply: asLine("### ") },
   { label: "To-do", detail: "- [ ]", apply: asLine("- [ ] ") },
   { label: "Bulleted list", detail: "-", apply: asLine("- ") },
   { label: "Numbered list", detail: "1.", apply: asLine("1. ") },
+  { label: "Toggle", detail: "opens and closes", apply: asLine("> [!toggle]+ ") },
+  { label: "Page", detail: "inside this one", apply: asPage(actions, false) },
+  { label: "Database", detail: "table, board, calendar", apply: asPage(actions, true) },
+  {
+    label: "Picture or file",
+    apply: (view, _, from, to) => {
+      view.dispatch({ changes: { from, to }, userEvent: "input.complete" });
+      pick();
+    },
+  },
+  { label: "Callout", detail: "note, tip, warning", apply: asLine("> [!note] ") },
   { label: "Quote", detail: ">", apply: asLine("> ") },
   { label: "Plain text", apply: asLine("") },
   { label: "Link to a page", detail: "[[", apply: asText(() => "[[", 0, startCompletion) },
@@ -63,22 +100,22 @@ export const BLOCKS: Completion[] = [
   { label: "Divider", detail: "---", apply: asText(() => "\n---\n") },
   { label: "Today", apply: asText(today) },
   { label: "Tomorrow", apply: asText(() => addDays(today(), 1)) },
-].map((block, i) => ({ ...block, boost: -i }));
+];
 
-export function blockMenu(context: CompletionContext): CompletionResult | null {
-  const typed = context.matchBefore(/\/[\w -]{0,20}/);
-  if (!typed) return null;
-  const before = context.state.sliceDoc(Math.max(0, typed.from - 1), typed.from);
-  // A slash inside a word or an address is only a slash.
-  if (before && !/\s/.test(before)) return null;
-  return {
-    from: typed.from,
-    options: BLOCKS.map((block) => ({
-      ...block,
-      label: `/${block.label}`,
-      displayLabel: block.label,
-    })),
-    validFor: /^\/[\w -]{0,20}$/,
+export function blockMenu(actions: () => BlockActions, pick: () => void) {
+  const options = blocksFor(actions, pick).map((block, i) => ({
+    ...block,
+    label: `/${block.label}`,
+    displayLabel: block.label,
+    boost: -i,
+  }));
+  return (context: CompletionContext): CompletionResult | null => {
+    const typed = context.matchBefore(/\/[\w -]{0,20}/);
+    if (!typed) return null;
+    const before = context.state.sliceDoc(Math.max(0, typed.from - 1), typed.from);
+    // A slash inside a word or an address is only a slash.
+    if (before && !/\s/.test(before)) return null;
+    return { from: typed.from, options, validFor: /^\/[\w -]{0,20}$/ };
   };
 }
 

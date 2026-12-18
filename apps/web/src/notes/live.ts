@@ -3,7 +3,7 @@
  * such as ** and # are only hidden, and show again where the cursor is.
  */
 import { syntaxTree } from "@codemirror/language";
-import type { EditorState, Extension, Range } from "@codemirror/state";
+import type { EditorState, Extension, Range, Text } from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -15,7 +15,7 @@ import {
 
 const PAGE_LINK = /\[\[([^\]|#\n]+)((?:#[^\]|\n]*)?)(?:\|([^\]\n]*))?\]\]/g;
 const FRONT = /^---[ \t]*\n[\s\S]*?\n---[ \t]*(?=\n|$)/;
-const FRONT_LIMIT = 8_000;
+const FRONT_LIMIT = 64_000;
 
 const hidden = Decoration.replace({});
 const mark = (name: string) => Decoration.mark({ class: name });
@@ -24,12 +24,12 @@ const EMPHASIS = mark("cm-em");
 const STRUCK = mark("cm-struck");
 const CODE = mark("cm-code");
 const FAINT = mark("cm-faint");
+const LIT = mark("cm-lit");
+const LIT_TEXT = /==(?=\S)([^=\n]+?)==/g;
 const line = (name: string) => Decoration.line({ class: name });
 const HEADINGS = [1, 2, 3, 4, 5, 6].map((n) => line(`cm-h cm-h${n}`));
 const QUOTE = line("cm-quote");
 const FENCE = line("cm-fence");
-const TABLE = line("cm-table");
-const PROPS = line("cm-props");
 const DONE = line("cm-done");
 const BLANK = line("cm-blank");
 
@@ -107,10 +107,12 @@ export function toggleCheck(view: EditorView, pos: number): boolean {
 }
 
 /** Where the property block at the top ends, or 0 without one. */
-export function propsEnd(state: EditorState): number {
-  if (state.doc.lineAt(0).text.trimEnd() !== "---") return 0;
-  return FRONT.exec(state.sliceDoc(0, FRONT_LIMIT))?.[0].length ?? 0;
+export function propsLength(doc: Text): number {
+  if (doc.line(1).text.trimEnd() !== "---") return 0;
+  return FRONT.exec(doc.sliceString(0, FRONT_LIMIT))?.[0].length ?? 0;
 }
+
+export const propsEnd = (state: EditorState) => propsLength(state.doc);
 
 const IN_CODE = new Set(["InlineCode", "FencedCode", "CodeBlock", "CodeText"]);
 
@@ -139,7 +141,6 @@ function decorate(view: EditorView): DecorationSet {
     }
   };
   const front = propsEnd(state);
-  if (front) eachLine(0, front, PROPS);
 
   for (const { from, to } of view.visibleRanges) {
     syntaxTree(state).iterate({
@@ -227,7 +228,8 @@ function decorate(view: EditorView): DecorationSet {
             if (!lineTouched(node.from)) out.push(hidden.range(node.from, node.to));
             return;
           case "Blockquote":
-            eachLine(node.from, node.to, QUOTE);
+            // Callouts and toggles have a look of their own.
+            if (!/^>\s*\[!/.test(doc.lineAt(node.from).text)) eachLine(node.from, node.to, QUOTE);
             return;
           case "FencedCode":
             eachLine(node.from, node.to, FENCE);
@@ -236,8 +238,7 @@ function decorate(view: EditorView): DecorationSet {
             out.push(FAINT.range(node.from, node.to));
             return;
           case "Table":
-            eachLine(node.from, node.to, TABLE);
-            return;
+            return false;
           case "HorizontalRule":
             if (!lineTouched(node.from)) {
               out.push(Decoration.replace({ widget: new Rule() }).range(node.from, node.to));
@@ -257,10 +258,19 @@ function decorate(view: EditorView): DecorationSet {
     }
 
     const text = doc.sliceString(from, to);
-    for (const found of text.matchAll(PAGE_LINK)) {
+    for (const found of text.matchAll(LIT_TEXT)) {
       const start = from + found.index;
       const end = start + found[0].length;
       if (start < front || inCode(state, start + 2)) continue;
+      out.push(LIT.range(start, end));
+      if (!touched(start, end))
+        out.push(hidden.range(start, start + 2), hidden.range(end - 2, end));
+    }
+    for (const found of text.matchAll(PAGE_LINK)) {
+      const start = from + found.index;
+      const end = start + found[0].length;
+      // With a ! in front it is a picture or a file, shown by the block itself.
+      if (start < front || inCode(state, start + 2) || text[found.index - 1] === "!") continue;
       out.push(
         Decoration.mark({
           class: "cm-link",
@@ -354,10 +364,11 @@ export const look: Extension = EditorView.theme({
   "&": {
     color: "var(--color-text)",
     fontFamily: "var(--font-ui)",
-    fontSize: "var(--font-size-prose)",
+    fontSize: "var(--page-size, var(--font-size-prose))",
   },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "inherit", lineHeight: "var(--font-line-prose)" },
+  // Serif, mono and small text are chosen on the page, around the editor.
+  ".cm-scroller": { fontFamily: "var(--page-font, inherit)", lineHeight: "var(--font-line-prose)" },
   ".cm-content": { padding: "0", caretColor: "var(--color-brand)", minHeight: "40vh" },
   ".cm-line": { padding: "var(--space-1) 2px" },
   ".cm-cursor": { borderLeftColor: "var(--color-brand)", borderLeftWidth: "2px" },
@@ -382,15 +393,14 @@ export const look: Extension = EditorView.theme({
     padding: "0 var(--space-1)",
   },
   ".cm-faint": { color: "var(--color-text-faint)" },
-  ".cm-fence, .cm-table, .cm-props": {
+  ".cm-lit": { background: "var(--color-highlight)", borderRadius: "var(--radius-sm)" },
+  ".cm-fence": {
+    background: "var(--color-panel-raised)",
     fontFamily: "var(--font-mono)",
     fontSize: "var(--font-size-sm)",
     lineHeight: "var(--font-line-md)",
     padding: "0 var(--space-3)",
   },
-  ".cm-fence": { background: "var(--color-panel-raised)" },
-  ".cm-table": { color: "var(--color-text-dim)" },
-  ".cm-props": { color: "var(--color-text-faint)", borderLeft: "2px solid var(--color-hairline)" },
   ".cm-quote": {
     color: "var(--color-text-dim)",
     borderLeft: "2px solid var(--color-hairline-strong)",
