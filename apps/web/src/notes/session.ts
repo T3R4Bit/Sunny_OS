@@ -3,7 +3,7 @@
  * reached core yet is kept on this device, so closing the app or losing the connection costs
  * nothing. Text that changed elsewhere is folded in around the edits made here.
  */
-import { ChangeSet } from "@codemirror/state";
+import { ChangeSet, Text } from "@codemirror/state";
 import { ApiError, type Schemas } from "@sunny-os/api";
 import { difference } from "./model";
 
@@ -66,6 +66,8 @@ export class PageSession {
   private running: Promise<void> | null = null;
   private cancel: (() => void) | null = null;
   private closed = false;
+  /** The text once the editor is gone, so that what arrives late still counts. */
+  private left: string | null = null;
   state: SaveState = { kind: "saved" };
 
   constructor(
@@ -75,6 +77,10 @@ export class PageSession {
     this.known = page.text;
     this.version = page.version;
     this.since = ChangeSet.empty(page.text.length);
+  }
+
+  private text(): string {
+    return this.left ?? this.io.text();
   }
 
   get dirty(): boolean {
@@ -87,7 +93,7 @@ export class PageSession {
   }
 
   private keep() {
-    this.io.keep({ text: this.io.text(), base: this.version, known: this.known });
+    this.io.keep({ text: this.text(), base: this.version, known: this.known });
   }
 
   private wait(ms: number) {
@@ -123,7 +129,7 @@ export class PageSession {
   }
 
   private async send(): Promise<void> {
-    const text = this.io.text();
+    const text = this.text();
     const sending = { text, since: ChangeSet.empty(text.length) };
     this.sending = sending;
     this.show({ kind: "saving" });
@@ -166,7 +172,7 @@ export class PageSession {
   }
 
   private rebase(page: Arrived) {
-    if (this.io.text() === page.text) {
+    if (this.text() === page.text) {
       // Another window already sent this very text. Applying it again would write it twice.
       this.since = ChangeSet.empty(page.text.length);
       this.known = page.text;
@@ -174,8 +180,13 @@ export class PageSession {
       return;
     }
     const theirs = between(this.known, page.text);
-    if (!theirs.empty && !this.closed)
-      this.io.apply(theirs.map(this.since, true), assistant(page.author));
+    const change = theirs.map(this.since, true);
+    if (this.left !== null) {
+      // Nobody sees the editor any more, but the last save must hold both sets of changes.
+      this.left = change.apply(Text.of(this.left.split("\n"))).toString();
+    } else if (!theirs.empty) {
+      this.io.apply(change, assistant(page.author));
+    }
     this.since = this.since.map(theirs);
     this.known = page.text;
     this.version = page.version;
@@ -183,6 +194,7 @@ export class PageSession {
 
   /** Sends the rest without waiting. The draft stays on this device until core has it. */
   close(): void {
+    this.left = this.io.text();
     void this.flush();
     this.closed = true;
     this.cancel?.();

@@ -200,6 +200,16 @@ describe("when core cannot take it", () => {
     expect(s.waiting()).toBe(0);
   });
 
+  it("keeps another device's change when the page is closed during a save", async () => {
+    s.type(0, "A");
+    await s.tick();
+    s.type(1, "B");
+    s.session.close();
+    expect(s.sent).toHaveLength(1);
+    await s.answer({ text: "Aone\ntwo\nfrom the phone\n", version: "v2" });
+    expect(s.sent.at(-1)).toEqual({ text: "ABone\ntwo\nfrom the phone\n", base: "v2" });
+  });
+
   it("sends the rest when the page is closed", async () => {
     s.type(0, "A");
     s.session.close();
