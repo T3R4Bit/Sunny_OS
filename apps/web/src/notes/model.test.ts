@@ -4,6 +4,7 @@ import {
   buildTree,
   canMove,
   difference,
+  likely,
   linkTo,
   type PageRow,
   pageFromUrl,
@@ -23,6 +24,9 @@ const row = (path: string, more: Partial<PageRow> = {}): PageRow => ({
   project: false,
   status: "",
   event: false,
+  icon: "",
+  favorite: false,
+  database: false,
   ...more,
 });
 
@@ -95,5 +99,14 @@ describe("difference", () => {
   });
   it("never cuts an emoji in half", () => {
     expect(difference("a😀b", "a😁b")).toEqual({ from: 1, to: 3, insert: "😁" });
+  });
+});
+
+describe("quick add", () => {
+  it("guesses from the time in the line", () => {
+    expect(likely(null)).toBe("note");
+    expect(likely({ start: null })).toBe("note");
+    expect(likely({ start: "2026-12-20" })).toBe("todo");
+    expect(likely({ start: "2026-12-20T13:00" })).toBe("event");
   });
 });

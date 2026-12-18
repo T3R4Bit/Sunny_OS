@@ -101,3 +101,9 @@ export function difference(before: string, after: string): Change | null {
   if (half(before, before.length - end) || half(after, after.length - end)) end--;
   return { from: start, to: before.length - end, insert: after.slice(start, after.length - end) };
 }
+
+export type QuickKind = "note" | "todo" | "event";
+
+/** What a quickly typed line most likely is: an event with a time, a to-do with only a day. */
+export const likely = (read: { start?: string | null } | null): QuickKind =>
+  !read?.start ? "note" : read.start.length > 10 ? "event" : "todo";

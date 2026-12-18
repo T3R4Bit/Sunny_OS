@@ -59,9 +59,24 @@ Every page is a markdown file in the vault, so Obsidian and any other editor can
 change made there shows in Sunny OS within about ten seconds. Pages hold other pages to any depth.
 Writing, search and the calendar use no model, so they work when Hermes or the model is down.
 
-- **Write.** Type `/` for headings, to-dos, lists, quotes, code, a table or a date, and `[[` to link
-  a page. Bold, headings and links show as they will look; their marks return where the cursor is.
-  Clicking a link to a page that does not exist offers to make it.
+- **Write.** Type `/` for headings, to-dos, lists, toggles, callouts, code, a table, a picture, a
+  page or a database inside this one, or a date, and `[[` to link a page. Bold, headings and links
+  show as they will look; their marks return where the cursor is. Clicking a link to a page that does
+  not exist offers to make it. Tables are edited in place.
+- **Blocks.** Point at a block for its handle: drag it to move the block, click it to copy, delete or
+  turn it into another kind, or press + to add one under it. Ctrl / opens the same menu at the
+  cursor, and Ctrl Shift with the up or down arrow moves the block.
+- **Pictures and files.** Paste, drop or pick them. They are kept in the vault's `files` folder, up to
+  20 MB each. Drag a picture's edge to size it. Text pasted from a web page becomes markdown, and an
+  address pasted over selected words makes them a link.
+- **Looks.** More, Icon, cover and font. A page can be a favorite, full width, in small text, in serif
+  or mono, or locked. Assistants cannot change a locked page.
+- **Properties** stand under the name: status, tags, dates or anything else. They are the lines between
+  `---` at the top of the file.
+- **Databases.** More, Turn into a database, or `/database`. The pages inside are its rows, and its
+  columns are their properties. Show it as a table, board, gallery, list or calendar, each with its own
+  filters, order, hidden columns and totals. A row opens beside it as a full page.
+- **Templates.** Any page in a folder called `templates` can be chosen when making a new page.
 - **Save.** Pages save by themselves about a second after you stop typing. Without a connection the
   text stays on that device and is sent later. When a page changed on two devices, both changes are
   kept: merged, or, when the same lines changed, the second text becomes a page called "other
@@ -77,6 +92,14 @@ Writing, search and the calendar use no model, so they work when Hermes or the m
 (`deploy/assistants.md`). While one writes in the page you have open, you see the words appear behind
 a cursor with its name, and you can keep typing. Elsewhere a notice says where it is writing. Its
 edits are in Versions under its name.
+
+**Quick add** (press C on any page) keeps a thought in the Inbox page, or makes a to-do or an event
+from a line such as "lunch with Ana friday 1pm". What was typed stays if the box is closed. **Export**,
+under the page tree, downloads the whole vault as a zip of the same plain files. **Undo** shows for a
+few seconds after a page is moved or trashed and after a to-do is ticked.
+
+Not there yet: formulas and rollups in databases, equations, columns side by side, synced blocks,
+embeds of other sites, and comments.
 
 Each folder also gets a contents file, `__d.md`, with one line per page, so an assistant can read
 that instead of every page. Folders that Sunny OS writes itself (Hermes, Health checks and

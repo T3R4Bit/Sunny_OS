@@ -1708,7 +1708,8 @@ pre.wrapped {
   pointer-events: none;
   position: fixed;
   right: var(--space-4);
-  top: var(--space-4);
+  /* At the foot of the page, clear of the buttons most pages have at their top. */
+  bottom: var(--space-4);
   z-index: 45;
   display: flex;
   flex-direction: column;
@@ -2731,5 +2732,507 @@ input[type="text"].page-name,
 
   .month-day .chip .mono {
     display: none;
+  }
+}
+
+/* ── a page's head, blocks and menus ────────────────────────────────────── */
+
+.page-view {
+  position: relative;
+  --page-font: inherit;
+}
+
+.page-view[data-font="serif"] {
+  --page-font: Georgia, "Times New Roman", serif;
+}
+
+.page-view[data-font="mono"] {
+  --page-font: var(--font-mono);
+}
+
+.page-view[data-size="small"] {
+  --page-size: var(--font-size-md);
+}
+
+.page-view[data-wide] {
+  max-width: none;
+}
+
+.page-view[data-peek] {
+  margin: 0;
+}
+
+.cover {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  background: var(--color-panel-raised);
+  border-radius: var(--radius-lg);
+}
+
+[data-cover="ember"] {
+  background: linear-gradient(115deg, var(--color-base) 10%, var(--color-brand) 130%);
+}
+
+[data-cover="dusk"] {
+  background: linear-gradient(160deg, var(--color-danger-muted), var(--color-base) 75%);
+}
+
+[data-cover="paper"] {
+  background: linear-gradient(180deg, var(--color-text-faint), var(--color-text-dim));
+}
+
+/* The slanted line of the icon, across the whole cover. */
+[data-cover="line"] {
+  background:
+    linear-gradient(102deg, transparent 54%, var(--color-brand) 54.2% 55%, transparent 55.2%),
+    var(--color-panel-raised);
+}
+
+.cover-choice {
+  width: 64px;
+  height: 32px;
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.cover-choice[aria-pressed="true"] {
+  outline: 2px solid var(--color-brand);
+}
+
+.page-icon {
+  width: fit-content;
+  padding: 0;
+  font-size: var(--font-size-hero);
+  line-height: var(--font-line-hero);
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.cover + .page-icon {
+  margin-top: calc(-1 * var(--space-7));
+  padding-left: var(--space-3);
+}
+
+.page-menu {
+  position: relative;
+}
+
+.page-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.menu-items,
+.block-menu {
+  position: absolute;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 220px;
+  padding: var(--space-1);
+  background: var(--color-overlay);
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-float);
+}
+
+.menu-items {
+  top: calc(100% + var(--space-1));
+  right: 0;
+}
+
+.menu-items .btn,
+.block-menu .btn {
+  justify-content: flex-start;
+}
+
+.menu-items .caption,
+.block-menu .label {
+  padding: var(--space-2);
+}
+
+.properties {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.property {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--control-md);
+}
+
+.property-name {
+  font-size: var(--font-size-md);
+  color: var(--color-text-faint);
+}
+
+.property-add {
+  align-self: flex-start;
+  color: var(--color-text-faint);
+}
+
+/* Cells look like text until they are used. */
+input.cell-input,
+select.cell-input {
+  width: 100%;
+  min-width: 96px;
+  min-height: var(--control-sm);
+  padding: 0 var(--space-1);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+input.cell-input:hover,
+select.cell-input:hover {
+  background-color: var(--color-hover);
+}
+
+input.cell-input:focus,
+select.cell-input:focus {
+  background-color: var(--color-panel-raised);
+  border-color: var(--color-control);
+}
+
+/* An empty date says nothing until it is pointed at. */
+input.cell-input.blank:not(:hover, :focus) {
+  color: transparent;
+}
+
+.cell-multi {
+  position: relative;
+}
+
+.cell-multi > summary {
+  min-height: var(--control-sm);
+  padding: var(--space-1);
+  list-style: none;
+  cursor: pointer;
+}
+
+.cell-choices {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 180px;
+  padding: var(--space-2);
+  background: var(--color-overlay);
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-float);
+}
+
+.editor-wrap {
+  position: relative;
+}
+
+.handles {
+  position: absolute;
+  left: -48px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  height: var(--control-md);
+}
+
+.handles button {
+  width: 22px;
+  height: 24px;
+  padding: 0;
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  color: var(--color-text-faint);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.handles button:hover {
+  color: var(--color-text);
+  background: var(--color-hover);
+}
+
+.handle-grip {
+  touch-action: none;
+  cursor: grab;
+}
+
+.handle-grip::before {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 14px;
+  margin: 0 auto;
+  background: radial-gradient(circle, currentColor 1.2px, transparent 1.4px) 0 0 / 4px 5px;
+}
+
+.block-menu {
+  left: -24px;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.drop-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: 2px;
+  pointer-events: none;
+  background: var(--color-brand);
+}
+
+/* Headings beside the page, where there is room. */
+.outline {
+  display: none;
+}
+
+@media (min-width: 1500px) {
+  .page-view:not([data-wide]) > .outline {
+    position: absolute;
+    top: 96px;
+    left: calc(100% + var(--space-5));
+    display: flex;
+    flex-direction: column;
+    width: 200px;
+  }
+}
+
+.outline button {
+  padding: 2px 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--font-line-sm);
+  text-align: left;
+  color: var(--color-text-faint);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.outline button:hover {
+  color: var(--color-text);
+}
+
+.outline button[data-level="2"] {
+  padding-left: var(--space-3);
+}
+
+.outline button[data-level="3"] {
+  padding-left: var(--space-5);
+}
+
+/* A row's page, opened beside its database. */
+.dialog.peek {
+  width: min(760px, 96vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  overflow: auto;
+  border-radius: 0;
+}
+
+.dialog.peek > .dialog-body > .dialog-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.notice-line {
+  pointer-events: auto;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.notice-line .notice {
+  flex: 1;
+}
+
+.tree-label {
+  padding: var(--space-2) var(--space-1) var(--space-1);
+}
+
+.tree-icon {
+  margin-right: var(--space-1);
+}
+
+/* ── databases ──────────────────────────────────────────────────────────── */
+
+.database {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.database-bar {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-hairline);
+  padding-bottom: var(--space-2);
+}
+
+.database-table td,
+.database-table th {
+  min-width: 120px;
+  vertical-align: middle;
+  border-right: 1px solid var(--color-hairline);
+}
+
+.row-title,
+.column-name {
+  max-width: 360px;
+  padding: var(--space-1);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.row-title:hover,
+.column-name:hover {
+  color: var(--color-brand-text);
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.total select {
+  min-height: 0;
+  padding: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+  background: none;
+  border: 0;
+}
+
+.database-table tfoot select:not(:focus) {
+  opacity: 0;
+}
+
+.database-table tfoot:hover select {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .database-table tfoot select:not(:focus) {
+    opacity: 1;
+  }
+}
+
+.lanes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 280px);
+  gap: var(--space-3);
+  align-items: start;
+  padding-bottom: var(--space-2);
+  overflow-x: auto;
+}
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 120px;
+  padding: var(--space-2);
+  background: var(--color-panel);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+}
+
+.lane[data-over] {
+  border-color: var(--color-brand);
+}
+
+.lane-card,
+.gallery-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--color-solid-raised);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+}
+
+.lane-card[draggable="true"] {
+  cursor: grab;
+}
+
+.lane-card .row-title,
+.gallery-card .row-title {
+  max-width: 100%;
+  padding: 0;
+  white-space: normal;
+}
+
+.lane-move select {
+  min-height: 0;
+  padding: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+  background: none;
+  border: 0;
+}
+
+.card-fact {
+  font-size: var(--font-size-sm);
+  line-height: var(--font-line-sm);
+  color: var(--color-text-dim);
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.gallery-icon {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  height: 72px;
+  font-size: var(--font-size-display);
+  color: var(--color-text-faint);
+  background: var(--color-panel-raised);
+  border-radius: var(--radius-sm);
+}
+
+.database-month {
+  grid-auto-rows: minmax(84px, auto);
+}
+
+@media (max-width: 900px) {
+  /* No room beside the text: the handle sits over its left edge. */
+  .handles {
+    left: auto;
+    right: 0;
+  }
+
+  .property {
+    grid-template-columns: 108px minmax(0, 1fr);
   }
 }

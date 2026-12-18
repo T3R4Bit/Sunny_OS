@@ -160,6 +160,17 @@ sections and a phone menu. No API or core change.
 
 Not tried: a real phone or tablet (only emulated sizes), a screen reader, and the desktop app.
 
+## Notion's blocks, looks and databases (2026-12-18, fixtures only)
+
+| Check | Result |
+| --- | --- |
+| Core tests | 690 pass, 37 new: databases, files, templates, export, quick add and orders changed outside |
+| Web tests | 89 pass, 16 new: block moves, tables, database views |
+| Playwright | `notion` 11 new pass: dragging and turning blocks, toggles, tables, pictures, pasting, looks, undo, databases, templates and quick add |
+| 5,000 pages on this PC | First read 4.7 s, list 0.4 s, open 5 ms, save 9 ms (135 ms when the first line changes), search 9 ms |
+
+Not tried: a real iPhone's keyboard and touch dragging, and the desktop app.
+
 ## Assistants in the workspace (2026-12-18, fixtures only)
 
 | Check | Result |

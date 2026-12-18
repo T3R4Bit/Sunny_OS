@@ -317,6 +317,16 @@ def test_the_owners_order_is_kept_in_the_contents_file(store):
     assert "order:" in (store.root / "notes/__d.md").read_text("utf-8")
 
 
+def test_an_order_changed_outside_is_noticed(store):
+    for name in ("Alpha", "Beta"):
+        store.create("notes", name, "", "You")
+    store.move("notes/Beta", None, None, "Alpha", "You")
+    assert [r.title for r in store.rows() if r.parent == "notes"] == ["Beta", "Alpha"]
+    put(store, "notes/__d", '---\norder: ["Alpha", "Beta"]\n---\n')
+    store.scan()
+    assert [r.title for r in store.rows() if r.parent == "notes"] == ["Alpha", "Beta"]
+
+
 # ── trash and versions ────────────────────────────────────────────────────────
 
 

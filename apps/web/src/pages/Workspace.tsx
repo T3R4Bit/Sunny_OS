@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { api, report, toggleTask, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { useHotkeys } from "../lib/hotkeys";
+import { isDesktop } from "../lib/platform";
 import { Link, navigate, useLocation } from "../lib/router";
 import { dayOf, eventClock, eventDay, longDay } from "../notes/calendar";
 import { NewPage, Trash } from "../notes/dialogs";
@@ -73,6 +74,31 @@ export default function Workspace() {
       <aside className="pages-side">
         <Search />
         <div className="scroll grow">
+          {rows.some((r) => r.favorite) && (
+            <>
+              <h2 className="label tree-label">Favorites</h2>
+              <ul className="tree favorites">
+                {rows
+                  .filter((r) => r.favorite)
+                  .map((r) => (
+                    <li key={r.path}>
+                      <div className="tree-row" data-active={r.path === path || undefined}>
+                        <span className="tree-fold" data-leaf />
+                        <Link to={pageHref(r.path)} className="grow truncate">
+                          {r.icon && (
+                            <span className="tree-icon" aria-hidden="true">
+                              {r.icon}
+                            </span>
+                          )}
+                          {r.title}
+                        </Link>
+                      </div>
+                    </li>
+                  ))}
+              </ul>
+              <h2 className="label tree-label">Pages</h2>
+            </>
+          )}
           {pages.data ? (
             <Tree
               rows={rows}
@@ -96,6 +122,11 @@ export default function Workspace() {
           <Button size="sm" tone="ghost" onClick={() => setTrash(true)}>
             Trash
           </Button>
+          {!isDesktop && (
+            <a className="btn btn-ghost btn-sm" href="/api/pages/export" download>
+              Export
+            </a>
+          )}
         </div>
       </aside>
       <section className="pages-main">
@@ -188,7 +219,7 @@ function Folder({ row, rows, writable }: { row: PageRow; rows: PageRow[]; writab
               try {
                 await unwrap(
                   api.POST("/api/pages", {
-                    body: { parent: row.parent, title: row.title, text: "" },
+                    body: { parent: row.parent, title: row.title, text: "", free: false },
                   }),
                 );
               } catch (error) {
@@ -372,7 +403,12 @@ function Unsent({ path, onDone }: { path: string; onDone: () => void }) {
             try {
               const made = await unwrap(
                 api.POST("/api/pages", {
-                  body: { parent: "notes", title: `${nameOf(path)} (recovered)`, text: draft.text },
+                  body: {
+                    parent: "notes",
+                    title: `${nameOf(path)} (recovered)`,
+                    free: true,
+                    text: draft.text,
+                  },
                 }),
               );
               await drafts.drop(path);

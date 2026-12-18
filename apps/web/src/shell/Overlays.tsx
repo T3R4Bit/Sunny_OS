@@ -44,7 +44,7 @@ function Notices() {
     // Errors stay long enough to read twice.
     const timer = setTimeout(
       () => store.set({ notice: null }),
-      notice.tone === "error" ? 10_000 : 6000,
+      notice.tone === "error" || notice.action ? 10_000 : 6000,
     );
     return () => clearTimeout(timer);
   }, [notice]);
@@ -84,17 +84,29 @@ function Notices() {
       </div>
       <div role="status" className="stack tight">
         {notice?.tone === "info" && (
-          <button
-            type="button"
-            className="notice tone-neutral"
-            title={notice.to ? "Open" : "Dismiss"}
-            onClick={() => {
-              store.set({ notice: null });
-              if (notice.to) navigate(notice.to);
-            }}
-          >
-            {notice.text}
-          </button>
+          <div className="notice-line">
+            <button
+              type="button"
+              className="notice tone-neutral"
+              title={notice.to ? "Open" : "Dismiss"}
+              onClick={() => {
+                store.set({ notice: null });
+                if (notice.to) navigate(notice.to);
+              }}
+            >
+              {notice.text}
+            </button>
+            {notice.action && (
+              <Button
+                onClick={() => {
+                  store.set({ notice: null });
+                  notice.action?.run();
+                }}
+              >
+                {notice.action.label}
+              </Button>
+            )}
+          </div>
         )}
         {quiet.map(alertButton)}
       </div>

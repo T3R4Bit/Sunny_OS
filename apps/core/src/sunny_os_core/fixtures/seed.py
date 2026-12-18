@@ -11,9 +11,11 @@ from typing import TYPE_CHECKING
 from ..adapters.weather import fixture_pressure
 from ..clock import iso, logging_day
 from ..hermes.fixture import PROJECTS
+from ..pages import database
 from ..schemas import (
     INTERNET,
     AgentEvent,
+    DatabaseInfo,
     EventIn,
     LinkMedium,
     LinkSpeed,
@@ -229,6 +231,7 @@ PAGES: tuple[tuple[str, str, str], ...] = (
         "FSAE aero",
         """---
 status: active
+icon: "🏎️"
 ---
 Front and rear wings for the spring car. The goal is 60 kg of downforce at 60 km/h.
 
@@ -266,6 +269,11 @@ The layup plan is in [[Layup schedule]]. Numbers from the last run are in [[Test
         "---\nstatus: someday\n---\nMove the NAS into the new rack without losing the pool.\n",
     ),
     (
+        "templates",
+        "Weekly plan",
+        "## Three things that matter\n\n- [ ] \n- [ ] \n- [ ] \n\n## Notes\n",
+    ),
+    (
         "notes",
         "Pi image",
         "How the screen was set up, so it can be done again.\n\n"
@@ -280,11 +288,47 @@ The layup plan is in [[Layup schedule]]. Numbers from the last run are in [[Test
 )
 
 
+#: The sample database: title, status, pages, tags, days until it should be finished.
+BOOKS: tuple[tuple[str, str, int, list[str], int | None], ...] = (
+    ("Race Car Aerodynamics", "Reading", 280, ["car"], 4),
+    ("The Design of Everyday Things", "Done", 368, ["design"], None),
+    ("Thinking in Systems", "To read", 240, ["design"], 20),
+    ("Carroll Smith's Prepare to Win", "To read", 176, ["car"], 11),
+)
+
+
+def seed_database(core: Core, today: date) -> None:
+    info = DatabaseInfo.model_validate(
+        {
+            "columns": [
+                {"name": "Status", "kind": "select", "options": ["To read", "Reading", "Done"]},
+                {"name": "Pages", "kind": "number"},
+                {"name": "Tags", "kind": "multi", "options": ["car", "design"]},
+                {"name": "Finish by", "kind": "date"},
+            ],
+            "views": [
+                {"name": "Table", "totals": {"Pages": "sum"}, "sort": "Status"},
+                {"name": "Board", "kind": "board", "group": "Status"},
+                {"name": "Shelf", "kind": "gallery"},
+                {"name": "Finish by", "kind": "calendar", "date": "Finish by"},
+            ],
+        }
+    )
+    core.pages.create("", "Reading", '---\nicon: "📚"\n---\n', "You")
+    database.save(core.pages, "Reading", info, "You")
+    for title, status, pages, tags, days in BOOKS:
+        cells: dict[str, str | list[str]] = {"Status": status, "Pages": str(pages), "Tags": tags}
+        if days is not None:
+            cells["Finish by"] = (today + timedelta(days=days)).isoformat()
+        database.add_row(core.pages, "Reading", title, cells, "", "You")
+
+
 def seed_pages(core: Core, today: date) -> None:
     """Sample pages, in the fixtures' own folder and never in the owner's vault."""
     shutil.rmtree(core.pages.root, ignore_errors=True)
     for parent, title, text in PAGES:
         core.pages.create(parent, title, text, "You")
+    seed_database(core, today)
     core.pages.append(
         "projects/FSAE aero/__m",
         "- Wings are tested in straight lines first, then on the skidpad.\n"

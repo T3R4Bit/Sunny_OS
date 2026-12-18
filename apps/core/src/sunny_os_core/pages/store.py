@@ -17,12 +17,14 @@ import re
 import secrets
 import shutil
 import threading
+import zipfile
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import IO, Any
 
-from ..clock import Clock, iso, parse_iso, utc_iso
+from ..clock import Clock, iso, logging_day, parse_iso, utc_iso
 from ..db import Database
 from ..schemas import (
     PageDetail,
@@ -56,6 +58,7 @@ TEXT_LIMIT = 500_000
 #: Larger files are left out of the index.
 FILE_LIMIT = 2_000_000
 PAGE_LIMIT = 20_000
+BATCH = 100
 #: Saves by one author this close together count as one version.
 SITTING = timedelta(minutes=10)
 #: How long the in-between saves are kept, for merging a device that was offline.
@@ -65,6 +68,10 @@ OWNER = "You"
 OUTSIDE = "outside Sunny OS"
 #: How many pages one message to open clients names.
 NEWS_LIMIT = 200
+#: Some emoji are several characters long.
+ICON_LIMIT = 16
+FILES = "files"
+INBOX = "Inbox"
 #: In each trash folder: the path its page had.
 ORIGIN = ".origin"
 
@@ -128,6 +135,10 @@ class PageStore:
         self._lock = threading.RLock()
         #: Counts changes to the index, so what is built from it knows when to build again.
         self.revision = 0
+        #: Pictures and other files in the vault, by name, as links to them are written.
+        self._attached: dict[str, list[str]] = {}
+        #: Folders' own orders as read, with the time of the file they came from.
+        self._orders: dict[str, tuple[int, list[str]]] = {}
         self._changed: set[str] = set()
         self._moved: dict[str, str] = {}
         #: Pages an assistant wrote in, with its name.
@@ -145,7 +156,7 @@ class PageStore:
         except (OSError, UnicodeDecodeError) as error:
             raise PageRefused("That page cannot be read.") from error
 
-    def _write(self, path: str, text: str) -> None:
+    def _write(self, path: str, text: str, *, wait: bool = True) -> None:
         """Replaces the file in one step, so a crash leaves the old text or the new, not half."""
         target = file_of(self.root, path)
         draft = target.with_name(f".{secrets.token_hex(6)}.tmp")
@@ -153,8 +164,9 @@ class PageStore:
             target.parent.mkdir(parents=True, exist_ok=True)
             with draft.open("w", encoding="utf-8", newline="\n") as out:
                 out.write(text)
-                out.flush()
-                os.fsync(out.fileno())
+                if wait:
+                    out.flush()
+                    os.fsync(out.fileno())
             draft.replace(target)
         except OSError as error:
             with contextlib.suppress(OSError):
@@ -168,7 +180,7 @@ class PageStore:
         props, body = t.split(text)
         with self.db.transaction():
             self._forget(path)
-            self.db.run(
+            number = self.db.run(
                 "INSERT INTO pages (path, parent, summary, props, version, mtime, size, updated_at)"
                 " VALUES (?,?,?,?,?,?,?,?)",
                 (
@@ -183,8 +195,8 @@ class PageStore:
                 ),
             )
             self.db.run(
-                "INSERT INTO page_search (path, title, body) VALUES (?,?,?)",
-                (path, name_of(path), body),
+                "INSERT INTO page_search (rowid, path, title, body) VALUES (?,?,?,?)",
+                (number, path, name_of(path), body),
             )
             for target in t.links(body):
                 self.db.run(
@@ -195,8 +207,10 @@ class PageStore:
         self.revision += 1
 
     def _forget(self, path: str) -> None:
+        # By number: finding a path in the search table would read all of it.
+        if row := self.db.one("SELECT rowid AS number FROM pages WHERE path = ?", (path,)):
+            self.db.run("DELETE FROM page_search WHERE rowid = ?", (row["number"],))
         self.db.run("DELETE FROM pages WHERE path = ?", (path,))
-        self.db.run("DELETE FROM page_search WHERE path = ?", (path,))
         self.db.run("DELETE FROM page_links WHERE source = ?", (path,))
 
     def _paths(self) -> list[str]:
@@ -210,27 +224,16 @@ class PageStore:
             }
             seen: set[str] = set()
             changed: set[str] = set()
+            look: list[tuple[str, os.stat_result]] = []
             for path, stat in self._files():
                 seen.add(path)
                 was = known.get(path)
-                if was and (was["mtime"], was["size"]) == (stat.st_mtime_ns, stat.st_size):
-                    continue
-                try:
-                    text = self._read(path)
-                except (PageMissing, PageRefused, PathRefused):
-                    continue
-                if was and was["version"] == digest(text):
-                    self.db.run(
-                        "UPDATE pages SET mtime = ?, size = ? WHERE path = ?",
-                        (stat.st_mtime_ns, stat.st_size, path),
-                    )
-                    continue
-                # The time it was written, not the time it was noticed.
-                written = utc_iso(datetime.fromtimestamp(stat.st_mtime, self.clock.tz))
-                self._index(path, text, written)
-                if was and not generated(path):
-                    self._remember(path, text, OUTSIDE)
-                changed.add(path)
+                if not was or (was["mtime"], was["size"]) != (stat.st_mtime_ns, stat.st_size):
+                    look.append((path, stat))
+            # In batches: one commit per page is slow, and one for all would hold up everyone else.
+            for at in range(0, len(look), BATCH):
+                with self.db.transaction():
+                    self._take_in(look[at : at + BATCH], known, changed)
             for path in known.keys() - seen:
                 self._forget(path)
                 self._changed.add(path)
@@ -240,8 +243,33 @@ class PageStore:
                 self._contents({parent_of(p) for p in changed})
             return changed
 
+    def _take_in(
+        self, look: list[tuple[str, os.stat_result]], known: dict[str, Any], changed: set[str]
+    ) -> None:
+        """Reads files that look different from what the index has."""
+        for path, stat in look:
+            was = known.get(path)
+            try:
+                text = self._read(path)
+            except (PageMissing, PageRefused, PathRefused):
+                continue
+            if was and was["version"] == digest(text):
+                self.db.run(
+                    "UPDATE pages SET mtime = ?, size = ? WHERE path = ?",
+                    (stat.st_mtime_ns, stat.st_size, path),
+                )
+                continue
+            # The time it was written, not the time it was noticed.
+            written = utc_iso(datetime.fromtimestamp(stat.st_mtime, self.clock.tz))
+            self._index(path, text, written)
+            if was and not generated(path):
+                self._remember(path, text, OUTSIDE)
+            changed.add(path)
+
     def _files(self) -> Iterable[tuple[str, os.stat_result]]:
         count = 0
+        attached: dict[str, list[str]] = defaultdict(list)
+        self._attached = attached
         for folder, names, files in os.walk(self.root):
             here = Path(folder)
             names[:] = sorted(
@@ -249,7 +277,14 @@ class PageStore:
             )
             for name in sorted(files):
                 stem, _, kind = name.rpartition(".")
-                if kind != "md" or not stem or name.startswith(".") or stem == CONTENTS:
+                if kind != "md" and stem and not name.startswith("."):
+                    attached[name.casefold()].append(
+                        (here / name).relative_to(self.root).as_posix()
+                    )
+                if kind != "md" or not stem or name.startswith("."):
+                    continue
+                if stem == CONTENTS:
+                    self._notice_order(here / name)
                     continue
                 file = here / name
                 try:
@@ -346,7 +381,15 @@ class PageStore:
             project=parent_of(path).casefold() == PROJECTS,
             status=t.words(props.get("status")),
             event="start" in props,
+            icon=t.words(props.get("icon"))[:ICON_LIMIT],
+            favorite=t.yes(props.get("favorite")),
+            database=isinstance(props.get("database"), dict),
         )
+
+    def _created(self, path: str, updated_at: str) -> str:
+        """When a page was first kept here. One that came from outside is as old as it looks."""
+        first = self.db.one("SELECT min(saved_at) AS at FROM page_history WHERE path = ?", (path,))
+        return min(filter(None, [first["at"] if first else None, updated_at]))
 
     def page(self, path: str) -> PageDetail:
         with self._lock:
@@ -360,6 +403,7 @@ class PageStore:
                 record = self.db.one("SELECT * FROM pages WHERE path = ?", (path,))
                 if not record:
                     raise PageMissing(path)
+            props = json.loads(record["props"])
             last = self.db.one(
                 "SELECT author FROM page_history WHERE path = ? ORDER BY id DESC LIMIT 1", (path,)
             )
@@ -368,6 +412,9 @@ class PageStore:
                 text=text,
                 version=version,
                 author=last["author"] if last else "",
+                created_at=self._created(path, record["updated_at"]),
+                locked=t.yes(props.get("locked")),
+                props=t.simple(props),
                 backlinks=self.backlinks(path),
             )
 
@@ -433,6 +480,15 @@ class PageStore:
 
     # ── writing ───────────────────────────────────────────────────────────────
 
+    def _unlocked(self, path: str, author: str) -> None:
+        """A locked page stays where it is, and so does whatever holds it, unless the owner asks."""
+        if author == OWNER:
+            return
+        for page in self._under(path):
+            row = self.db.one("SELECT props FROM pages WHERE path = ?", (page,))
+            if row and t.yes(json.loads(row["props"]).get("locked")):
+                raise PageRefused(f"The owner locked {page}. Ask them to unlock it.")
+
     def _editable(self, path: str) -> None:
         if generated(path):
             raise PageRefused("Sunny OS writes this page itself, so changes would be lost.")
@@ -450,6 +506,31 @@ class PageStore:
         self._remember(path, text, author)
         if author not in (OWNER, OUTSIDE):
             self._wrote[path] = author
+
+    def free_name(self, parent: str, title: str) -> str:
+        """The title, or the first of "title 2", "title 3" that no page there has."""
+        with self._lock:
+            name, folder = clean_name(title), self._folder(parent)
+            number = 1
+            while self._occupied(join(folder, name if number == 1 else f"{name} {number}")):
+                number += 1
+            return name if number == 1 else f"{name} {number}"
+
+    def from_template(self, path: str, author: str) -> str:
+        """A template's text for a new page. What marks the template itself stays behind."""
+        return t.with_props(self.page(path).text, {"favorite": None, "locked": None})
+
+    def duplicate(self, path: str, author: str) -> str:
+        """A copy beside the page, with copies of everything inside it."""
+        with self._lock:
+            path = self._place(path)
+            self._editable(path)
+            where = parent_of(path)
+            copy = join(where, self.free_name(where, f"{name_of(path)[:90].rstrip()} copy"))
+            for page in self._under(path):
+                self._store(copy + page[len(path) :], self._read(page), author)
+            self._contents({where, *{parent_of(copy + p[len(path) :]) for p in self._under(path)}})
+            return copy
 
     def create(self, parent: str, title: str, text: str, author: str) -> PageDetail:
         """A new page. A page in ``projects`` is a project, and gets a memory page."""
@@ -493,6 +574,8 @@ class PageStore:
             self._editable(path)
             text = self._fits(text)
             current = self._read(path)
+            if author != OWNER and t.yes(t.split(current)[0].get("locked")):
+                raise PageRefused("The owner locked this page. Ask them to unlock it.")
             merged, copy = False, None
             if base != digest(current) and text != current:
                 was = self.db.one(
@@ -564,9 +647,18 @@ class PageStore:
             whole = [*lines[:at], *gap, added, *([""] if rest and rest[0].strip() else []), *rest]
             return self.save(page.path, "\n".join(whole) + "\n", page.version, author)
 
-    def set_props(
-        self, path: str, changes: dict[str, str | list[str] | None], author: str
-    ) -> PageSaved:
+    def capture(self, text: str, author: str) -> str:
+        """Keeps a passing thought in the inbox page, under the day it is lived in."""
+        with self._lock:
+            if not self.exists(INBOX):
+                self.create("", INBOX, "", author)
+            now = self.clock.now()
+            first, *rest = t.normalise(text).strip().split("\n")
+            item = "\n".join([f"- {now:%H:%M} {first}", *[f"  {line}".rstrip() for line in rest]])
+            # A thought at 2 AM belongs to the day that is ending.
+            return self.append(INBOX, item, logging_day(now).isoformat(), author).page.path
+
+    def set_props(self, path: str, changes: Mapping[str, t.Value], author: str) -> PageSaved:
         with self._lock:
             page = self.page(path)
             return self.save(page.path, t.with_props(page.text, changes), page.version, author)
@@ -602,6 +694,7 @@ class PageStore:
         with self._lock:
             path = self._place(path)
             self._editable(path)
+            self._unlocked(path, author)
             was = parent_of(path)
             where = was if parent is None else self._folder(parent)
             name = name_of(path) if title is None else clean_name(title)
@@ -646,6 +739,7 @@ class PageStore:
                 with contextlib.suppress(OSError):
                     file_there.rename(file)
             raise PageRefused("The page could not be moved.") from error
+        self._orders.clear()
         for path, at in moved.items():
             kept = self.db.one("SELECT updated_at FROM pages WHERE path = ?", (path,))
             self.db.run("UPDATE page_history SET path = ? WHERE path = ?", (at, path))
@@ -680,11 +774,12 @@ class PageStore:
 
     # ── trash ─────────────────────────────────────────────────────────────────
 
-    def trash(self, path: str) -> str:
+    def trash(self, path: str, author: str = OWNER) -> str:
         """Moves a page and everything inside it to the vault's ``.trash`` folder."""
         with self._lock:
             path = self._place(path)
             self._editable(path)
+            self._unlocked(path, author)
             stamp = f"{self.clock.now():%Y%m%dT%H%M%S}-{secrets.token_hex(3)}"
             bin_ = self.root / TRASH / stamp
             gone = self._under(path)
@@ -694,6 +789,7 @@ class PageStore:
                 self._carry(self.root, bin_, path)
             except OSError as error:
                 raise PageRefused("The page could not be moved to the trash.") from error
+            self._orders.clear()
             for page in gone:
                 # A new page of the same name starts its own history.
                 self.db.run(
@@ -752,6 +848,7 @@ class PageStore:
                 (bin_ / ORIGIN).unlink()
             except OSError as error:
                 raise PageRefused("The page could not be restored.") from error
+            self._orders.clear()
             # Only folders that are now empty go. Anything unexpected stays where it is.
             for folder in sorted((f for f in bin_.rglob("*") if f.is_dir()), reverse=True):
                 with contextlib.suppress(OSError):
@@ -764,6 +861,63 @@ class PageStore:
                     "UPDATE page_history SET path = ? WHERE path = ?", (page, f"{item.id}:{page}")
                 )
             return path
+
+    # ── pictures and other files ──────────────────────────────────────────────
+
+    def add_file(self, name: str, data: bytes) -> str:
+        """Keeps a file in the vault, by month. Returns the path a page links to it with."""
+        stem, dot, kind = name.replace("\\", "/").rpartition("/")[2].rpartition(".")
+        if not dot or not re.fullmatch(r"[A-Za-z0-9]{1,8}", kind) or kind.lower() == "md":
+            raise PageRefused("A file needs a name with an ending, such as photo.png.")
+        stem = clean_name(" ".join(re.sub(r"[^\w .()-]", " ", stem).split())[:80] or "file")
+        folder = self.root / FILES / f"{self.clock.now():%Y-%m}"
+        with self._lock:
+            number = 1
+            while (
+                target := folder / f"{stem}{'' if number == 1 else f' {number}'}.{kind.lower()}"
+            ).exists():
+                number += 1
+            draft = target.with_name(f".{secrets.token_hex(6)}.tmp")
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                draft.write_bytes(data)
+                draft.replace(target)
+            except OSError as error:
+                with contextlib.suppress(OSError):
+                    draft.unlink(missing_ok=True)
+                raise PageRefused("The vault folder cannot be written.") from error
+            path = target.relative_to(self.root).as_posix()
+            self._attached.setdefault(target.name.casefold(), []).append(path)
+            return path
+
+    def file(self, target: str, source: str = "") -> Path:
+        """The file a page means: by path, else by name, nearest to the page first."""
+        wanted = target.strip().lstrip("./").casefold()
+        folder = parent_of(source)
+        options = [
+            p
+            for p in self._attached.get(name_of(wanted), [])
+            if f"/{p.casefold()}".endswith(f"/{wanted}")
+        ]
+        if not options:
+            raise PageMissing(target)
+        best = min(options, key=lambda p: (p.casefold() != wanted, parent_of(p) != folder, p))
+        # Only files the scan saw are listed, so nothing hidden or linked from outside is here.
+        found = (self.root / best).resolve()
+        if not found.is_relative_to(self.root.resolve()) or not found.is_file():
+            raise PageMissing(target)
+        return found
+
+    def export(self, out: IO[bytes]) -> None:
+        """Every page and file as a zip of the vault, as it is. The trash stays behind."""
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+            for folder, names, files in os.walk(self.root):
+                here = Path(folder)
+                names[:] = [n for n in names if not n.startswith(".")]
+                for name in files:
+                    file = here / name
+                    if not name.startswith(".") and not file.is_symlink():
+                        archive.write(file, file.relative_to(self.root).as_posix())
 
     # ── versions ──────────────────────────────────────────────────────────────
 
@@ -820,8 +974,25 @@ class PageStore:
     def _contents_file(self, folder: str) -> Path:
         return self.root / folder / f"{CONTENTS}.md"
 
+    def _notice_order(self, file: Path) -> None:
+        """Forgets a folder's order when its contents file was changed by someone else."""
+        folder = file.parent.relative_to(self.root).as_posix().removeprefix(".")
+        with contextlib.suppress(OSError):
+            stamp = file.stat().st_mtime_ns
+            if self._orders.get(folder, (stamp, []))[0] != stamp:
+                del self._orders[folder]
+
     def _order(self, folder: str) -> list[str]:
         """The owner's own order for a folder, kept in its contents file."""
+        if folder not in self._orders:
+            try:
+                stamp = self._contents_file(folder).stat().st_mtime_ns
+            except OSError:
+                return []
+            self._orders[folder] = (stamp, self._read_order(folder))
+        return self._orders[folder][1]
+
+    def _read_order(self, folder: str) -> list[str]:
         try:
             text = t.normalise(self._contents_file(folder).read_text("utf-8"))
         except (OSError, UnicodeDecodeError):
@@ -877,6 +1048,8 @@ class PageStore:
             file = self._contents_file(folder)
             if file.exists() and t.normalise(file.read_text("utf-8")) == text:
                 return
-            self._write(join(folder, CONTENTS), text)
+            # Not worth waiting for the disk: after a crash it is written again.
+            self._write(join(folder, CONTENTS), text, wait=False)
+            self._orders.pop(folder, None)
         except (OSError, UnicodeDecodeError, PageRefused, PathRefused):
             log.warning("a folder's contents file could not be written")

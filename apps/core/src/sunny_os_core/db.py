@@ -167,8 +167,12 @@ class Database:
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
-        """All writes inside land together or not at all. No ``await`` or ``many`` inside."""
+        """All writes inside land together or not at all. No ``await`` or ``many`` inside. One
+        inside another joins it."""
         with self._lock:
+            if self._conn.in_transaction:
+                yield
+                return
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 yield

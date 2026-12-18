@@ -36,6 +36,16 @@ screens were not exercised.
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
 
+## Notion's blocks, looks and databases (2026-12-18)
+
+Built on `feat/notion-blocks`, on top of `feat/assistants`. Run on fixtures only.
+
+- Web: `notes/blocks.ts` (blocks as lines of markdown, tested), `Handles.tsx`, `rich.ts` (tables,
+  pictures, callouts, toggles), `paste.ts`, `PageHead.tsx`, `database.ts` (rules, tested) and
+  `DatabaseView.tsx`. `usePage.ts` opens a page and keeps it in step.
+- Core: `pages/database.py`, files and export in `pages/store.py`, `reminders/phrase.py`.
+- Next: what is listed as left in [PLAN.md](PLAN.md), and a look at it on a real phone.
+
 ## Assistants (2026-12-18)
 
 Built on `feat/assistants`, on top of `feat/workspace-pages`. Run on fixtures only.
