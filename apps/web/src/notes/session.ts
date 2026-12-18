@@ -31,7 +31,8 @@ export interface SessionIo {
   /** The text in the editor now. */
   text(): string;
   /** Puts a change from elsewhere into the editor. */
-  apply(change: ChangeSet): void;
+  /** ``by`` names the assistant that wrote it, if one did. */
+  apply(change: ChangeSet, by: string): void;
   save(text: string, base: string): Promise<Saved>;
   keep(draft: Draft): void;
   drop(): void;
@@ -44,6 +45,12 @@ export interface SessionIo {
 
 export const SAVE_AFTER = 900;
 export const RETRY_AFTER = 15_000;
+
+type Arrived = Pick<Detail, "text" | "version"> & { author?: string };
+
+/** The assistant that saved a page last, or nothing when the owner or another program did. */
+const assistant = (author = "") =>
+  author === "You" || author === "outside Sunny OS" ? "" : author;
 
 function between(before: string, after: string): ChangeSet {
   const found = difference(before, after);
@@ -150,7 +157,7 @@ export class PageSession {
   }
 
   /** The page as core has it now, after someone else changed it. */
-  arrived(page: Pick<Detail, "text" | "version">): void {
+  arrived(page: Arrived): void {
     // While a save is on its way, its reply will bring this change along.
     if (this.sending || page.version === this.version) return;
     this.rebase(page);
@@ -158,7 +165,7 @@ export class PageSession {
     else this.keep();
   }
 
-  private rebase(page: Pick<Detail, "text" | "version">) {
+  private rebase(page: Arrived) {
     if (this.io.text() === page.text) {
       // Another window already sent this very text. Applying it again would write it twice.
       this.since = ChangeSet.empty(page.text.length);
@@ -167,7 +174,8 @@ export class PageSession {
       return;
     }
     const theirs = between(this.known, page.text);
-    if (!theirs.empty && !this.closed) this.io.apply(theirs.map(this.since, true));
+    if (!theirs.empty && !this.closed)
+      this.io.apply(theirs.map(this.since, true), assistant(page.author));
     this.since = this.since.map(theirs);
     this.known = page.text;
     this.version = page.version;

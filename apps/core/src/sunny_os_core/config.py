@@ -9,6 +9,9 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_CIDRS = "100.64.0.0/10,fd7a:115c:a1e0::/48,127.0.0.0/8,::1/128"
+#: https://platform.claude.com/docs/en/api/ip-addresses, outbound, read on 2026-12-18. Every Claude
+#: user shares them, so the key is what protects the door; this only keeps strangers from knocking.
+CLAUDE_CIDRS = "160.79.104.0/21,153.61.208.0/20"
 DEFAULT_WEIGHTS = (
     "sleep_duration=0.30,sleep_quality=0.25,body_battery=0.15,"
     "stress=0.10,resting_hr=0.10,training_load=0.10"
@@ -82,6 +85,11 @@ class Settings(BaseSettings):
     tts_voice: str = Field(default="af_heart", alias="SUNNY_OS_TTS_VOICE")
     key_expiry: str = Field(default="", alias="SUNNY_OS_KEY_EXPIRY")
 
+    #: A second port that serves assistants and nothing else, for an address on the internet. Off
+    #: at 0. By default it answers only the addresses the Claude apps call from.
+    mcp_port: int = Field(default=0, ge=0, le=65535, alias="SUNNY_OS_MCP_PORT")
+    mcp_cidrs: str = Field(default=CLAUDE_CIDRS, alias="SUNNY_OS_MCP_ALLOWED_CIDRS")
+
     model_concurrency: int = Field(default=1, ge=1, le=8, alias="SUNNY_OS_MODEL_CONCURRENCY")
     day_spend_budget_usd: float = Field(default=5.0, alias="SUNNY_OS_DAY_SPEND_BUDGET_USD")
     night_spend_budget_usd: float = Field(default=0.75, alias="SUNNY_OS_NIGHT_SPEND_BUDGET_USD")
@@ -108,6 +116,10 @@ class Settings(BaseSettings):
     @cached_property
     def proxy_networks(self) -> list[Network]:
         return [ipaddress.ip_network(c, strict=False) for c in _csv(self.trusted_proxies)]
+
+    @cached_property
+    def mcp_networks(self) -> list[Network]:
+        return [ipaddress.ip_network(c, strict=False) for c in _csv(self.mcp_cidrs)]
 
     @property
     def profiles(self) -> list[str]:

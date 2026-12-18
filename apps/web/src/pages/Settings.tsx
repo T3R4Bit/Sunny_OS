@@ -501,6 +501,7 @@ function Devices() {
           <option value="phone">iPhone shortcuts (signals only)</option>
           <option value="kiosk">Pi screen (kiosk only)</option>
           <option value="updater">Pi updater (updates only)</option>
+          <option value="assistant">Assistant: Sunny or Claude (workspace only)</option>
         </select>
         <Button type="submit" tone="primary" busy={creating} disabled={!name.trim()}>
           Create key

@@ -24,7 +24,15 @@ from pathlib import Path
 
 from ..clock import Clock, iso, parse_iso, utc_iso
 from ..db import Database
-from ..schemas import PageDetail, PageHit, PageRow, PageSaved, PageVersion, TrashedPage
+from ..schemas import (
+    PageDetail,
+    PageHit,
+    PageRow,
+    PageSaved,
+    PagesChanged,
+    PageVersion,
+    TrashedPage,
+)
 from . import text as t
 from .paths import (
     CONTENTS,
@@ -53,7 +61,10 @@ SITTING = timedelta(minutes=10)
 #: How long the in-between saves are kept, for merging a device that was offline.
 KEEP_MINOR = timedelta(days=14)
 KEEP_VERSIONS = 100
+OWNER = "You"
 OUTSIDE = "outside Sunny OS"
+#: How many pages one message to open clients names.
+NEWS_LIMIT = 200
 #: In each trash folder: the path its page had.
 ORIGIN = ".origin"
 
@@ -119,6 +130,8 @@ class PageStore:
         self.revision = 0
         self._changed: set[str] = set()
         self._moved: dict[str, str] = {}
+        #: Pages an assistant wrote in, with its name.
+        self._wrote: dict[str, str] = {}
         #: Where pages went, so a save from a device that has not heard yet still arrives.
         self._forwards: dict[str, str] = {}
 
@@ -253,13 +266,19 @@ class PageStore:
                     log.warning("only the first %d pages were read", PAGE_LIMIT)
                     return
 
-    def take_news(self) -> tuple[set[str], dict[str, str], set[str]]:
-        """Pages changed, moved and gone since this was last asked."""
+    def take_news(self) -> PagesChanged:
+        """What happened since this was last asked, for open clients."""
         with self._lock:
             changed, self._changed = self._changed, set()
             moved, self._moved = self._moved, {}
+            wrote, self._wrote = self._wrote, {}
             here = {p for p in changed if self.exists(p)}
-            return here, moved, changed - here - moved.keys()
+            return PagesChanged(
+                paths=sorted(here)[:NEWS_LIMIT],
+                moved=dict(sorted(moved.items())[:NEWS_LIMIT]),
+                gone=sorted(changed - here - moved.keys())[:NEWS_LIMIT],
+                by={p: who for p, who in sorted(wrote.items()) if p in here},
+            )
 
     def find(self, path: str) -> str:
         """The page a client or an agent means, whatever its capitals."""
@@ -429,6 +448,8 @@ class PageStore:
         self._write(path, text)
         self._index(path, text)
         self._remember(path, text, author)
+        if author not in (OWNER, OUTSIDE):
+            self._wrote[path] = author
 
     def create(self, parent: str, title: str, text: str, author: str) -> PageDetail:
         """A new page. A page in ``projects`` is a project, and gets a memory page."""

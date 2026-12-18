@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from fastapi.responses import FileResponse
 from pydantic.json_schema import models_json_schema
 
 from . import __version__
+from .assistants import AssistantDoor, Assistants
 from .config import Settings
 from .container import Core
 from .money.router import router as money_router
@@ -43,6 +45,29 @@ def _find_web_dist(settings: Settings) -> Path | None:
     return next((c for c in candidates if c and (c / "index.html").is_file()), None)
 
 
+def _assistants(app: FastAPI) -> tuple[Core, Any] | None:
+    found = getattr(app.state, "assistants", None)
+    return (found.core, found.app) if found else None
+
+
+def create_public_app(app: FastAPI, settings: Settings) -> Any:
+    """What an address on the internet may reach: the workspace for assistants with a key. No
+    page, no sign-in and no other route is on it."""
+
+    async def nothing(scope: dict, receive: Callable, send: Callable) -> None:
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": 4404})
+        elif scope["type"] == "http":
+            await send({"type": "http.response.start", "status": 404, "headers": []})
+            await send({"type": "http.response.body", "body": b""})
+
+    return NetworkGuard(
+        AssistantDoor(nothing, find=lambda: _assistants(app)),
+        allowed=settings.mcp_networks,
+        proxies=settings.proxy_networks,
+    )
+
+
 def create_app(settings: Settings | None = None, core: Core | None = None) -> FastAPI:
     settings = settings or (core.settings if core else Settings())
 
@@ -50,9 +75,13 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
     async def lifespan(app: FastAPI):
         app.state.core = core or Core(settings)
         await app.state.core.start()
+        assistants = Assistants(app.state.core)
         try:
-            yield
+            async with assistants.running():
+                app.state.assistants = assistants
+                yield
         finally:
+            app.state.assistants = None
             await app.state.core.stop()
 
     app = FastAPI(
@@ -105,6 +134,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
             raise HTTPException(404, "not found")
         return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
 
+    app.add_middleware(AssistantDoor, find=lambda: _assistants(app))
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(
         NetworkGuard, allowed=settings.allowed_networks, proxies=settings.proxy_networks

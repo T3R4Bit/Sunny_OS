@@ -144,6 +144,20 @@ description of at most 60 characters (`tools/skill_manager_tool.py:109`, `:169`;
 `agent/skill_utils.py:846`, at 0.23.3). When Hermes is set to scan agent-made skills, the text is
 scanned too and a blocked one answers 400. The two writes have not been tried on a live Hermes.
 
+## MCP servers (read from source, not tried live)
+
+Hermes calls core's `/mcp` as a client. The owner sets it in Hermes's `config.yaml`
+([deploy/assistants.md](../deploy/assistants.md)); core sends nothing for it.
+
+| Key | Meaning | Source |
+| --- | --- | --- |
+| `mcp_servers.<name>.url` | A Streamable HTTP server | `cli-config.yaml.example:1673`, `tools/mcp/transport.py:196` |
+| `mcp_servers.<name>.headers` | Sent with every request | `tools/mcp/transport.py:196` |
+| `${VAR}` in either | Taken from Hermes's environment. An unset one is refused before it is sent | `tools/mcp/transport.py:1292`, `:1335` |
+
+In v0.23.3 the same code is in `tools/mcp_tool_transport.py:119` and `tools/mcp_tool_config.py:571`,
+`:608`.
+
 ## To verify against the live server
 
 These were not provable from the contract models alone. The real adapter parses them defensively and

@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from ..adapters import SourceError, Unconfigured
 from ..pages.paths import PathRefused
-from ..pages.store import PageMissing, PageRefused
+from ..pages.store import OWNER, PageMissing, PageRefused
 from ..schemas import (
     CalendarFeed,
     CalendarRange,
@@ -43,7 +43,6 @@ from .deps import Core, get_core, require
 router = APIRouter(prefix="/api", tags=["workspace pages"])
 read = require("read")
 write = require("chat")
-OWNER = "You"
 #: The longest stretch of calendar one request may ask for.
 MAX_DAYS = 100
 

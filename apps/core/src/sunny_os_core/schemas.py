@@ -103,7 +103,7 @@ class DeviceRow(Model):
 
 class DeviceCreate(Model):
     name: str = Field(min_length=1, max_length=60)
-    preset: Literal["phone", "kiosk", "updater"]
+    preset: Literal["phone", "kiosk", "updater", "assistant"]
 
 
 class DeviceCreated(Model):
@@ -426,6 +426,8 @@ class PagesChanged(Model):
     #: Pages that are no longer where they were, and where they went.
     moved: dict[str, str] = Field(default_factory=dict)
     gone: list[str] = Field(default_factory=list)
+    #: Pages an assistant just wrote in, with its name.
+    by: dict[str, str] = Field(default_factory=dict)
 
 
 Repeat = Literal["", "daily", "weekdays", "weekly", "every 2 weeks", "monthly", "yearly"]

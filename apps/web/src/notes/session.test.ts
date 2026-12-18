@@ -12,13 +12,15 @@ function setup(text = "one\ntwo\n") {
   const sent: { text: string; base: string }[] = [];
   const states: SaveState["kind"][] = [];
   const copies: string[] = [];
+  const writers: string[] = [];
   const answers: ((reply: Reply) => void)[] = [];
   const timers = new Set<() => void>();
   const session = new PageSession(
     { text, version: "v1" },
     {
       text: () => doc.toString(),
-      apply: (change) => {
+      apply: (change, by) => {
+        writers.push(by);
         doc = change.apply(doc);
       },
       save: (body, base) => {
@@ -52,6 +54,7 @@ function setup(text = "one\ntwo\n") {
     sent,
     states,
     copies,
+    writers,
     doc: () => doc.toString(),
     draft: () => draft,
     type(at: number, insert: string, remove = 0) {
@@ -139,6 +142,13 @@ describe("changes from elsewhere", () => {
     });
     await s.tick();
     expect(s.sent).toEqual([{ text: "Aone\ntwo\nthree\n", base: "v2" }]);
+  });
+
+  it("says which assistant wrote a change, and no one for the owner's own devices", () => {
+    s.session.arrived({ text: "one\n2\n", version: "v2", author: "Sunny" });
+    s.session.arrived({ text: "one\n3\n", version: "v3", author: "You" });
+    s.session.arrived({ text: "one\n4\n", version: "v4", author: "outside Sunny OS" });
+    expect(s.writers).toEqual(["Sunny", "", ""]);
   });
 
   it("does not write the same edit twice when another window sent it first", async () => {

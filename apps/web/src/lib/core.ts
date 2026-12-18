@@ -14,6 +14,7 @@ import {
   unwrap,
   type WidgetState,
 } from "@sunny-os/api";
+import { nameOf, pageHref } from "../notes/model";
 import { cache } from "./cache";
 import { desktopCredentials, isDesktop, transport } from "./platform";
 import { createStore, useStore } from "./store";
@@ -25,6 +26,8 @@ export const api = createClient(window.location.origin, transport.fetcher);
 export interface Notice {
   text: string;
   tone: "info" | "error";
+  /** Where a click on it leads. */
+  to?: string;
 }
 
 export interface AppState {
@@ -166,6 +169,7 @@ function receive(message: ServerMessage) {
       store.set((s) => ({
         pages: { revision: s.pages.revision + 1, news: message.data },
       }));
+      announceWriting(message.data.by ?? {});
       break;
     case "alert": {
       const id = ++alertId;
@@ -179,6 +183,20 @@ function receive(message: ServerMessage) {
       }
       break;
     }
+  }
+}
+
+const WRITING_EVERY = 120_000;
+const announced = new Map<string, number>();
+
+/** Says that an assistant is writing somewhere the owner is not looking, once in a while. */
+function announceWriting(by: Record<string, string>) {
+  for (const [path, who] of Object.entries(by)) {
+    const to = pageHref(path);
+    const said = announced.get(path) ?? 0;
+    if (location.pathname === to || Date.now() - said < WRITING_EVERY) continue;
+    announced.set(path, Date.now());
+    store.set({ notice: { text: `${who} is writing in ${nameOf(path)}. Open`, tone: "info", to } });
   }
 }
 

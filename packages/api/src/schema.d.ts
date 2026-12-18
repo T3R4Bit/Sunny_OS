@@ -2640,7 +2640,7 @@ export interface components {
              * Preset
              * @enum {string}
              */
-            preset: "phone" | "kiosk" | "updater";
+            preset: "phone" | "kiosk" | "updater" | "assistant";
         };
         /** DeviceCreated */
         DeviceCreated: {
@@ -3931,6 +3931,10 @@ export interface components {
          * @description Pushed when pages change, so open clients read them again.
          */
         PagesChanged: {
+            /** By */
+            by?: {
+                [key: string]: string;
+            };
             /** Gone */
             gone?: string[];
             /** Moved */
