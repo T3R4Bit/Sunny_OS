@@ -145,6 +145,30 @@ Claude plan). Personal use only.
 - Give the TrueNAS app an icon. It is installed from YAML, so it shows the default one, and how to
   set another is not worked out yet.
 
+## Requests, 2026-12-18
+
+The owner's list, in their words, with what the repo has today. The last column is what is still to
+be decided or done. Nothing in it is built unless it says so.
+
+| # | Request | Today | Still open |
+| --- | --- | --- | --- |
+| 1 | "sunny os public repo" | The repository has been public since 2026-12-12. It has no licence, description or published release, and the core image still refuses anonymous pulls (403, checked 2026-12-18). The docs name the owner's tailnet, one tailnet address and host names | Whether "public" means visible or usable by others; a licence; whether to remove the personal host names |
+| 2 | "Integrate a notion like workspace with sync across all devices through one software + desktop app for notes it can read and write + planning for events and todos + projects" | Separate To-dos, Projects and calendar views. Core writes debriefs, health checks and a copy of Hermes's notes to the vault folder. No page reads or edits a note. The calendar is read only (iCal) | Markdown files or a database; where events are written; how it works offline; which features come first |
+| 3 | "a claude MCP" | None. Core has no MCP server | Which Claude apps connect: those on the owner's own machines can use the tailnet, but claude.ai on the web and phone needs a public address, which the security plan rules out |
+| 4 | "auto updates" | Built in [pull request 34](https://github.com/T3R4Bit/Sunny_OS/pull/34), not merged. The server script has never run on the real NAS | Merge it, make the core image public, install the script once |
+| 5 | "phone text and calls through sri" (read as Siri) | An iPhone key can only send sleep and alarm signals | Whether Siri talks to Sunny, or Sunny texts and calls the owner, or Sunny texts and calls other people |
+| 6 | "make a watchdog / research when an ai turns" | The sentence stops there. Nearest things: the weekly check, night research, and the plan's revert watchdog | What the AI turns, and what the watchdog does then |
+| 7 | "give sunny a voice" | Speech to text and text to speech are in core (`adapters/voice.py`) and Chats has a microphone button. Nothing plays Sunny's replies, and no speech server is installed ([deploy/speech.md](../deploy/speech.md)) | Which voice; whether replies are read out always or on request; installing the server |
+| 8 | "If sunny does not know how to do something or know what im asking it figures it out first then asks for clarification" | The opposite in two places. Ask stops at "Not connected" when Sunny OS's docs do not cover a question, and core skips every clarifying question Hermes asks (`_skip_clarify` in `hermes/real.py`) | Show those questions and let the owner answer; give Sunny the rule "look first, then ask one question" |
+| 9 | "Sunny needs a better way to index mail" | Mail is a sample mailbox. Nothing is indexed or searchable | Which account; which model may read it (decided 2026-12-08: a local one only, and none is running) |
+
+Earlier decisions that bear on request 2, from the workspace inventory in the owner's private `Sunny`
+repository (2026-10-27): markdown files are the source of truth and SQLite is only an index that can
+be rebuilt; top-level folders include projects and notes; each project has a `__m.md` memory file
+and each folder a `__d.md` contents file. Ticked to keep: a sidebar page tree, pages nested to any
+depth, drag and drop to reorder and move, a home page with recent pages, events and tasks, and
+breadcrumbs. The other features there are not sorted yet.
+
 ## Open questions
 
 | Question | Current guess |
