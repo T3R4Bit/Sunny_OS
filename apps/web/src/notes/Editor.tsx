@@ -20,13 +20,14 @@ import { useEffect, useImperativeHandle, useRef } from "react";
 import { type Follow, followHere, linkClicks, livePreview, look } from "./live";
 import { blockMenu, pageMenu } from "./menus";
 import type { Change, PageRow } from "./model";
+import { showWriting, writing } from "./writing";
 
 /** Marks a change that came from core, so it is not sent back. */
 const Arrived = Annotation.define<boolean>();
 
 export interface EditorHandle {
   /** A change from core. It is not an edit made here, so Undo skips it. */
-  apply(change: ChangeSet): void;
+  apply(change: ChangeSet, by?: string): void;
   /** An edit made here, as if typed. */
   replace(change: Change): void;
   focus(): void;
@@ -145,6 +146,7 @@ export function Editor({
             ...defaultKeymap,
           ]),
           livePreview,
+          writing,
           linkClicks(links),
           look,
           EditorView.updateListener.of((update) => {
@@ -168,9 +170,10 @@ export function Editor({
   useImperativeHandle(
     ref,
     () => ({
-      apply: (change) =>
+      apply: (change, by) =>
         view.current?.dispatch({
           changes: change,
+          effects: by ? showWriting(change, by) : [],
           annotations: [Arrived.of(true), Transaction.addToHistory.of(false)],
         }),
       replace: (change) => view.current?.dispatch({ changes: change, userEvent: "input.replace" }),

@@ -23,7 +23,8 @@ SUNNY_OS_TRUSTED_PROXIES=172.16.0.0/12
 Serve adds `X-Forwarded-For` with the tailnet address of the caller. Core believes that header only
 from `SUNNY_OS_TRUSTED_PROXIES`, then checks the address against the allowlist.
 
-Do not use `tailscale funnel`: that publishes to the internet.
+Do not use `tailscale funnel` here: that publishes to the internet. The one exception is the
+separate port for the Claude apps in [assistants.md](assistants.md).
 
 On TrueNAS, Tailscale usually runs as an app in its own container. Serve must then target the
 host's address, so set `SUNNY_OS_BIND` to the host's tailnet IP and use option B's settings.

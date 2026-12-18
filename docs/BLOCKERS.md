@@ -38,6 +38,14 @@ Then restart core and use **Send test** in Settings.
 | Web search | Optional: your own SearXNG ([deploy/search.md](../deploy/search.md)), `SUNNY_OS_SEARCH_URL` and `SUNNY_OS_RESEARCH_ALLOWLIST`. |
 | Mail | Reading, checking and the Mail page work on a sample mailbox. To read real mail, answer which account, and which model may see it ([mail-design.md](mail-design.md)). |
 
+## Assistants
+
+| What | Exactly what to provide |
+| --- | --- |
+| Sunny in the workspace | An Assistant key, and four lines in Hermes's `config.yaml` ([deploy/assistants.md](../deploy/assistants.md)) |
+| Claude on your computers | An Assistant key and one `claude mcp add` command, in the same file |
+| Claude on the web and phone | Opening one port to the internet with Tailscale Funnel, after checking that nothing else is on it. Steps in the same file |
+
 ## Decisions for you
 
 **Money source.** All are read-only for Sunny OS.

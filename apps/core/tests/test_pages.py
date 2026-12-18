@@ -432,7 +432,7 @@ def test_open_clients_hear_about_a_change(client, core, tokens):
             message = ws.receive_json()
             if message["type"] == "pages":
                 break
-        assert message["data"] == {"paths": ["Live"], "moved": {}, "gone": []}
+        assert message["data"] == {"paths": ["Live"], "moved": {}, "gone": [], "by": {}}
 
 
 def test_news_tells_moved_pages_from_gone_ones_and_late_saves_arrive(store):
@@ -440,11 +440,14 @@ def test_news_tells_moved_pages_from_gone_ones_and_late_saves_arrive(store):
     store.create("", "Other", "", "You")
     store.take_news()
     store.move("Old", None, "New", None, "You")
-    assert store.take_news() == ({"New"}, {"Old": "New"}, set())
+    news = store.take_news()
+    assert (news.paths, news.moved, news.gone, news.by) == (["New"], {"Old": "New"}, [], {})
     # A phone that has not heard of the rename yet.
     assert store.save("Old", "a\nb\n", page.version, "You").page.path == "New"
     store.trash("Other")
-    changed, moved, gone = store.take_news()
-    assert (changed, moved, gone) == ({"New"}, {}, {"Other"})
+    news = store.take_news()
+    assert (news.paths, news.moved, news.gone) == (["New"], {}, ["Other"])
+    store.append("New", "c", "", "Sunny")
+    assert store.take_news().by == {"New": "Sunny"}
     store.move("New", None, "Old", None, "You")
     assert store.page("New").path == "Old" and store.page("Old").path == "Old"

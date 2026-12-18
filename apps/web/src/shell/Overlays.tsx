@@ -87,8 +87,11 @@ function Notices() {
           <button
             type="button"
             className="notice tone-neutral"
-            title="Dismiss"
-            onClick={() => store.set({ notice: null })}
+            title={notice.to ? "Open" : "Dismiss"}
+            onClick={() => {
+              store.set({ notice: null });
+              if (notice.to) navigate(notice.to);
+            }}
           >
             {notice.text}
           </button>

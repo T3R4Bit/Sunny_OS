@@ -73,6 +73,11 @@ Writing, search and the calendar use no model, so they work when Hermes or the m
 - **Order.** Drag a page onto another to move it inside, or to the top edge of one to put it in
   front. Renaming or moving a page updates every link to it.
 
+**Sunny and Claude** can read and write the workspace once each has a key
+(`deploy/assistants.md`). While one writes in the page you have open, you see the words appear behind
+a cursor with its name, and you can keep typing. Elsewhere a notice says where it is writing. Its
+edits are in Versions under its name.
+
 Each folder also gets a contents file, `__d.md`, with one line per page, so an assistant can read
 that instead of every page. Folders that Sunny OS writes itself (Hermes, Health checks and
 debriefs) can be read but not changed.
@@ -180,6 +185,7 @@ it was last checked and when a declared key expires.
 | Connect the projects folder for the Project Wizard | `SUNNY_OS_PROJECTS_DIR`, an existing folder |
 | Connect the Obsidian vault | `SUNNY_OS_VAULT_DIR` |
 | Set or change your password | `uv run core set-password` on the host; it signs out everywhere |
+| Connect Sunny, Claude or another assistant to the workspace | A key of type Assistant from Settings, then the steps in `deploy/assistants.md` |
 | Make a key for the Pi screen or iPhone shortcuts | Settings, or `uv run core pair --name phone --preset phone` |
 
 ## Weekly check

@@ -203,6 +203,7 @@ test("sign-in: settings makes only narrow keys, and signing out asks for a passw
     "iPhone shortcuts (signals only)",
     "Pi screen (kiosk only)",
     "Pi updater (updates only)",
+    "Assistant: Sunny or Claude (workspace only)",
   ]);
   await expect(panel.getByText("this one")).toBeVisible();
   // Fixtures sign a new visitor in by themselves; refuse that, so the page stays signed out.

@@ -36,6 +36,15 @@ screens were not exercised.
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
 
+## Assistants (2026-12-18)
+
+Built on `feat/assistants`, on top of `feat/workspace-pages`. Run on fixtures only.
+
+- `assistants.py` is the MCP server and the door in front of it. `create_public_app` in `app.py` is
+  the second port, off until `SUNNY_OS_MCP_PORT` is set.
+- `apps/web/src/notes/writing.ts` shows an assistant's edit as it is written.
+- Next, by the owner: the keys and settings in [deploy/assistants.md](../deploy/assistants.md).
+
 ## Workspace and calendar (2026-12-18)
 
 Built on `feat/workspace-pages`. Run on fixtures only.

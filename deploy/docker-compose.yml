@@ -11,6 +11,8 @@ services:
     restart: unless-stopped
     ports:
       - "${SUNNY_OS_BIND:-127.0.0.1}:${SUNNY_OS_PUBLISH_PORT:-8787}:8787"
+      # Only for the Claude apps on the web and phone, with SUNNY_OS_MCP_PORT=8790 (assistants.md).
+      # - "127.0.0.1:8790:8790"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     env_file:

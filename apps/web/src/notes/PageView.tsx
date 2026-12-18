@@ -74,7 +74,7 @@ export default function PageView({
           draft ? { text: draft.known, version: draft.base } : read.page,
           {
             text: () => text.current(),
-            apply: (change) => editor.current?.apply(change),
+            apply: (change, by) => editor.current?.apply(change, by),
             save: (body, base) => savePage(path, body, base),
             keep: (next) => drafts.keep(path, next),
             drop: () => void drafts.drop(path),

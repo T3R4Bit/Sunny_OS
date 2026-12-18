@@ -26,6 +26,7 @@ SCOPES = (
     "kiosk",
     "admin",
     "update",
+    "workspace",
 )
 
 PRESETS: dict[str, tuple[str, ...]] = {
@@ -36,9 +37,11 @@ PRESETS: dict[str, tuple[str, ...]] = {
     "kiosk": ("read", "kiosk"),
     # The updater on the Pi: asks whether an update is wanted, and says how it went.
     "updater": ("update",),
+    # Sunny, Claude and other assistants: the workspace over /mcp, and nothing else.
+    "assistant": ("workspace",),
 }
 #: The only presets a key may have. Everything wider needs the password.
-KEY_PRESETS = ("phone", "kiosk", "updater")
+KEY_PRESETS = ("phone", "kiosk", "updater", "assistant")
 SESSION_IDLE = timedelta(days=30)
 
 TOKEN_PREFIX = "sos_"  # noqa: S105 - a prefix, not a secret

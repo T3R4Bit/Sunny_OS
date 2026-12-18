@@ -139,7 +139,9 @@ things are as they are, and [docs/PROGRESS.md](docs/PROGRESS.md) for status and 
 
 ## Security model
 
-- Core refuses any source address outside the tailnet and loopback.
+- Core refuses any source address outside the tailnet and loopback. One separate port, off by
+  default, can let the Claude apps reach the workspace and nothing else
+  ([deploy/assistants.md](deploy/assistants.md)).
 - You sign in with a password, set at a terminal with `core set-password` and stored as a scrypt
   hash. A sign-in lapses after 30 days unused and can be ended in Settings. The web keeps it in an
   httpOnly, Secure, SameSite=Strict cookie; the desktop keeps it in the OS keychain.

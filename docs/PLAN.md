@@ -183,10 +183,37 @@ Added later the same day:
 | 12 | "I would also like to see sunnys edits live like how claude does when making a a doc" | An open page shows an assistant's edit as it is written, with its name at the cursor |
 | 13 | "I need you to also look into qol things people dont look into when making a program" | Research what people miss or complain about in programs like this, list it, and build what fits |
 
+Small things people miss in programs like this, from reviews and design writing read on
+2026-12-18 ([G2](https://www.g2.com/products/notion/reviews),
+[NN/g on scroll position](https://www.nngroup.com/articles/saving-scroll-position/),
+[LogRocket on invisible features](https://blog.logrocket.com/product-management/invisible-product-features/),
+[Android Authority on Notion offline](https://www.androidauthority.com/notion-offline-mode-vs-obsidian-3590238)),
+and from using this one:
+
+| What | State |
+| --- | --- |
+| Saves by itself, and text survives a crash, a refresh or no connection | Built |
+| Two devices never overwrite each other | Built |
+| Deleting is a trash with restore; every page has versions | Built |
+| Renaming a page fixes every link to it, and other open devices follow | Built |
+| Offline reading of pages opened before, without marking them one by one | Built |
+| Undo in the notice itself after moving to trash, moving a page or ticking a to-do | To do |
+| A page opens where you left it, scroll position included | To do |
+| Pasting: a web page becomes clean markdown, a link over selected text makes a link | To do |
+| Quick capture from anywhere with one key, into an inbox page | To do |
+| Typed dates such as "friday 3pm" understood in events and to-dos | To do (alarms already do) |
+| Find and replace inside a page; word count and reading time | To do |
+| Copy a link to a page or a heading | To do |
+| Everything exports as plain files in one click | To do (the files are already plain) |
+| Fast with thousands of pages | To be measured |
+
 Order of work:
 
-1. The workspace: pages, search, history and sync, then Sunny's own calendar (request 2).
-2. The MCP server over the tailnet, then its public sign-in (request 3).
+1. The workspace: pages, search, history and sync, then Sunny's own calendar (request 2). Built
+   2026-12-18.
+2. The MCP server, for the tailnet and the Claude apps, with edits shown live (requests 3, 11
+   and 12). Built 2026-12-18. Then the rest of Notion (request 10) and the small things above
+   (request 13).
 3. Clarifying questions in Chats (request 8).
 4. Voice replies, then Siri (requests 7 and 5). Ringing the phone needs a paid number or a $99 a year
    Apple developer account, which is the owner's to choose.

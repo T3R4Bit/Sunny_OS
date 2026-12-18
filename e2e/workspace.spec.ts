@@ -130,6 +130,46 @@ test("a change from another device appears, and both are kept", async ({ page })
   await expect(editor(page)).toContainText("middle by Sunny");
 });
 
+test("an assistant's writing appears live, with its name", async ({ page }) => {
+  const path = await make(page, "Watched", "## Plan\n\n## Parts\n");
+  const made = await page.request.post("/api/devices", {
+    data: { name: "Sunny", preset: "assistant" },
+  });
+  const { token } = await made.json();
+  const write = (text: string, heading: string, where = path) =>
+    page.request.post("/mcp", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json, text/event-stream",
+      },
+      data: {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "append_to_page", arguments: { path: where, text, heading } },
+      },
+    });
+  await open(page, at(path));
+  const words = "The keel is laid first, then the ribs, and the planks go on last of all. ";
+  await write(words.repeat(6).trim(), "Plan");
+  await expect(editor(page).locator(".cm-writer")).toHaveText("Sunny");
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: "docs/screenshots/workspace-live.png" });
+  // Typing goes on undisturbed while it writes.
+  await editor(page).getByText("Parts").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" list");
+  await expect(editor(page).locator(".cm-writer")).toHaveCount(0, { timeout: 8000 });
+  await expect(editor(page)).toContainText("last of all.");
+  await expect.poll(async () => (await read(page, path)).text).toContain("## Parts list");
+  expect((await read(page, path)).text).toContain(words.repeat(6).trim());
+
+  // Somewhere else, a notice leads there.
+  await write("One more.", "", "notes/Pi image");
+  await page.getByRole("button", { name: /Sunny is writing in Pi image/ }).click();
+  await expect(page).toHaveURL(/Pi%20image$/);
+});
+
 test("text typed without a connection survives closing the page", async ({ page, problems }) => {
   const path = await make(page, "Offline", "start\n");
   await open(page, at(path));

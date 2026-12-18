@@ -160,6 +160,16 @@ sections and a phone menu. No API or core change.
 
 Not tried: a real phone or tablet (only emulated sizes), a screen reader, and the desktop app.
 
+## Assistants in the workspace (2026-12-18, fixtures only)
+
+| Check | Result |
+| --- | --- |
+| Core tests | 653 pass, 13 new: who gets in, every tool, refusals, the second port and forged addresses |
+| Web tests | 73 pass |
+| Playwright | `workspace` 13 pass, with an assistant writing live while the owner types |
+
+Not tried: a real Hermes, Claude Code, claude.ai, or Tailscale Funnel.
+
 ## Workspace and calendar (2026-12-18, fixtures only)
 
 | Check | Result |

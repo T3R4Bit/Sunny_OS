@@ -596,6 +596,25 @@ a shadow root, where its styles are allowed by the content security policy.
 are pages with a `start` property. Linked calendars are shown beside them, read only. Blocks approved
 in a debrief now go there as well. Adding events to Google Calendar comes later.
 
+**Assistants reach the workspace from outside, with a key each** (2026-12-18, owner's choice). Sunny
+gets no private way in: it uses the same MCP server as Claude, so the workspace works with no model
+at all. An assistant key opens `/mcp` and nothing else. Assistants write directly rather than
+proposing changes, because the owner asked for a workspace Sunny can write in; versions and the
+trash make every change reversible.
+
+**The MCP server may have an address on the internet, and is the only thing that may** (2026-12-18,
+owner's choice, an exception to "no public ports" in [PLAN.md](PLAN.md)). The Claude apps on the web
+and phone call from Anthropic's servers, so they cannot use the tailnet. It is a second port that
+serves nothing else, off by default, limited to the addresses Anthropic publishes, with a key. Those
+addresses are shared by every Claude user, so the key is what protects it. Alternative: a sign-in
+with OAuth, which is more code facing the internet for one person's one connector; a custom
+connector can send a fixed header instead.
+
+**An assistant's edit is in the page at once and shown over a few seconds** (2026-12-18). Hermes and
+Claude send each edit whole, so there are no single words to pass on. The editor plays the change
+back behind a cursor with the assistant's name, and the server asks assistants to write long pages
+one section at a time. Only the showing is slow: typing and saving never wait for it.
+
 **The calendar feed's address is its key** (2026-12-18). Calendar apps cannot sign in, so the address
 holds a random secret. It is off until made, can be replaced or turned off, and works on the tailnet
 only.

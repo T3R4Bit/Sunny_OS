@@ -8,6 +8,7 @@ import getpass
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from . import totp
 from .auth import KEY_PRESETS, PRESETS, AuthStore
@@ -24,20 +25,37 @@ def _auth(settings: Settings) -> AuthStore:
 def serve(settings: Settings) -> None:
     import uvicorn
 
-    from .app import create_app
+    from .app import create_app, create_public_app
     from .logging_setup import setup_logging
 
     setup_logging()
-    uvicorn.run(
-        create_app(settings),
-        host=settings.host,
-        port=settings.port,
-        log_config=None,
-        access_log=False,
-        # Source addresses are resolved by NetworkGuard against the trusted proxy list.
-        proxy_headers=False,
-        ws_max_size=1_000_000,
-    )
+    app = create_app(settings)
+
+    def server(target: Any, port: int, **more: Any) -> uvicorn.Server:
+        return uvicorn.Server(
+            uvicorn.Config(
+                target,
+                host=settings.host,
+                port=port,
+                log_config=None,
+                access_log=False,
+                # Source addresses are resolved by NetworkGuard against the trusted proxy list.
+                proxy_headers=False,
+                ws_max_size=1_000_000,
+                **more,
+            )
+        )
+
+    servers = [server(app, settings.port)]
+    if settings.mcp_port:
+        servers.append(server(create_public_app(app, settings), settings.mcp_port, lifespan="off"))
+
+    async def run() -> None:
+        await asyncio.gather(*(s.serve() for s in servers))
+
+    asyncio.run(run())
+    if not servers[0].started:
+        sys.exit(3)
 
 
 async def hermes_check(settings: Settings) -> int:
@@ -119,7 +137,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("set-password", help="set the sign-in username and password")
     codes = sub.add_parser("set-2fa", help="require a one-time code on new devices")
     codes.add_argument("--off", action="store_true", help="stop asking for codes")
-    pair = sub.add_parser("pair", help="create a key for the Pi screen or iPhone shortcuts")
+    pair = sub.add_parser("pair", help="create a key for a screen, a phone or an assistant")
     pair.add_argument("--name", required=True)
     pair.add_argument("--preset", choices=KEY_PRESETS, required=True)
     sub.add_parser("devices", help="list sign-ins and keys")

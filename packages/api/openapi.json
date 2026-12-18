@@ -1647,7 +1647,8 @@
             "enum": [
               "phone",
               "kiosk",
-              "updater"
+              "updater",
+              "assistant"
             ],
             "title": "Preset",
             "type": "string"
@@ -4901,6 +4902,13 @@
       "PagesChanged": {
         "description": "Pushed when pages change, so open clients read them again.",
         "properties": {
+          "by": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "By",
+            "type": "object"
+          },
           "gone": {
             "items": {
               "type": "string"
