@@ -158,6 +158,23 @@ async def test_linked_calendars_show_beside_it(own, core, client, tokens):
     assert "Pay rent" in [task["title"] for task in page["todos"]]
 
 
+async def test_an_approved_block_can_be_taken_back_after_it_was_moved(core):
+    card = core.debriefs.add_card(
+        "suggestion",
+        "Thu 9:00 AM-12:00 PM  Homework block",
+        "",
+        {"start": "2026-11-12T09:00:00-06:00", "end": "2026-11-12T12:00:00-06:00"},
+    )
+    core.debriefs.act(card, "approve")
+    (block,) = core.own_calendar.events(at("2026-11-12 00:00"), at("2026-11-13 00:00"))
+    moved = event(title="Reading", start="2026-11-14T10:00")
+    core.own_calendar.change(block.page, moved, "You")
+    # As after a restart, when nothing but the database remembers the move.
+    core.pages._forwards.clear()
+    core.debriefs.act(card, "revert")
+    assert core.own_calendar.events(at("2026-11-12 00:00"), at("2026-11-16 00:00")) == []
+
+
 async def test_blocks_approved_before_this_calendar_move_into_it(core):
     card = core.debriefs.add_card(
         "suggestion",
