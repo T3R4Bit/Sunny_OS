@@ -235,6 +235,7 @@ export function Meter({
   );
 }
 
+/** A modal. The child marked `data-autofocus` takes focus when it opens, else the first control. */
 export function Dialog({
   title,
   onClose,
@@ -250,7 +251,11 @@ export function Dialog({
   const id = useId();
   useEffect(() => {
     const node = ref.current;
-    if (node && !node.open) node.showModal();
+    if (node && !node.open) {
+      node.showModal();
+      // React's autoFocus fires while the dialog is still closed, where nothing can take focus.
+      node.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     return () => node?.close();
   }, []);
   return (
@@ -314,7 +319,7 @@ export function Confirm({
         >
           {confirm}
         </Button>
-        <Button autoFocus onClick={onClose}>
+        <Button data-autofocus onClick={onClose}>
           Cancel
         </Button>
       </div>

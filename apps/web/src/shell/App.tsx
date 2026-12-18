@@ -4,6 +4,7 @@ import { type ComponentType, lazy, Suspense, useEffect, useRef, useState } from 
 import { socket, useApp } from "../lib/core";
 import { useMedia } from "../lib/hooks";
 import { focusSearch, GO_KEYS, goKeys, MOD, useHotkeys } from "../lib/hotkeys";
+import { isDesktop } from "../lib/platform";
 import { Link, navigate, useLocation } from "../lib/router";
 import Dashboard from "../pages/Dashboard";
 import { Avatar } from "./Avatar";
@@ -27,6 +28,7 @@ const Settings = lazy(() => import("../pages/Settings"));
 const Kiosk = lazy(() => import("../pages/Kiosk"));
 const Palette = lazy(() => import("./Palette"));
 const Shortcuts = lazy(() => import("./Shortcuts"));
+const StartupUpdate = lazy(() => import("./StartupUpdate"));
 
 interface Entry {
   path: string;
@@ -334,6 +336,11 @@ function Shell({ path }: { path: string }) {
       {help && (
         <Suspense fallback={null}>
           <Shortcuts pages={pages} onClose={() => setHelp(false)} />
+        </Suspense>
+      )}
+      {isDesktop && (
+        <Suspense fallback={null}>
+          <StartupUpdate />
         </Suspense>
       )}
       <Overlays />

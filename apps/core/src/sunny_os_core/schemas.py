@@ -51,6 +51,36 @@ class DesktopUpdate(Model):
     signature: str | None = None
 
 
+UpdateStatus = Literal[
+    "running", "current", "skipped", "updated", "reverted", "revert_failed", "error"
+]
+
+
+class ServerUpdateRun(Model):
+    """One run of the server's update script. Times are in seconds."""
+
+    started_at: str
+    finished_at: str | None = None
+    status: UpdateStatus
+    from_version: str = ""
+    to_version: str = ""
+    pull_s: float | None = None
+    restart_s: float | None = None
+    #: From the restart to the first of the healthy answers in a row.
+    boot_s: float | None = None
+    revert_s: float | None = None
+    total_s: float | None = None
+    error: str = ""
+
+
+class ServerUpdates(Model):
+    #: False until the update script on the server has written its first result.
+    configured: bool = False
+    last: ServerUpdateRun | None = None
+    #: Finished runs, newest first, at most ten.
+    history: list[ServerUpdateRun] = []
+
+
 class KeyRequest(Model):
     key: str = Field(max_length=200)
 

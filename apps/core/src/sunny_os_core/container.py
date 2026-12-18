@@ -63,6 +63,7 @@ from .schemas import (
     WeatherData,
 )
 from .security import RateLimiter
+from .server_updates import UpdateNotices
 from .shopping import ShoppingStore
 from .sleep.engine import CANT_SLEEP, SLEEPING, Transition
 from .sleep.service import SleepService
@@ -253,6 +254,7 @@ class Core:
         )
         self.widgets = WidgetHub(self.db, self.clock, self.bus, self._sources())
         self.job_notices = JobNotices(self.db, self.clock, self.hermes, self.notifier)
+        self.update_notices = UpdateNotices(settings.update_dir, self.db, self.clock, self.notifier)
         self.capabilities = CapabilityRegistry(
             self.db,
             self.clock,
@@ -660,6 +662,7 @@ class Core:
                 self.spawn(self.capabilities.check_due())
                 self.spawn(self.mail.check_due())
                 self.spawn(self.job_notices.check_due())
+                self.spawn(self.update_notices.check_due())
                 today = self.clock.now().date()
                 if pruned != today:
                     pruned = today

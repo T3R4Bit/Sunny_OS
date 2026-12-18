@@ -56,7 +56,10 @@ To run on `sunshine-m700` instead of TrueNAS, change `SUNNY_OS_HERMES_HOST`.
 
 ## Desktop app (Windows)
 
-Needs Rust and the Visual Studio C++ build tools.
+Download the newest installer:
+<https://github.com/T3R4Bit/Sunny_OS/releases/latest/download/sunny-os-setup.exe>.
+
+To build it yourself instead you need Rust and the Visual Studio C++ build tools.
 
 ```sh
 cd apps/desktop
@@ -66,6 +69,50 @@ pnpm app:dev       # development
 
 The first start asks for core's address, your username and your password. Closing the window keeps
 the app in the tray so idle and lock signals continue.
+
+## Updates
+
+Each merge to `main` publishes a new core image, `ghcr.io/t3r4bit/sunny-os-core:latest`, and the
+signed desktop installer, which is also on the
+[Releases page](https://github.com/T3R4Bit/Sunny_OS/releases). Both are public, so nothing needs
+signing in to.
+
+### Server (TrueNAS)
+
+[deploy/sunny_update.py](deploy/sunny_update.py) updates core when there is something newer and
+otherwise does nothing. It times the update, and when the new version is not healthy within five
+minutes it saves what core printed, goes back to the previous version and never tries that one
+again. Set it up once, in the TrueNAS shell:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/T3R4Bit/Sunny_OS/main/deploy/sunny_update.py | python3 - install
+```
+
+That puts the script in an `update` folder beside the app's settings and adds a cron job, "Sunny OS
+update", that runs it as root. The job starts switched off: switch it on and set its time under
+System > Advanced Settings > Cron Jobs, or pass `--schedule "30 4 * * *"`. Run Now there, or Sunny,
+starts it at any time.
+
+- **Sunny** starts the same job with `midclt call cronjob.run`, using the NAS login it already
+  has, and reads the result afterwards. Its instructions are the skill in
+  [deploy/hermes/sunny-os-update](deploy/hermes/sunny-os-update/SKILL.md).
+- **Results** show in Settings > About > Server updates. A notice goes out when an update
+  finishes, or when it fails and goes back.
+- Each update pins core to the exact image it installed, in the app's compose file. Saving the app
+  in TrueNAS no longer updates it; the script does. Writing the compose file through the TrueNAS
+  API drops its comments.
+- Hermes restarts with core, as it does when the app is saved.
+
+On a Docker Compose host run `sh deploy/server-update.sh` from the checkout instead: it pulls
+`main` and rebuilds when it changed, and again on the next run if a build failed. It has no timing
+or revert.
+
+### Desktop app
+
+When it starts it offers the version core carries, if that is newer: **Update now** or **Not
+now**. Not now keeps the current version until the next start; Settings > Desktop app installs it
+at any time. The installer's signature is checked before it runs. The app takes its update from
+core, so it updates after the server does.
 
 ## Development
 
