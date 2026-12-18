@@ -38,6 +38,12 @@ Then restart core and use **Send test** in Settings.
 | Web search | Optional: your own SearXNG ([deploy/search.md](../deploy/search.md)), `SUNNY_OS_SEARCH_URL` and `SUNNY_OS_RESEARCH_ALLOWLIST`. |
 | Mail | Reading, checking and the Mail page work on a sample mailbox. To read real mail, answer which account, and which model may see it ([mail-design.md](mail-design.md)). |
 
+## Updates
+
+| What | Exactly what to provide |
+| --- | --- |
+| Updates that download by themselves | Make the image public: GitHub, your profile, Packages, `sunny-os-core`, Package settings, Change visibility. Then run the install line from the README's "Updates" once in the TrueNAS shell |
+
 ## Assistants
 
 | What | Exactly what to provide |
