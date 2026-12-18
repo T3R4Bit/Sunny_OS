@@ -63,6 +63,25 @@ describe("cut", () => {
     expect(streamed(table)).toEqual(["Totals:", "| |\n| - |", "End."]);
   });
 
+  it("knows code and tables inside a quote or a list item", () => {
+    const code = "```\n```";
+    for (const step of [1, 3, 1000]) {
+      const said = (text: string) => streamed(text, step);
+      expect(said("> Try:\n> ```js\n> const x. = 5;\n> ```\n> Then go.")).toEqual([
+        "> Try:",
+        code,
+        "> Then go.",
+      ]);
+      expect(said("> ```js\n> let x. = 5;\nOutside now.")).toEqual([code, "Outside now."]);
+      expect(said("1. ```sh\n   rm. it\n   ```\n2. Rest")).toEqual([code, "2. Rest"]);
+      expect(said("> | a | b |\n> | - | - |\n> | 1. | 2 |\n\nEnd.")).toEqual([
+        "| |\n| - |",
+        "End.",
+      ]);
+      expect(plain(said("```x``` is short. Go on."))).toBe("```x``` is short. Go on.");
+    }
+  });
+
   it("gives short sentences together once the first has started", () => {
     const text = "First one. Second one. Third one. Fourth one.";
     expect(cut(text, 0, true).pieces).toEqual(["First one.", "Second one. Third one. Fourth one."]);

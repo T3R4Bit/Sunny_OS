@@ -20,6 +20,25 @@ const END = /[.!?…]["'”’)\]*_`]*(?=\s)/g;
 /** A full stop that ends no sentence: a list number, an initial or a common short form. */
 const SHORT = /(?:^\s*\d{1,4}|\b[A-Z]|\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|St|approx))\.$/;
 
+/** A code block, which can open inside a quote or a list item. Backticks later on make it inline. */
+const FENCE = /^((?:(?:>|[-*+][ \t]|\d{1,4}[.)][ \t])[ \t]*)*)(`{3,}(?![^\n]*`)|~{3,})[^\n]*/;
+/** A table, in a quote or not, and the first line after it that is not one of its rows. */
+const TABLE = /^(?:>[ \t]*)*\|/;
+const AFTER_TABLE = /\n(?=[ \t>]*(?:\n|[^\s>|]))/;
+/** The first line outside a quote. */
+const AFTER_QUOTE = /\n(?=[ \t]*(?:\n|[^\s>]))/;
+
+/** Where the code block at the start of `rest` ends, or -1 while that has not been written yet. */
+function fenceEnd(rest: string, lead: string, marks: string): number {
+  const quoted = lead.includes(">");
+  const inside = quoted ? "[ \\t>]*" : "[ \\t]*";
+  const close = new RegExp(`\\n${inside}${marks}[\`~]*[ \\t]*(?=\\n|$)`).exec(rest);
+  const end = close ? close.index + close[0].length : -1;
+  // The end of the quote ends its code as well.
+  const out = quoted ? rest.search(AFTER_QUOTE) : -1;
+  return out >= 0 && (end < 0 || out < end) ? out : end;
+}
+
 /** Where the first sentence of `text` ends, 0 when it has none, or null when it is too early to say. */
 function sentenceEnd(text: string, done: boolean): number | null {
   for (const match of text.matchAll(END)) {
@@ -47,20 +66,17 @@ function breath(text: string): number {
 function unit(text: string, start: number, done: boolean): Unit | null {
   const rest = text.slice(start);
   if (/(?:^|\n)[ \t]*$/.test(text.slice(0, start))) {
-    const fence = /^(`{3,}|~{3,})[^\n]*/.exec(rest);
+    const fence = FENCE.exec(rest);
     if (fence) {
-      const close = new RegExp(`\\n[ \\t]*${fence[1]}[\`~]*[ \\t]*(?=\\n|$)`).exec(rest);
-      if (!close && !done) return null;
-      const end = start + (close ? close.index + close[0].length : rest.length);
-      return { start, end, as: "```\n```" };
+      const end = fenceEnd(rest, fence[1]!, fence[2]!);
+      if (end < 0 && !done) return null;
+      return { start, end: start + (end < 0 ? rest.length : end), as: "```\n```" };
     }
     if (!done && /^(?:`{1,2}|~{1,2})$/.test(rest)) return null;
-    if (rest.startsWith("|")) {
-      const after = /\n(?![ \t]*\|)/.exec(rest);
-      // A line break at the very end may be followed by another row.
-      const ended = after && (done || after.index + 1 < rest.length);
-      if (!ended && !done) return null;
-      return { start, end: start + (after ? after.index : rest.length), as: "| |\n| - |" };
+    if (TABLE.test(rest)) {
+      const after = rest.search(AFTER_TABLE);
+      if (after < 0 && !done) return null;
+      return { start, end: start + (after < 0 ? rest.length : after), as: "| |\n| - |" };
     }
   }
   const stop = /^#{1,6}[ \t]/.test(rest) ? rest.indexOf("\n") : rest.search(BREAK);

@@ -25,7 +25,10 @@ CODE = "There is code on screen."
 TABLE = "There is a table on screen."
 PICTURE = "There is a picture on screen."
 
-_FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+# A code block can open inside a quote or a list item. Backticks later on the line make it inline.
+_FENCE = re.compile(
+    r"^((?:\s*(?:>|[-*+]\s|\d{1,4}[.)]\s))*)\s*(`{3,}(?!.*`)|~{3,})",
+)
 _RULE = re.compile(r"^\s{0,3}([-*_])(\s*\1){2,}\s*$")
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*$")
 _QUOTE = re.compile(r"^\s{0,3}(?:>\s?)+")
@@ -103,6 +106,7 @@ def spoken(markdown: str) -> str:
             said.append(line)
 
     fence = ""
+    quoted = False
     table = False
     paragraph: list[str] = []
 
@@ -111,24 +115,29 @@ def spoken(markdown: str) -> str:
         paragraph.clear()
 
     for line in markdown.splitlines():
-        marks = _FENCE.match(line)
+        bare = _QUOTE.sub("", line)
+        if fence and quoted and bare == line:
+            # The quote ended, and the code with it.
+            fence = ""
         if fence:
-            if marks and line.strip().startswith(fence) and not line.strip(" `~"):
+            end = (bare if quoted else line).strip()
+            if end.startswith(fence) and not end.strip("`~"):
                 fence = ""
             continue
-        if marks:
+        if marks := _FENCE.match(line):
             flush()
-            fence = marks[1]
+            fence = marks[2]
+            quoted = ">" in marks[1]
             said.append(CODE)
             continue
-        if line.lstrip().startswith("|"):
+        if bare.lstrip().startswith("|"):
             if not table:
                 flush()
                 said.append(TABLE)
             table = True
             continue
         table = False
-        line = _CALLOUT.sub("", _QUOTE.sub("", line))
+        line = _CALLOUT.sub("", bare)
         if not line.strip() or _RULE.match(line):
             flush()
             continue

@@ -110,8 +110,8 @@ the budget race, night time limits and waking. Not tried against a real Hermes o
 | Check | Result |
 | --- | --- |
 | Lint (Biome, Ruff), typecheck (tsc, mypy) | Clean |
-| Python tests | 737 pass, 36 more than before |
-| TypeScript tests | Web 107, UI kit 21, API 2 |
+| Python tests | 745 pass, 44 more than before |
+| TypeScript tests | Web 108, UI kit 21, API 2 |
 | Playwright, installed Chrome | All 96 pass: `voice` 7 (new), `assistant` 15, `flows` 24, `pages` 23, `notion` 11, `workspace` 13, `desktop` 3 |
 | A chat reply through a stand-in speech server with Windows' own voice | First sound 1.3 s after sending; at most 7 ms between sentences |
 | Initial web JS | 101 KB gzipped |
