@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import math
-from datetime import datetime, time, timedelta
+import shutil
+from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from ..adapters.weather import fixture_pressure
@@ -13,6 +14,7 @@ from ..hermes.fixture import PROJECTS
 from ..schemas import (
     INTERNET,
     AgentEvent,
+    EventIn,
     LinkMedium,
     LinkSpeed,
     LocalNetworkIn,
@@ -47,6 +49,10 @@ TABLES = (
     "events",
     "metrics",
     "health_days",
+    "pages",
+    "page_links",
+    "page_search",
+    "page_history",
     "alerts",
     "kv",
 )
@@ -211,6 +217,101 @@ def seed_machines(core: Core) -> None:
         made[entry.name] = core.machines.add(entry.model_copy(update=changes)).id
 
 
+#: Sample pages: where, name, text.
+PAGES: tuple[tuple[str, str, str], ...] = (
+    (
+        "",
+        "notes",
+        "Anything that has no project yet.\n",
+    ),
+    (
+        "projects",
+        "FSAE aero",
+        """---
+status: active
+---
+Front and rear wings for the spring car. The goal is 60 kg of downforce at 60 km/h.
+
+## Next
+
+- [x] Pick the front wing profile
+- [ ] Lay up the first endplate
+- [ ] Book the shop for Saturday
+
+## Notes
+
+The layup plan is in [[Layup schedule]]. Numbers from the last run are in [[Test day, October]].
+
+| Part | Mass | Status |
+| --- | --- | --- |
+| Front wing | 2.1 kg | in layup |
+| Rear wing | 3.4 kg | waiting for moulds |
+""",
+    ),
+    (
+        "projects/FSAE aero",
+        "Layup schedule",
+        "Two plies of 200 gsm twill at 0/90 outside, one ply at 45 inside.\n\n"
+        "1. Wax the mould twice\n2. Lay the outer plies\n3. Bag and hold for 8 hours\n",
+    ),
+    (
+        "projects/FSAE aero",
+        "Test day, October",
+        "Wind from the north, 11 degrees. Straight-line runs only.\n\n"
+        "> The rear wing stalled above 12 degrees.\n",
+    ),
+    (
+        "projects",
+        "Homelab move",
+        "---\nstatus: someday\n---\nMove the NAS into the new rack without losing the pool.\n",
+    ),
+    (
+        "notes",
+        "Pi image",
+        "How the screen was set up, so it can be done again.\n\n"
+        "```sh\nbash pi-kiosk.sh https://nas.example.ts.net/kiosk\n```\n",
+    ),
+    (
+        "notes",
+        "Reading list",
+        "- [ ] Race Car Aerodynamics\n- [x] The Design of Everyday Things\n"
+        "- [ ] Anything good on wind tunnel corrections, for [[FSAE aero]]\n",
+    ),
+)
+
+
+def seed_pages(core: Core, today: date) -> None:
+    """Sample pages, in the fixtures' own folder and never in the owner's vault."""
+    shutil.rmtree(core.pages.root, ignore_errors=True)
+    for parent, title, text in PAGES:
+        core.pages.create(parent, title, text, "You")
+    core.pages.append(
+        "projects/FSAE aero/__m",
+        "- Wings are tested in straight lines first, then on the skidpad.\n"
+        "- Open: who cuts the rear wing moulds?",
+        "",
+        "Sunny",
+    )
+    for title, days, start, end, where, repeat in (
+        ("Dentist", 2, "T15:00", "T15:45", "Main Street 4", ""),
+        ("Project review", 1, "T13:00", "T14:00", "", "weekly"),
+        ("Rent is due", 6, "", None, "", "monthly"),
+    ):
+        day = (today + timedelta(days=days)).isoformat()
+        core.own_calendar.add(
+            EventIn.model_validate(
+                {
+                    "title": title,
+                    "start": day + start,
+                    "end": None if end is None else day + end,
+                    "location": where,
+                    "repeat": repeat,
+                }
+            ),
+            "You",
+        )
+
+
 async def seed(core: Core) -> bool:
     db, clock = core.db, core.clock
     now = clock.now()
@@ -298,6 +399,7 @@ async def seed(core: Core) -> bool:
         if done:
             core.tasks.toggle(task_id)
 
+    seed_pages(core, today)
     await core.mail.read_new()
     core.shopping.add("Oat milk, Eggs, Dish soap, Zip ties")
 

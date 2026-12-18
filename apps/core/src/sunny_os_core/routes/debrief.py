@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 from typing import Literal
 
@@ -10,6 +11,7 @@ from ..clock import logging_day
 from ..compute import QueueFull
 from ..debrief.dump import DumpError
 from ..hermes import HermesUnavailable
+from ..pages.store import PageRefused
 from ..schemas import (
     Answer,
     Card,
@@ -98,11 +100,16 @@ async def request_debrief(
 
 
 @router.post("/debrief/cards/{card_id}/action", response_model=Card, dependencies=[Depends(chat)])
-def card_action(card_id: str, body: CardAction, core: Core = Depends(get_core)) -> Card:
+async def card_action(card_id: str, body: CardAction, core: Core = Depends(get_core)) -> Card:
     try:
-        return core.debriefs.act(card_id, body.action)
+        # Approving a block writes an event page, so this waits on the disk.
+        return await asyncio.to_thread(core.debriefs.act, card_id, body.action)
     except KeyError as error:
         raise HTTPException(404, "no such card") from error
+    except PageRefused as error:
+        raise HTTPException(409, str(error)) from error
+    finally:
+        core.announce_pages()
 
 
 @router.get("/checkin", response_model=CheckinData, dependencies=[Depends(read)])

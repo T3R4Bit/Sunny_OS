@@ -87,9 +87,12 @@ async def test_cards_approve_dismiss_revert(seeded):
     assert block and block.actions == ["approve", "dismiss"]
     approved = seeded.debriefs.act(block.id, "approve")
     assert approved.status == "approved" and approved.actions == ["revert"]
-    assert len(seeded.db.all("SELECT * FROM local_events")) == 1
+    kept = [r.path for r in seeded.pages.rows() if r.path.endswith("CAD block")]
+    assert len(kept) == 1, "an approved block is an event in Sunny's own calendar"
+    assert seeded.debriefs.act(block.id, "approve").status == "approved"
+    assert [r.path for r in seeded.pages.rows() if r.path.endswith("CAD block")] == kept
     seeded.debriefs.act(block.id, "revert")
-    assert seeded.db.all("SELECT * FROM local_events") == []
+    assert not [r for r in seeded.pages.rows() if r.path.endswith("CAD block")]
     fact = next(line.card for line in section(debrief, "PENDING").lines if line.card)
     seeded.debriefs.act(fact.id, "approve")
     stored = seeded.debriefs.stored(seeded.clock.now().date(), "morning")

@@ -531,6 +531,11 @@
       },
       "CalendarEvent": {
         "properties": {
+          "all_day": {
+            "default": false,
+            "title": "All Day",
+            "type": "boolean"
+          },
           "end": {
             "title": "End",
             "type": "string"
@@ -548,8 +553,18 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Location"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
           },
           "source": {
             "default": "calendar",
@@ -572,6 +587,53 @@
           "end"
         ],
         "title": "CalendarEvent",
+        "type": "object"
+      },
+      "CalendarFeed": {
+        "description": "The private address another calendar app reads the owner's events from.",
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "title": "CalendarFeed",
+        "type": "object"
+      },
+      "CalendarRange": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "problem": {
+            "default": "",
+            "title": "Problem",
+            "type": "string"
+          },
+          "todos": {
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "title": "Todos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events",
+          "todos"
+        ],
+        "title": "CalendarRange",
         "type": "object"
       },
       "Capability": {
@@ -1801,6 +1863,235 @@
           "text"
         ],
         "title": "DumpStart",
+        "type": "object"
+      },
+      "EventChange": {
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "location": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Location",
+            "type": "string"
+          },
+          "page": {
+            "maxLength": 1200,
+            "title": "Page",
+            "type": "string"
+          },
+          "repeat": {
+            "default": "",
+            "enum": [
+              "",
+              "daily",
+              "weekdays",
+              "weekly",
+              "every 2 weeks",
+              "monthly",
+              "yearly"
+            ],
+            "title": "Repeat",
+            "type": "string"
+          },
+          "start": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?$",
+            "title": "Start",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "title",
+          "start",
+          "page"
+        ],
+        "title": "EventChange",
+        "type": "object"
+      },
+      "EventDetail": {
+        "description": "An event as it is kept, before its repeats are worked out.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "location": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Location",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "repeat": {
+            "default": "",
+            "enum": [
+              "",
+              "daily",
+              "weekdays",
+              "weekly",
+              "every 2 weeks",
+              "monthly",
+              "yearly"
+            ],
+            "title": "Repeat",
+            "type": "string"
+          },
+          "start": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?$",
+            "title": "Start",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "title",
+          "start",
+          "page"
+        ],
+        "title": "EventDetail",
+        "type": "object"
+      },
+      "EventIn": {
+        "description": "An event to keep in the workspace. Times are the owner's local time.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "location": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Location",
+            "type": "string"
+          },
+          "repeat": {
+            "default": "",
+            "enum": [
+              "",
+              "daily",
+              "weekdays",
+              "weekly",
+              "every 2 weeks",
+              "monthly",
+              "yearly"
+            ],
+            "title": "Repeat",
+            "type": "string"
+          },
+          "start": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?$",
+            "title": "Start",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "title",
+          "start"
+        ],
+        "title": "EventIn",
+        "type": "object"
+      },
+      "EventSkip": {
+        "description": "Leaves one day out of an event that repeats.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "page": {
+            "maxLength": 1200,
+            "title": "Page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "day"
+        ],
+        "title": "EventSkip",
         "type": "object"
       },
       "EventsData": {
@@ -4156,6 +4447,421 @@
         "title": "Ok",
         "type": "object"
       },
+      "PageAt": {
+        "properties": {
+          "path": {
+            "maxLength": 1200,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "PageAt",
+        "type": "object"
+      },
+      "PageDetail": {
+        "properties": {
+          "author": {
+            "default": "",
+            "title": "Author",
+            "type": "string"
+          },
+          "backlinks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Backlinks",
+            "type": "array"
+          },
+          "event": {
+            "default": false,
+            "title": "Event",
+            "type": "boolean"
+          },
+          "folder_only": {
+            "default": false,
+            "title": "Folder Only",
+            "type": "boolean"
+          },
+          "parent": {
+            "default": "",
+            "title": "Parent",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "project": {
+            "default": false,
+            "title": "Project",
+            "type": "boolean"
+          },
+          "read_only": {
+            "default": false,
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "",
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "default": "",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "text",
+          "version"
+        ],
+        "title": "PageDetail",
+        "type": "object"
+      },
+      "PageHit": {
+        "properties": {
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title",
+          "excerpt"
+        ],
+        "title": "PageHit",
+        "type": "object"
+      },
+      "PageHits": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/PageHit"
+            },
+            "title": "Hits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hits"
+        ],
+        "title": "PageHits",
+        "type": "object"
+      },
+      "PageList": {
+        "description": "Every page, parents before what is inside them, in the order to show.",
+        "properties": {
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PageRow"
+            },
+            "title": "Pages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pages"
+        ],
+        "title": "PageList",
+        "type": "object"
+      },
+      "PageMove": {
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "maxLength": 1200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "path": {
+            "maxLength": 1200,
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "PageMove",
+        "type": "object"
+      },
+      "PageNew": {
+        "properties": {
+          "parent": {
+            "default": "",
+            "maxLength": 1200,
+            "title": "Parent",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 500000,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "PageNew",
+        "type": "object"
+      },
+      "PageRow": {
+        "description": "A page in the tree. Its path is its file in the vault, without ``.md``.",
+        "properties": {
+          "event": {
+            "default": false,
+            "title": "Event",
+            "type": "boolean"
+          },
+          "folder_only": {
+            "default": false,
+            "title": "Folder Only",
+            "type": "boolean"
+          },
+          "parent": {
+            "default": "",
+            "title": "Parent",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "project": {
+            "default": false,
+            "title": "Project",
+            "type": "boolean"
+          },
+          "read_only": {
+            "default": false,
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "",
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "default": "",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "title"
+        ],
+        "title": "PageRow",
+        "type": "object"
+      },
+      "PageSave": {
+        "properties": {
+          "base": {
+            "maxLength": 64,
+            "title": "Base",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 1200,
+            "title": "Path",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "text",
+          "base"
+        ],
+        "title": "PageSave",
+        "type": "object"
+      },
+      "PageSaved": {
+        "properties": {
+          "copy_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy Path"
+          },
+          "merged": {
+            "default": false,
+            "title": "Merged",
+            "type": "boolean"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageDetail"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "title": "PageSaved",
+        "type": "object"
+      },
+      "PageVersion": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "saved_at": {
+            "title": "Saved At",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "saved_at",
+          "size"
+        ],
+        "title": "PageVersion",
+        "type": "object"
+      },
+      "PageVersionText": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PageVersionText",
+        "type": "object"
+      },
+      "PageVersions": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/PageVersion"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "versions"
+        ],
+        "title": "PageVersions",
+        "type": "object"
+      },
+      "PagesChanged": {
+        "description": "Pushed when pages change, so open clients read them again.",
+        "properties": {
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "title": "PagesChanged",
+        "type": "object"
+      },
       "ParsedWhen": {
         "properties": {
           "due_at": {
@@ -6318,6 +7024,18 @@
             ],
             "title": "Due"
           },
+          "project": {
+            "anyOf": [
+              {
+                "maxLength": 1200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
           "title": {
             "maxLength": 200,
             "minLength": 1,
@@ -6352,11 +7070,15 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Due"
           },
           "id": {
             "title": "Id",
+            "type": "string"
+          },
+          "project": {
+            "default": "",
+            "title": "Project",
             "type": "string"
           },
           "title": {
@@ -6538,6 +7260,69 @@
           "signals"
         ],
         "title": "TransitionRow",
+        "type": "object"
+      },
+      "TrashList": {
+        "properties": {
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/TrashedPage"
+            },
+            "title": "Pages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pages"
+        ],
+        "title": "TrashList",
+        "type": "object"
+      },
+      "TrashRef": {
+        "properties": {
+          "id": {
+            "maxLength": 40,
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "TrashRef",
+        "type": "object"
+      },
+      "TrashedPage": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trashed_at": {
+            "title": "Trashed At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "title",
+          "pages",
+          "trashed_at"
+        ],
+        "title": "TrashedPage",
         "type": "object"
       },
       "ValidationError": {
@@ -6994,6 +7779,7 @@
               "reminders",
               "queue",
               "pi",
+              "pages",
               "pong"
             ],
             "title": "Type",
@@ -7356,6 +8142,284 @@
         "summary": "Build",
         "tags": [
           "pi"
+        ]
+      }
+    },
+    "/api/calendar": {
+      "get": {
+        "description": "Events and due to-dos for some days. Sunny's own events show even when a link is down.",
+        "operationId": "calendar_api_calendar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarRange"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calendar",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/calendar/event": {
+      "get": {
+        "operationId": "event_api_calendar_event_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "maxLength": 1200,
+              "title": "Page",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Event",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "post": {
+        "operationId": "add_event_api_calendar_event_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Event",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "put": {
+        "operationId": "change_event_api_calendar_event_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Event",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/calendar/feed": {
+      "delete": {
+        "operationId": "stop_feed_api_calendar_feed_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stop Feed",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "get": {
+        "operationId": "feed_address_api_calendar_feed_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Feed Address",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "post": {
+        "description": "A new address. The one before it stops working.",
+        "operationId": "new_feed_api_calendar_feed_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "New Feed",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/calendar/skip": {
+      "post": {
+        "operationId": "skip_event_api_calendar_skip_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventSkip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Skip Event",
+        "tags": [
+          "workspace pages"
         ]
       }
     },
@@ -9295,6 +10359,474 @@
         "summary": "Observer",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/pages": {
+      "get": {
+        "operationId": "pages_api_pages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pages",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_pages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageNew"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/item": {
+      "get": {
+        "operationId": "page_api_pages_item_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "maxLength": 1200,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Page",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "put": {
+        "operationId": "save_api_pages_item_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/link": {
+      "get": {
+        "description": "The page a ``[[link]]`` means when it is written on ``source``.",
+        "operationId": "link_api_pages_link_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "maxLength": 1200,
+              "title": "Target",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1200,
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/move": {
+      "post": {
+        "operationId": "move_api_pages_move_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/restore": {
+      "post": {
+        "operationId": "restore_api_pages_restore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrashRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/search": {
+      "get": {
+        "operationId": "search_api_pages_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageHits"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/trash": {
+      "get": {
+        "operationId": "trashed_api_pages_trash_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Trashed",
+        "tags": [
+          "workspace pages"
+        ]
+      },
+      "post": {
+        "description": "Moves the page and everything inside it to the trash. Nothing is deleted.",
+        "operationId": "trash_api_pages_trash_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageAt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trash",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/versions": {
+      "get": {
+        "operationId": "versions_api_pages_versions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "maxLength": 1200,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageVersions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Versions",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/versions/{version_id}": {
+      "get": {
+        "operationId": "version_api_pages_versions__version_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageVersionText"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Version",
+        "tags": [
+          "workspace pages"
         ]
       }
     },

@@ -15,11 +15,19 @@ class TaskStore:
         self.db = db
         self.clock = clock
 
-    def add(self, title: str, due: str | None, category: str = "", source: str = "manual") -> str:
+    def add(
+        self,
+        title: str,
+        due: str | None,
+        category: str = "",
+        source: str = "manual",
+        project: str = "",
+    ) -> str:
         task_id = "t-" + secrets.token_hex(6)
         self.db.run(
-            "INSERT INTO tasks (id, title, due, category, source, created_at) VALUES (?,?,?,?,?,?)",
-            (task_id, title, due, category, source, iso(self.clock.now())),
+            "INSERT INTO tasks (id, title, due, category, source, project, created_at) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (task_id, title, due, category, source, project, iso(self.clock.now())),
         )
         return task_id
 
@@ -33,12 +41,18 @@ class TaskStore:
         )
         return True
 
-    def update(self, task_id: str, title: str, due: str | None) -> bool:
+    def update(self, task_id: str, title: str, due: str | None, project: str | None = None) -> bool:
+        """``project`` is left as it is when None."""
         return bool(
             self.db.change(
-                "UPDATE tasks SET title = ?, due = ? WHERE id = ?", (title, due, task_id)
+                "UPDATE tasks SET title = ?, due = ?, project = coalesce(?, project) WHERE id = ?",
+                (title, due, project, task_id),
             )
         )
+
+    def get(self, task_id: str) -> TaskItem | None:
+        row = self.db.one("SELECT * FROM tasks WHERE id = ?", (task_id,))
+        return self._item(row) if row else None
 
     def delete(self, task_id: str) -> bool:
         return bool(self.db.change("DELETE FROM tasks WHERE id = ?", (task_id,)))
@@ -51,6 +65,7 @@ class TaskStore:
             due=row["due"],
             category=row["category"],
             done=bool(row["done_at"]),
+            project=row["project"],
         )
 
     def open(self) -> list[TaskItem]:

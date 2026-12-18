@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import secrets
@@ -23,6 +24,8 @@ from ..db import Database
 from ..health.hints import hm
 from ..health.service import HealthService
 from ..money.service import MoneyService
+from ..pages.calendar import SunnyCalendar
+from ..pages.store import PageMissing
 from ..schemas import (
     CalendarEvent,
     Card,
@@ -30,6 +33,7 @@ from ..schemas import (
     DebriefIndex,
     DebriefLine,
     DebriefSection,
+    EventIn,
 )
 from ..sleep.engine import SLEEPING
 from ..sleep.service import SleepService
@@ -47,6 +51,15 @@ FREE_FROM, FREE_UNTIL, FREE_MINIMUM = time(8), time(20), timedelta(hours=2)
 
 def _clock(value: str) -> str:
     return clock12(parse_iso(value))
+
+
+def _when(event: CalendarEvent) -> str:
+    return "all day" if event.all_day else _clock(event.start)
+
+
+def _block_title(card: str) -> str:
+    """``Sat 9:00 AM-12:00 PM  Homework block`` without its times, which the event itself holds."""
+    return (card.partition("  ")[2] or card).strip()[:100]
 
 
 def _text(*lines: str) -> list[DebriefLine]:
@@ -67,6 +80,7 @@ class DebriefService:
         sleep: SleepService,
         checkins: Checkins,
         dumps: Dumps,
+        own: SunnyCalendar,
     ) -> None:
         self.db = db
         self.clock = clock
@@ -79,25 +93,13 @@ class DebriefService:
         self.sleep = sleep
         self.checkins = checkins
         self.dumps = dumps
+        self.own = own
 
     # ── shared data ───────────────────────────────────────────────────────────
 
     async def events_between(self, start: datetime, end: datetime) -> list[CalendarEvent]:
-        """Calendar events plus the blocks approved inside Sunny OS. Raises with no calendar."""
-        local = [
-            CalendarEvent(
-                id=r["id"], title=r["title"], start=r["start_ts"], end=r["end_ts"], source="local"
-            )
-            for r in self.db.all("SELECT * FROM local_events")
-            if parse_iso(r["end_ts"]) >= start and parse_iso(r["start_ts"]) <= end
-        ]
-        try:
-            found = await self.calendar.events(start, end)
-        except Unconfigured:
-            if not local:
-                raise
-            found = []
-        return sorted([*found, *local], key=lambda e: e.start)
+        """Sunny's own events and those of every linked calendar."""
+        return await self.calendar.events(start, end)
 
     async def _day_events(self, day: date) -> tuple[list[CalendarEvent], str | None]:
         start = datetime.combine(day, time(0), self.clock.tz)
@@ -113,6 +115,9 @@ class DebriefService:
         end = datetime.combine(day, FREE_UNTIL, self.clock.tz)
         free = []
         for event in events:
+            if event.all_day:
+                # A birthday or a holiday takes no hours.
+                continue
             begin, finish = parse_iso(event.start), parse_iso(event.end)
             if min(begin, end) - cursor >= FREE_MINIMUM:
                 free.append((cursor, min(begin, end)))
@@ -179,19 +184,44 @@ class DebriefService:
         if not row:
             raise KeyError(card_id)
         if row["kind"] == "suggestion":
-            payload = json.loads(row["payload"])
-            self.db.run("DELETE FROM local_events WHERE id = ?", (card_id,))
-            if status == "approved" and payload.get("start"):
-                # A block inside Sunny OS only: nothing is written to any outside calendar.
-                self.db.run(
-                    "INSERT INTO local_events (id, title, start_ts, end_ts, source) "
-                    "VALUES (?,?,?,?, 'suggestion')",
-                    (card_id, row["title"], payload["start"], payload["end"]),
-                )
+            self._keep_block(row, status == "approved")
         self.db.run(
             "UPDATE cards SET status = ?, updated_at = ? WHERE id = ?", (status, now, card_id)
         )
         return self._card(card_id, row["kind"], row["title"], row["detail"], status)
+
+    def _keep_block(self, card: dict, wanted: bool) -> None:
+        """Puts an approved block in Sunny's own calendar, or takes it out again. Nothing is
+        written to a linked calendar."""
+        payload = json.loads(card["payload"])
+        page = payload.pop("page", None)
+        if page and not wanted:
+            # Already gone when the owner removed it on the Calendar page.
+            with contextlib.suppress(PageMissing):
+                self.own.store.trash(page)
+        elif wanted and not page and payload.get("start"):
+            payload["page"] = self.own.add(
+                EventIn(
+                    title=_block_title(card["title"]),
+                    start=self._minute(payload["start"]),
+                    end=self._minute(payload["end"]),
+                ),
+                "Sunny",
+            )
+        else:
+            return
+        self.db.run("UPDATE cards SET payload = ? WHERE id = ?", (json.dumps(payload), card["id"]))
+
+    def _minute(self, stamp: str) -> str:
+        return f"{self.clock.local(parse_iso(stamp)):%Y-%m-%dT%H:%M}"
+
+    def adopt_blocks(self) -> None:
+        """Moves blocks approved before Sunny had its own calendar into it, once."""
+        for row in self.db.all("SELECT * FROM local_events"):
+            card = self.db.one("SELECT * FROM cards WHERE id = ?", (row["id"],))
+            if card:
+                self._keep_block(card, True)
+            self.db.run("DELETE FROM local_events WHERE id = ?", (row["id"],))
 
     async def _suggest_blocks(self, day: date) -> None:
         """One work block for the nearest dated task, in the first free gap before it is due."""
@@ -314,7 +344,7 @@ class DebriefService:
         events, problem = await self._day_events(day)
         if problem:
             return _text(problem)
-        rows = [(e.start, f"{_clock(e.start)}  {e.title}") for e in events]
+        rows = [(e.start, f"{_when(e)}  {e.title}") for e in events]
         rows += [
             (iso(a), f"{clock12(a)}-{clock12(b)} free") for a, b in self.free_blocks(day, events)
         ]
@@ -389,7 +419,7 @@ class DebriefService:
         calendar = (
             _text(problem)
             if problem
-            else _text(*[f"{_clock(e.start)}  {e.title}" for e in events]) or _text("no events")
+            else _text(*[f"{_when(e)}  {e.title}" for e in events]) or _text("no events")
         )
         try:
             weather = _text((await self.weather.current()).tomorrow)

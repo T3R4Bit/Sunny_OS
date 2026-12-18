@@ -254,7 +254,11 @@ class CalendarEvent(Model):
     start: str
     end: str
     location: str | None = None
+    #: ``sunny`` for an event kept in the workspace, ``calendar`` for one from a linked calendar.
     source: str = "calendar"
+    all_day: bool = False
+    #: The workspace page of an event kept here, where it can be changed.
+    page: str | None = None
 
 
 class EventsData(Model):
@@ -267,6 +271,8 @@ class TaskItem(Model):
     due: str | None = None
     category: str = ""
     done: bool = False
+    #: The workspace page of the project it belongs to.
+    project: str = ""
 
 
 class TasksData(Model):
@@ -277,6 +283,178 @@ class TasksData(Model):
 class TaskInput(Model):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     due: date | None = None
+    #: Left as it is when not given; empty takes the to-do out of its project.
+    project: str | None = Field(default=None, max_length=1200)
+
+
+# ── the workspace ─────────────────────────────────────────────────────────────
+
+PagePath = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1200)]
+
+
+class PageRow(Model):
+    """A page in the tree. Its path is its file in the vault, without ``.md``."""
+
+    path: str
+    title: str
+    parent: str = ""
+    #: Its first line of writing.
+    summary: str = ""
+    updated_at: str = ""
+    #: A folder that has no page of its own.
+    folder_only: bool = False
+    #: Written by Sunny OS, so changes here would be lost.
+    read_only: bool = False
+    project: bool = False
+    #: A project's own word for where it stands.
+    status: str = ""
+    event: bool = False
+
+
+class PageList(Model):
+    """Every page, parents before what is inside them, in the order to show."""
+
+    pages: list[PageRow]
+
+
+class PageDetail(PageRow):
+    text: str
+    #: Names this exact text. A save says which version it started from.
+    version: str
+    #: Who saved it last, when known.
+    author: str = ""
+    #: Pages that link here.
+    backlinks: list[str] = Field(default_factory=list)
+
+
+class PageNew(Model):
+    parent: PagePath = ""
+    title: str = Field(min_length=1, max_length=200)
+    text: str = Field(default="", max_length=500_000)
+
+
+class PageSave(Model):
+    path: PagePath
+    text: str = Field(max_length=500_000)
+    #: The version the text was written from.
+    base: str = Field(max_length=64)
+
+
+class PageSaved(Model):
+    page: PageDetail
+    #: The page had changed meanwhile, and both sets of changes are in it now.
+    merged: bool = False
+    #: The page had changed on the same lines. The text sent was kept as this page instead.
+    copy_path: str | None = None
+
+
+class PageMove(Model):
+    path: PagePath
+    #: Left out to stay in the same folder; empty for the top.
+    parent: PagePath | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    #: The name of the page to come in front of; empty for the end.
+    before: str | None = Field(default=None, max_length=200)
+
+
+class PageAt(Model):
+    path: PagePath
+
+
+class PageHit(Model):
+    path: str
+    title: str
+    excerpt: str
+
+
+class PageHits(Model):
+    hits: list[PageHit]
+
+
+class PageVersion(Model):
+    id: int
+    author: str
+    saved_at: str
+    #: In characters.
+    size: int
+
+
+class PageVersions(Model):
+    versions: list[PageVersion]
+
+
+class PageVersionText(Model):
+    text: str
+
+
+class TrashedPage(Model):
+    id: str
+    path: str
+    title: str
+    pages: int
+    trashed_at: str
+
+
+class TrashList(Model):
+    pages: list[TrashedPage]
+
+
+class TrashRef(Model):
+    id: str = Field(max_length=40)
+
+
+class PagesChanged(Model):
+    """Pushed when pages change, so open clients read them again."""
+
+    paths: list[str]
+
+
+Repeat = Literal["", "daily", "weekdays", "weekly", "every 2 weeks", "monthly", "yearly"]
+
+
+class EventIn(Model):
+    """An event to keep in the workspace. Times are the owner's local time."""
+
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    #: ``2026-12-20`` for a whole day, ``2026-12-20T14:00`` for a time.
+    start: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$")
+    #: The last day, or the time it ends. Without one: that day, or one hour.
+    end: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$")
+    location: str = Field(default="", max_length=200)
+    repeat: Repeat = ""
+    #: The last day it repeats.
+    until: date | None = None
+
+
+class EventChange(EventIn):
+    page: PagePath
+
+
+class EventSkip(Model):
+    """Leaves one day out of an event that repeats."""
+
+    page: PagePath
+    day: date
+
+
+class EventDetail(EventIn):
+    """An event as it is kept, before its repeats are worked out."""
+
+    page: str
+
+
+class CalendarRange(Model):
+    events: list[CalendarEvent]
+    #: To-dos due in these days.
+    todos: list[TaskItem]
+    #: Set when linked calendars could not be read, so some events may be missing.
+    problem: str = ""
+
+
+class CalendarFeed(Model):
+    """The private address another calendar app reads the owner's events from."""
+
+    path: str | None = None
 
 
 class ShoppingItem(Model):
@@ -1391,6 +1569,7 @@ class WsServerMessage(Model):
         "reminders",
         "queue",
         "pi",
+        "pages",
         "pong",
     ]
     seq: int
@@ -1421,6 +1600,7 @@ WS_MODELS: list[type[BaseModel]] = [
     ActivityData,
     SleepState,
     ReminderChange,
+    PagesChanged,
 ]
 
 

@@ -183,6 +183,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar
+         * @description Events and due to-dos for some days. Sunny's own events show even when a link is down.
+         */
+        get: operations["calendar_api_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Event */
+        get: operations["event_api_calendar_event_get"];
+        /** Change Event */
+        put: operations["change_event_api_calendar_event_put"];
+        /** Add Event */
+        post: operations["add_event_api_calendar_event_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feed Address */
+        get: operations["feed_address_api_calendar_feed_get"];
+        put?: never;
+        /**
+         * New Feed
+         * @description A new address. The one before it stops working.
+         */
+        post: operations["new_feed_api_calendar_feed_post"];
+        /** Stop Feed */
+        delete: operations["stop_feed_api_calendar_feed_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skip Event */
+        post: operations["skip_event_api_calendar_skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/capabilities": {
         parameters: {
             query?: never;
@@ -985,6 +1063,168 @@ export interface paths {
         };
         /** Observer */
         get: operations["observer_api_observer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pages */
+        get: operations["pages_api_pages_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_pages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Page */
+        get: operations["page_api_pages_item_get"];
+        /** Save */
+        put: operations["save_api_pages_item_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Link
+         * @description The page a ``[[link]]`` means when it is written on ``source``.
+         */
+        get: operations["link_api_pages_link_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move */
+        post: operations["move_api_pages_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore */
+        post: operations["restore_api_pages_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_pages_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trashed */
+        get: operations["trashed_api_pages_trash_get"];
+        put?: never;
+        /**
+         * Trash
+         * @description Moves the page and everything inside it to the trash. Nothing is deleted.
+         */
+        post: operations["trash_api_pages_trash_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions */
+        get: operations["versions_api_pages_versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Version */
+        get: operations["version_api_pages_versions__version_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1959,15 +2199,19 @@ export interface components {
         };
         /** CalendarEvent */
         CalendarEvent: {
+            /**
+             * All Day
+             * @default false
+             */
+            all_day: boolean;
             /** End */
             end: string;
             /** Id */
             id: string;
-            /**
-             * Location
-             * @default null
-             */
-            location: string | null;
+            /** Location */
+            location?: string | null;
+            /** Page */
+            page?: string | null;
             /**
              * Source
              * @default calendar
@@ -1977,6 +2221,26 @@ export interface components {
             start: string;
             /** Title */
             title: string;
+        };
+        /**
+         * CalendarFeed
+         * @description The private address another calendar app reads the owner's events from.
+         */
+        CalendarFeed: {
+            /** Path */
+            path?: string | null;
+        };
+        /** CalendarRange */
+        CalendarRange: {
+            /** Events */
+            events: components["schemas"]["CalendarEvent"][];
+            /**
+             * Problem
+             * @default
+             */
+            problem: string;
+            /** Todos */
+            todos: components["schemas"]["TaskItem"][];
         };
         /**
          * Capability
@@ -2445,6 +2709,95 @@ export interface components {
         DumpStart: {
             /** Text */
             text: string;
+        };
+        /** EventChange */
+        EventChange: {
+            /** End */
+            end?: string | null;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /** Page */
+            page: string;
+            /**
+             * Repeat
+             * @default
+             * @enum {string}
+             */
+            repeat: "" | "daily" | "weekdays" | "weekly" | "every 2 weeks" | "monthly" | "yearly";
+            /** Start */
+            start: string;
+            /** Title */
+            title: string;
+            /** Until */
+            until?: string | null;
+        };
+        /**
+         * EventDetail
+         * @description An event as it is kept, before its repeats are worked out.
+         */
+        EventDetail: {
+            /** End */
+            end?: string | null;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /** Page */
+            page: string;
+            /**
+             * Repeat
+             * @default
+             * @enum {string}
+             */
+            repeat: "" | "daily" | "weekdays" | "weekly" | "every 2 weeks" | "monthly" | "yearly";
+            /** Start */
+            start: string;
+            /** Title */
+            title: string;
+            /** Until */
+            until?: string | null;
+        };
+        /**
+         * EventIn
+         * @description An event to keep in the workspace. Times are the owner's local time.
+         */
+        EventIn: {
+            /** End */
+            end?: string | null;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * Repeat
+             * @default
+             * @enum {string}
+             */
+            repeat: "" | "daily" | "weekdays" | "weekly" | "every 2 weeks" | "monthly" | "yearly";
+            /** Start */
+            start: string;
+            /** Title */
+            title: string;
+            /** Until */
+            until?: string | null;
+        };
+        /**
+         * EventSkip
+         * @description Leaves one day out of an event that repeats.
+         */
+        EventSkip: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Page */
+            page: string;
         };
         /** EventsData */
         EventsData: {
@@ -3350,6 +3703,216 @@ export interface components {
              */
             ok: boolean;
         };
+        /** PageAt */
+        PageAt: {
+            /** Path */
+            path: string;
+        };
+        /** PageDetail */
+        PageDetail: {
+            /**
+             * Author
+             * @default
+             */
+            author: string;
+            /** Backlinks */
+            backlinks?: string[];
+            /**
+             * Event
+             * @default false
+             */
+            event: boolean;
+            /**
+             * Folder Only
+             * @default false
+             */
+            folder_only: boolean;
+            /**
+             * Parent
+             * @default
+             */
+            parent: string;
+            /** Path */
+            path: string;
+            /**
+             * Project
+             * @default false
+             */
+            project: boolean;
+            /**
+             * Read Only
+             * @default false
+             */
+            read_only: boolean;
+            /**
+             * Status
+             * @default
+             */
+            status: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * @default
+             */
+            updated_at: string;
+            /** Version */
+            version: string;
+        };
+        /** PageHit */
+        PageHit: {
+            /** Excerpt */
+            excerpt: string;
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+        };
+        /** PageHits */
+        PageHits: {
+            /** Hits */
+            hits: components["schemas"]["PageHit"][];
+        };
+        /**
+         * PageList
+         * @description Every page, parents before what is inside them, in the order to show.
+         */
+        PageList: {
+            /** Pages */
+            pages: components["schemas"]["PageRow"][];
+        };
+        /** PageMove */
+        PageMove: {
+            /** Before */
+            before?: string | null;
+            /** Parent */
+            parent?: string | null;
+            /** Path */
+            path: string;
+            /** Title */
+            title?: string | null;
+        };
+        /** PageNew */
+        PageNew: {
+            /**
+             * Parent
+             * @default
+             */
+            parent: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PageRow
+         * @description A page in the tree. Its path is its file in the vault, without ``.md``.
+         */
+        PageRow: {
+            /**
+             * Event
+             * @default false
+             */
+            event: boolean;
+            /**
+             * Folder Only
+             * @default false
+             */
+            folder_only: boolean;
+            /**
+             * Parent
+             * @default
+             */
+            parent: string;
+            /** Path */
+            path: string;
+            /**
+             * Project
+             * @default false
+             */
+            project: boolean;
+            /**
+             * Read Only
+             * @default false
+             */
+            read_only: boolean;
+            /**
+             * Status
+             * @default
+             */
+            status: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * @default
+             */
+            updated_at: string;
+        };
+        /** PageSave */
+        PageSave: {
+            /** Base */
+            base: string;
+            /** Path */
+            path: string;
+            /** Text */
+            text: string;
+        };
+        /** PageSaved */
+        PageSaved: {
+            /** Copy Path */
+            copy_path?: string | null;
+            /**
+             * Merged
+             * @default false
+             */
+            merged: boolean;
+            page: components["schemas"]["PageDetail"];
+        };
+        /** PageVersion */
+        PageVersion: {
+            /** Author */
+            author: string;
+            /** Id */
+            id: number;
+            /** Saved At */
+            saved_at: string;
+            /** Size */
+            size: number;
+        };
+        /** PageVersionText */
+        PageVersionText: {
+            /** Text */
+            text: string;
+        };
+        /** PageVersions */
+        PageVersions: {
+            /** Versions */
+            versions: components["schemas"]["PageVersion"][];
+        };
+        /**
+         * PagesChanged
+         * @description Pushed when pages change, so open clients read them again.
+         */
+        PagesChanged: {
+            /** Paths */
+            paths: string[];
+        };
         /** ParsedWhen */
         ParsedWhen: {
             /** Due At */
@@ -4140,6 +4703,8 @@ export interface components {
         TaskInput: {
             /** Due */
             due?: string | null;
+            /** Project */
+            project?: string | null;
             /** Title */
             title: string;
         };
@@ -4155,13 +4720,15 @@ export interface components {
              * @default false
              */
             done: boolean;
-            /**
-             * Due
-             * @default null
-             */
-            due: string | null;
+            /** Due */
+            due?: string | null;
             /** Id */
             id: string;
+            /**
+             * Project
+             * @default
+             */
+            project: string;
             /** Title */
             title: string;
         };
@@ -4226,6 +4793,29 @@ export interface components {
             to_state: string;
             /** Ts */
             ts: string;
+        };
+        /** TrashList */
+        TrashList: {
+            /** Pages */
+            pages: components["schemas"]["TrashedPage"][];
+        };
+        /** TrashRef */
+        TrashRef: {
+            /** Id */
+            id: string;
+        };
+        /** TrashedPage */
+        TrashedPage: {
+            /** Id */
+            id: string;
+            /** Pages */
+            pages: number;
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+            /** Trashed At */
+            trashed_at: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -4402,7 +4992,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "reminders" | "queue" | "pi" | "pong";
+            type: "hello" | "snapshot" | "widget" | "sleep" | "agent" | "chat" | "debrief" | "alert" | "reminders" | "queue" | "pi" | "pages" | "pong";
         };
     };
     responses: never;
@@ -4689,6 +5279,228 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Build"];
+                };
+            };
+        };
+    };
+    calendar_api_calendar_get: {
+        parameters: {
+            query: {
+                start: string;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarRange"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    event_api_calendar_event_get: {
+        parameters: {
+            query: {
+                page: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_event_api_calendar_event_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_event_api_calendar_event_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_address_api_calendar_feed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeed"];
+                };
+            };
+        };
+    };
+    new_feed_api_calendar_feed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeed"];
+                };
+            };
+        };
+    };
+    stop_feed_api_calendar_feed_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+        };
+    };
+    skip_event_api_calendar_skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventSkip"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6149,6 +6961,367 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObserverSnapshot"];
+                };
+            };
+        };
+    };
+    pages_api_pages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageList"];
+                };
+            };
+        };
+    };
+    create_api_pages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageNew"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_api_pages_item_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_api_pages_item_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageSaved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_api_pages_link_get: {
+        parameters: {
+            query: {
+                target: string;
+                source?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_api_pages_move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_api_pages_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrashRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_pages_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageHits"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trashed_api_pages_trash_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashList"];
+                };
+            };
+        };
+    };
+    trash_api_pages_trash_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageAt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashRef"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versions_api_pages_versions_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageVersions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    version_api_pages_versions__version_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageVersionText"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
