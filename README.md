@@ -1,7 +1,17 @@
 # Sunny OS
 
-A personal command center for Sunny, an assistant that runs on Hermes Agent. One user, a homelab,
-nothing exposed publicly.
+A self-hosted command center for one person and their AI assistant. Dashboard, chats, to-dos,
+alarms, health and a homelab map in one app, on the web, as a Windows desktop app, on a phone and on
+a Raspberry Pi screen. The assistant, Sunny, runs on
+[Hermes Agent](https://github.com/NousResearch/hermes-agent).
+
+- **One user.** There are no accounts, teams or sharing.
+- **Private by design.** Core answers only your [Tailscale](https://tailscale.com) network and the
+  machine it runs on.
+- **Works without anything connected.** Every outside service sits behind an adapter with sample
+  data, so you can try the whole app first and connect things one at a time.
+- **Early.** It is built for its owner's homelab first. Expect rough edges and breaking changes, and
+  read [docs/BLOCKERS.md](docs/BLOCKERS.md) for what each part needs.
 
 ![Dashboard on fixture data](docs/screenshots/dashboard.png)
 
@@ -52,7 +62,7 @@ Projects, Money, Health, Chats and Settings. [docs/GUIDE.md](docs/GUIDE.md) says
 7. Pi: `bash deploy/pi-kiosk.sh https://<core-host>/kiosk`, then, for **Check for update**,
    `bash deploy/pi-updater.sh https://<core-host>` with `deploy/pi-update.py` beside it.
 
-To run on `sunshine-m700` instead of TrueNAS, change `SUNNY_OS_HERMES_HOST`.
+When Hermes runs on another machine, set `SUNNY_OS_HERMES_HOST` to its address.
 
 ## Desktop app (Windows)
 
@@ -140,3 +150,7 @@ things are as they are, and [docs/PROGRESS.md](docs/PROGRESS.md) for status and 
 - Money is read-only and never reaches a kiosk.
 - Agent output is rendered as sanitised markdown; links ask before opening; the CSP allows no
   inline script and no remote origin.
+
+## Licence
+
+[MIT](LICENSE). Hermes Agent and the other services it connects to have their own licences.

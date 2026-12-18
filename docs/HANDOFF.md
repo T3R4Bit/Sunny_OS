@@ -200,7 +200,7 @@ token Hermes already has (skip steps 3 and 4).
 1. In TrueNAS, check that the Hermes app is running, and note its version. The adapter was written
    for `v0.23.4`.
 2. Check that this answers with JSON:
-   `http://caliop-truenas.wahoo-sidewinder.ts.net:9119/api/status`
+   `http://nas.example.ts.net:9119/api/status`
 3. Make a token of 32 characters or more:
    `uv run python -c "import secrets; print(secrets.token_urlsafe(32))"`
 4. In TrueNAS, edit the Hermes app, add the environment variable
@@ -214,9 +214,6 @@ Last result, 2026-11-28: `hermes-check` passed all nine of its checks against ve
 port 9119, with the `basic` and `session-token` sign-in providers and one profile (`default`). No
 prompt, streamed reply, approval or live event has been tried. The earlier failures were on port
 30433, the spec's port.
-
-The tailnet name is `caliop-truenas`; the spec calls the machine
-`CaliOP-HOMELAB`, and an earlier version of the deploy files used that as a hostname by mistake.
 
 ## After Hermes
 

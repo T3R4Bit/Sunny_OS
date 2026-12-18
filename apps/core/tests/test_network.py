@@ -15,7 +15,7 @@ from sunny_os_core.network import address, host_scope
         ("127.0.0.1", "core"),
         ("::1", "core"),
         ("host.docker.internal", "core"),
-        ("caliop.wahoo.ts.net", "tailnet"),
+        ("nas.example.ts.net", "tailnet"),
         ("100.101.2.3", "tailnet"),
         ("fd7a:115c:a1e0::1", "tailnet"),
         ("192.168.1.4", "lan"),

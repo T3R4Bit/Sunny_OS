@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Turn the Raspberry Pi desk unit (sunny-companion) into a full-screen Sunny OS display.
+# Turn the Raspberry Pi desk unit (pi-display) into a full-screen Sunny OS display.
 # Adapted from Sunny V2's deploy/pi-kiosk.sh.
 #
 # Run on the Pi as the user that should own the display (needs sudo):
-#   bash pi-kiosk.sh https://<core-host>.wahoo-sidewinder.ts.net/kiosk
+#   bash pi-kiosk.sh https://<core-host>.example.ts.net/kiosk
 #
 # Uses cage (a single-app Wayland compositor) and Chromium on tty1, so it works on Raspberry Pi OS
 # Lite and Desktop. The Pi must be on the tailnet. Sign in once with a USB keyboard using a key
