@@ -74,7 +74,7 @@ export function Question({ item }: { item: Schemas["QuestionItem"] }) {
         <span className="panel-title">Sunny asks</span>
         <span className="caption truncate">{item.session_title}</span>
       </div>
-      <p>{item.question}</p>
+      <Markdown text={item.question} onLink={confirmLink} />
       {allowed ? (
         <>
           {item.multi ? (

@@ -5,6 +5,7 @@ import { Markdown } from "@sunny-os/ui/markdown";
 import { useCallback, useEffect, useState } from "react";
 import { api, confirmLink, report, store, useApp, useScope } from "../lib/core";
 import { navigate } from "../lib/router";
+import { handOver } from "../workspace/conversation";
 
 type Answer = Schemas["AskAnswer"];
 type State = Schemas["Connection"]["state"];
@@ -30,12 +31,8 @@ function HandOver({ question }: { question: string }) {
           try {
             const body = { profile: "default", request_id: crypto.randomUUID() };
             const chat = await unwrap(api.POST("/api/sessions", { body }));
-            await unwrap(
-              api.POST("/api/chats/{chat_id}/messages", {
-                params: { path: { chat_id: chat.id } },
-                body: { profile: "default", text: question },
-              }),
-            );
+            // Sent once the chat is open and listening, so the start of the reply is not missed.
+            handOver(chat.id, question, []);
             navigate(`/chats/${encodeURIComponent(chat.id)}?profile=default`);
           } catch (error) {
             report(error);

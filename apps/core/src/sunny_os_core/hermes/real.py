@@ -665,13 +665,14 @@ class RealHermes(HermesAdapter):
             self._settle_questions(asked.request_id)
             return
         # A 0.23 request is answered whole, so the first answers wait for the last.
-        asked.answer = answer or None
-        asked.answered = True
-        self._questions.pop(question_id)
-        self.emit_changed("questions")
         together = [a for a in self._question_from.values() if a.request_id == asked.request_id]
-        if all(a.answered for a in together):
-            given = {a.qid: a.answer for a in together}
+        if any(not a.answered for a in together if a is not asked):
+            asked.answer, asked.answered = answer or None, True
+            self._questions.pop(question_id)
+            self.emit_changed("questions")
+        else:
+            # The last card stays until the reply is sent, so a lost connection can be tried again.
+            given = {a.qid: a.answer for a in together} | {asked.qid: answer or None}
             result: dict[str, Any] = {"answers": given, "outcome": "submitted"}
             if not any(given.values()):
                 result = {"outcome": "cancelled"}

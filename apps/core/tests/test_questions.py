@@ -10,6 +10,7 @@ import httpx
 import pytest
 import websockets
 from sunny_os_core.clock import Clock
+from sunny_os_core.hermes.base import HermesUnavailable
 from sunny_os_core.hermes.real import RealHermes
 from sunny_os_core.schemas import QuestionItem
 
@@ -164,6 +165,28 @@ async def test_a_dashboard_request_is_answered_once_all_its_questions_are():
             await hermes.answer_question(key, [])
         found = await until(lambda: [f for f in received if f.get("id") == "r2"])
         assert found[0]["result"] == {"outcome": "cancelled"}
+
+
+async def test_the_last_answer_can_be_sent_again_after_a_lost_connection(monkeypatch):
+    questions = [{"qid": "a", "question": "Which?"}, {"qid": "b", "question": "Where?"}]
+    request = {"id": "r1", "method": "clarify"}
+    async with stand_in(gateway=False) as (hermes, send, received, _):
+        await send({**request, "params": {"session_id": "s1", "questions": questions}})
+        await until(lambda: len(hermes._questions) == 2)
+        await hermes.answer_question("r1#a", ["docs"])
+        real_send = hermes._send
+
+        async def lost(frame):
+            raise HermesUnavailable("not connected to Hermes")
+
+        monkeypatch.setattr(hermes, "_send", lost)
+        with pytest.raises(HermesUnavailable):
+            await hermes.answer_question("r1#b", ["here"])
+        assert [q.id for q in await hermes.questions()] == ["r1#b"], "the card is still there"
+        monkeypatch.setattr(hermes, "_send", real_send)
+        await hermes.answer_question("r1#b", ["here"])
+        (reply,) = await until(lambda: [f for f in received if f.get("id") == "r1"])
+        assert reply["result"]["answers"] == {"a": "docs", "b": "here"}
 
 
 async def test_a_dashboard_question_is_declined_while_nobody_is_there():

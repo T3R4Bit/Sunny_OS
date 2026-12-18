@@ -162,7 +162,7 @@ Not tried: a real phone or tablet (only emulated sizes), a screen reader, and th
 
 ## Sunny's questions (2026-12-18, stand-ins only)
 
-7 new core tests drive both Hermes wires against a local stand-in: one card per question, one answer,
+8 new core tests drive both Hermes wires against a local stand-in: one card per question, one answer,
 several picks, leaving it to Sunny, running out of time, and nothing asked while the owner sleeps. One
 new browser test answers a question in a chat and hands an uncovered question from Ask to Sunny. Not
 tried against a real Hermes.
