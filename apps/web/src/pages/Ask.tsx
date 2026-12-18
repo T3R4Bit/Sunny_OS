@@ -4,6 +4,8 @@ import { Button, Empty, type Health, Panel, Skeleton, Status, Tag } from "@sunny
 import { Markdown } from "@sunny-os/ui/markdown";
 import { useCallback, useEffect, useState } from "react";
 import { api, confirmLink, report, store, useApp, useScope } from "../lib/core";
+import { navigate } from "../lib/router";
+import { handOver } from "../workspace/conversation";
 
 type Answer = Schemas["AskAnswer"];
 type State = Schemas["Connection"]["state"];
@@ -15,6 +17,37 @@ const STATES: Record<State, { label: string; tone: Health }> = {
   not_built: { label: "not built", tone: "off" },
   unchecked: { label: "not checked", tone: "warning" },
 };
+
+/** The docs end here, but Sunny can look further: it has tools, the workspace and the web. */
+function HandOver({ question }: { question: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="row wrap">
+      <Button
+        tone="primary"
+        busy={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const body = { profile: "default", request_id: crypto.randomUUID() };
+            const chat = await unwrap(api.POST("/api/sessions", { body }));
+            // Sent once the chat is open and listening, so the start of the reply is not missed.
+            handOver(chat.id, question, []);
+            navigate(`/chats/${encodeURIComponent(chat.id)}?profile=default`);
+          } catch (error) {
+            report(error);
+            setBusy(false);
+          }
+        }}
+      >
+        Let Sunny work it out
+      </Button>
+      <span className="caption">
+        Opens a chat, where Sunny can look things up and ask you back.
+      </span>
+    </div>
+  );
+}
 
 function Result({ question, answer }: { question: string; answer: Answer }) {
   return (
@@ -41,6 +74,7 @@ function Result({ question, answer }: { question: string; answer: Answer }) {
         )}
         {answer.note && <p className="caption">{answer.note}</p>}
         <Markdown text={answer.answer} onLink={confirmLink} />
+        {!answer.covered && <HandOver question={question} />}
         {answer.sources && answer.sources.length > 0 && (
           // Open when the passages are the answer.
           <details open={answer.by === "docs"}>

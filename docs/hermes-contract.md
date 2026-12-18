@@ -81,7 +81,12 @@ return values are ignored (`agent/auxiliary_hooks.py:1`). The running server is 
 | ---------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `approval` | `session_id, request_id, command, description, choices[], tool_name, kind?, path?, host?, risk?` | `{"choice": "once"\|"session"\|"always"\|"deny"}` | params `contracts/server_requests.py:184`, result `:226`, registration `:234`, choices `:166` |
 
-Other kinds (`clarify`, `sudo`, `secret`, vault prompts, desktop bridges) are answered with a
+| `clarify`  | `session_id, questions[]` of `qid, question, choices[]?, multi_select`                           | `{"answers": {qid: text or null}, "outcome": "submitted"}`, or `{"outcome": "cancelled"}` | v0.23.3 `contracts/server_requests.py:36` to `:60`                                            |
+
+Core shows each question as a card and replies once all of a request's questions are answered. While
+the owner sleeps it declines them like the kinds below.
+
+Other kinds (`sudo`, `secret`, vault prompts, desktop bridges) are answered with a
 JSON-RPC `4404` ("not shown") error: Sunny OS v0 has no card for them. Hermes then waits for the
 other attached clients, and settles the prompt only when every client that can answer has declined
 (`tui_gateway/server_requests.py:131`, `:302`). Any other error code settles it at once.
@@ -282,20 +287,22 @@ Not served on this wire, so core uses the replacement: `session.activate` (`sess
 | --- | --- | --- |
 | `approval.request` | `prompt_id`, `execution_generation`, `command`, `description`, `choices` | `gateway/session_pending_controls.py:39` |
 | `approval.settled` | `prompt_id` | `gateway/session_pending_controls.py:73` |
-| `clarify.request` | `prompt_id`, `execution_generation` | `gateway/session_pending_controls.py:41`, `:52` |
+| `clarify.request` | `prompt_id`, `execution_generation`, `question`, `choices`, `multi_select` | `gateway/session_pending_controls.py:41`, `:52` |
 
 Approvals open when core attaches are in the `session.resume` reply's `prompts[]` (kind `approval`),
 not in `open_requests`. A settled event reaches every viewer, so core does not re-read sessions
 for cards on this wire. A session whose `session.resume` is refused with a reason (for example
 `permission_denied`) is skipped for the rest of the connection.
 
-Core shows no clarifying questions. Each `clarify.request` event, and each kind `clarify` entry in
-a `session.resume` reply's `prompts[]`, is answered at once by `clarify.respond` with an empty
-`answer`, which the gateway reads as a skip (`gateway/session_pending_controls.py:102`). Left
+Core shows each `clarify.request` event, and each kind `clarify` entry in a `session.resume` reply's
+`prompts[]`, as a card in its chat. Several picks are sent as a JSON list of their labels
+(`approval/clarify_gateway.py:212`). `clarify.settled` (`prompt_id`) takes the card away
+(`gateway/session_pending_controls.py:73`). While the owner sleeps, and when they leave it to Sunny,
+core answers with an empty `answer`, which the gateway reads as a skip (`gateway/session_pending_controls.py:102`). Left
 unanswered, the turn would wait out the clarify timeout, 90 s by default
 (`approval/clarify_gateway.py:294`). Core submits without `clarify_batch`, so a turn asks one
 question per event (`tui_gateway/contracts/canonical_sessions.py:281`). On the dashboard wire the
-same question arrives as a `clarify` server request, which core declines.
+same question arrives as a `clarify` server request ("Server requests used").
 
 Other server requests (`sudo`, `secret`, vault) still arrive as requests and are declined `4404`.
 

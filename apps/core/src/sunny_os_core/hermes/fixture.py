@@ -30,6 +30,7 @@ from ..schemas import (
     ModelResult,
     ProjectDetail,
     ProjectSummary,
+    QuestionItem,
     SessionCreated,
     Subagent,
     SubagentOutput,
@@ -109,6 +110,7 @@ class FixtureHermes(HermesAdapter):
         self._replying: set[str] = set()
         self.skills: dict[tuple[str, str], str] = {}
         self._approvals: dict[str, ApprovalItem] = {}
+        self._questions: dict[str, QuestionItem] = {}
         self.log: list[dict] = json.loads(
             resources.files("sunny_os_core.fixtures").joinpath("events.fixture.json").read_text()
         )
@@ -310,6 +312,31 @@ class FixtureHermes(HermesAdapter):
     async def approvals(self) -> list[ApprovalItem]:
         return list(self._approvals.values())
 
+    async def questions(self) -> list[QuestionItem]:
+        return list(self._questions.values())
+
+    async def answer_question(self, question_id: str, answers: list[str]) -> None:
+        item = self._questions.pop(question_id)
+        self.emit_changed("questions")
+        said = ", ".join(a for a in answers if a)
+        self._spawn(
+            self._reply(item.session_id, f"Using {said}." if said else "Using my best guess.")
+        )
+
+    def _ask_back(self, chat_id: str) -> None:
+        """A sample question, for a message that says to ask first."""
+        item = QuestionItem(
+            id=f"fx-question-{next(self._ids)}",
+            session_id=chat_id,
+            session_title=self._chats[chat_id].title,
+            question="I found two places this could go. Which one do you mean?",
+            choices=["The project folder", "The notes folder"],
+            created_at=iso(self.clock.now()),
+        )
+        self._questions[item.id] = item
+        self.emit_question(item)
+        self.emit_changed("questions")
+
     async def subagents(self) -> SubagentsData:
         return SubagentsData(
             subagents=list(self._subagents.values()),
@@ -465,11 +492,14 @@ class FixtureHermes(HermesAdapter):
             ChatMessage(id=f"{chat_id}-{next(self._ids)}", role="user", text=text, ts=now)
         )
         chat.last_active, chat.message_count = now, chat.message_count + 1
+        if "ask me first" in text.lower() and self.may_ask():
+            self._ask_back(chat_id)
+            return f"live-{chat_id}", "streaming"
         self._replying.add(chat_id)
         self._spawn(self._reply(chat_id))
         return f"live-{chat_id}", "streaming"
 
-    async def _reply(self, chat_id: str) -> None:
+    async def _reply(self, chat_id: str, reply: str = REPLY) -> None:
         def delta(kind: str, text: str = "", tool: ToolCall | None = None) -> None:
             self.emit_chat(
                 ChatDelta(
@@ -488,16 +518,16 @@ class FixtureHermes(HermesAdapter):
         await asyncio.sleep(0.4 / self.speed)
         done = ToolCall(id=tool_id, name="search_files", summary="2 matches", duration_ms=400)
         delta("tool", tool=done)
-        for index in range(0, len(REPLY), 7):
+        for index in range(0, len(reply), 7):
             await asyncio.sleep(0.03 / self.speed)
-            delta("delta", REPLY[index : index + 7])
+            delta("delta", reply[index : index + 7])
         now = iso(self.clock.now())
         self._threads[chat_id] += [
             ChatMessage(id=f"{chat_id}-{tool_id}", role="tool", tool=done, ts=now),
-            ChatMessage(id=f"{chat_id}-{next(self._ids)}", role="assistant", text=REPLY, ts=now),
+            ChatMessage(id=f"{chat_id}-{next(self._ids)}", role="assistant", text=reply, ts=now),
         ]
         self._replying.discard(chat_id)
-        delta("complete", REPLY)
+        delta("complete", reply)
 
     async def interrupt(self, profile: str, chat_id: str) -> None:
         self._live.pop(chat_id, None)

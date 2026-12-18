@@ -17,6 +17,7 @@ import re
 import time
 import uuid
 from collections.abc import Coroutine
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
@@ -43,6 +44,7 @@ from ..schemas import (
     ModelResult,
     ProjectDetail,
     ProjectSummary,
+    QuestionItem,
     SessionCreated,
     Subagent,
     SubagentOutput,
@@ -126,6 +128,24 @@ def _rows(payload: Any, *keys: str) -> list[dict]:
     return [r for r in payload if isinstance(r, dict)] if isinstance(payload, list) else []
 
 
+@dataclass
+class _Asked:
+    """Where a question came from, and what was said so far."""
+
+    request_id: str
+    live_id: str
+    #: Which of a request's questions, on the 0.23 wire.
+    qid: str
+    #: The turn it belongs to, on the gateway wire.
+    generation: int | None
+    answered: bool = False
+    answer: str | None = None
+
+    @property
+    def key(self) -> str:
+        return f"{self.request_id}#{self.qid}"
+
+
 class RealHermes(HermesAdapter):
     mode = "real"
 
@@ -155,6 +175,9 @@ class RealHermes(HermesAdapter):
         self._approval_live: dict[str, tuple[str, str]] = {}
         # Cards raised by a gateway, keyed by prompt id: the turn each one belongs to.
         self._approval_generation: dict[str, int] = {}
+        #: Open questions by "<request>#<question>". A 0.23 request can hold several.
+        self._questions: dict[str, QuestionItem] = {}
+        self._question_from: dict[str, _Asked] = {}
         # Set from ``gateway.ready``: this connection reached a gateway that owns sessions.
         self._canonical = False
         self._project_of: dict[str, tuple[str, str]] = {}
@@ -288,6 +311,9 @@ class RealHermes(HermesAdapter):
             self.emit_changed(kind.split(".")[0])
         elif kind == "request.cancel":
             self._resolve(str(payload.get("id") or ""))
+            self._settle_questions(str(payload.get("id") or ""))
+        elif kind == "clarify.settled":
+            self._settle_questions(str(payload.get("prompt_id") or ""))
         elif kind == "approval.cancelled":
             wanted = set(payload.get("request_ids") or [])
             for approval_id, (_, request_id) in list(self._approval_live.items()):
@@ -323,6 +349,8 @@ class RealHermes(HermesAdapter):
         return self._sessions[live_id]
 
     async def _server_request(self, request_id: str, method: str, params: dict) -> None:
+        if method == "clarify" and self.may_ask() and self._add_questions(request_id, params):
+            return
         if method != "approval":
             await self._send(
                 {
@@ -361,13 +389,18 @@ class RealHermes(HermesAdapter):
 
     def _add_prompt(self, live_id: str, prompt: dict) -> None:
         """A gateway prompt, from an event or a snapshot. An approval becomes a card keyed by its
-        prompt id. Sunny shows no clarifying questions, so each is skipped at once."""
+        prompt id, and a clarifying question one the owner can answer. With nobody there to
+        answer it is skipped at once."""
         prompt_id = str(prompt.get("prompt_id") or "")
         if not prompt_id or not live_id:
             return
         generation = prompt.get("execution_generation")
         if prompt.get("kind") == "clarify":
-            if isinstance(generation, int):
+            if not isinstance(generation, int):
+                return
+            if self.may_ask() and prompt.get("question"):
+                self._add_question(_Asked(prompt_id, live_id, "", generation), prompt)
+            else:
                 self._spawn(self._skip_clarify(live_id, prompt_id, generation))
             return
         if prompt.get("kind") != "approval":
@@ -383,7 +416,7 @@ class RealHermes(HermesAdapter):
             for prompt in snapshot.get("prompts") or []:
                 if not isinstance(prompt, dict):
                     continue
-                if prompt.get("kind") == "approval":
+                if prompt.get("kind") in ("approval", "clarify"):
                     found.add(str(prompt.get("prompt_id") or ""))
                 self._add_prompt(live_id, prompt)
             return found - {""}
@@ -391,7 +424,49 @@ class RealHermes(HermesAdapter):
             if request.get("method") == "approval":
                 found.add(str(request["id"]))
                 self._add_approval(str(request["id"]), request.get("params") or {})
+            elif request.get("method") == "clarify" and self.may_ask():
+                found.add(str(request["id"]))
+                self._add_questions(str(request["id"]), request.get("params") or {})
         return found
+
+    # ── questions ─────────────────────────────────────────────────────────────
+
+    def _add_questions(self, request_id: str, params: dict) -> bool:
+        """The questions of one 0.23 request. Says whether there was any to show."""
+        live_id = str(params.get("session_id") or "")
+        rows = [q for q in _rows(params, "questions") if q.get("qid") and q.get("question")]
+        for row in rows:
+            self._add_question(_Asked(request_id, live_id, str(row["qid"]), None), row)
+        return bool(rows)
+
+    def _add_question(self, asked: _Asked, row: dict) -> None:
+        if asked.key in self._questions or asked.key in self._question_from:
+            return
+        meta = self._meta(asked.live_id)
+        choices = [str(c) for c in row.get("choices") or []]
+        item = QuestionItem(
+            id=asked.key,
+            session_id=meta.stored_id,
+            session_title=meta.title or "session",
+            project=meta.project,
+            question=str(row["question"]),
+            choices=choices,
+            multi=bool(row.get("multi_select")) and len(choices) > 1,
+            created_at=iso(self.clock.now()),
+        )
+        self._questions[asked.key] = item
+        self._question_from[asked.key] = asked
+        self.emit_question(item)
+        self.emit_changed("questions")
+
+    def _settle_questions(self, request_id: str) -> None:
+        """Takes away every question of a request that was answered, skipped or ran out of time."""
+        gone = [k for k, asked in self._question_from.items() if asked.request_id == request_id]
+        for key in gone:
+            self._question_from.pop(key, None)
+            self._questions.pop(key, None)
+        if gone:
+            self.emit_changed("questions")
 
     def _resolve(self, approval_id: str) -> None:
         self._approval_generation.pop(approval_id, None)
@@ -432,6 +507,7 @@ class RealHermes(HermesAdapter):
     async def _watch_pass(self, watched: set[str]) -> None:
         # Taken before asking Hermes: an approval that arrives meanwhile is newer than the answer.
         known = dict(self._approval_live)
+        asking = dict(self._question_from)
         sessions = set(self._sessions)
         result = await self.rpc("session.active_list", {})
         for row in _rows(result, "sessions"):
@@ -447,7 +523,8 @@ class RealHermes(HermesAdapter):
             waiting = {key for key, (owner, _) in known.items() if owner == live_id}
             # The 0.23 dashboard does not say when another client answers, so a session with a
             # card is re-read there. A gateway retires cards itself with ``approval.settled``.
-            if live_id not in watched or (waiting and not self._canonical):
+            asked = {a.request_id for a in asking.values() if a.live_id == live_id}
+            if live_id not in watched or ((waiting or asked) and not self._canonical):
                 # Either verb adds this connection as one more viewer; it displaces nobody.
                 verb = "session.resume" if self._canonical else "session.activate"
                 try:
@@ -462,10 +539,15 @@ class RealHermes(HermesAdapter):
                 still_open = self._open_prompts(live_id, snapshot)
                 for approval_id in waiting - still_open:
                     self._resolve(approval_id)
+                for request_id in asked - still_open:
+                    self._settle_questions(request_id)
         live = {str(r.get("id")) for r in _rows(result, "sessions")}
         for approval_id, (owner, _) in known.items():
             if owner and owner not in live:
                 self._resolve(approval_id)
+        for waiting_for in asking.values():
+            if waiting_for.live_id and waiting_for.live_id not in live:
+                self._settle_questions(waiting_for.request_id)
         for gone in sessions - live:
             self._sessions.pop(gone, None)
             watched.discard(gone)
@@ -559,6 +641,43 @@ class RealHermes(HermesAdapter):
         else:
             await self._send({"jsonrpc": "2.0", "id": approval_id, "result": {"choice": choice}})
         self._resolve(approval_id)
+
+    async def questions(self) -> list[QuestionItem]:
+        if not self._connected.is_set():
+            raise HermesUnavailable("not connected to Hermes")
+        return list(self._questions.values())
+
+    async def answer_question(self, question_id: str, answers: list[str]) -> None:
+        item, asked = self._questions.get(question_id), self._question_from.get(question_id)
+        if not item or not asked:
+            raise KeyError(question_id)
+        words = [a for a in answers if a]
+        # Several picks travel as a JSON list of their labels, one answer as its own words.
+        answer = json.dumps(words, ensure_ascii=False) if item.multi and words else "".join(words)
+        if asked.generation is not None:
+            params = {
+                "session_id": asked.live_id,
+                "execution_generation": asked.generation,
+                "prompt_id": asked.request_id,
+                "answer": answer,
+            }
+            await self.rpc("clarify.respond", params)
+            self._settle_questions(asked.request_id)
+            return
+        # A 0.23 request is answered whole, so the first answers wait for the last.
+        together = [a for a in self._question_from.values() if a.request_id == asked.request_id]
+        if any(not a.answered for a in together if a is not asked):
+            asked.answer, asked.answered = answer or None, True
+            self._questions.pop(question_id)
+            self.emit_changed("questions")
+        else:
+            # The last card stays until the reply is sent, so a lost connection can be tried again.
+            given = {a.qid: a.answer for a in together} | {asked.qid: answer or None}
+            result: dict[str, Any] = {"answers": given, "outcome": "submitted"}
+            if not any(given.values()):
+                result = {"outcome": "cancelled"}
+            await self._send({"jsonrpc": "2.0", "id": asked.request_id, "result": result})
+            self._settle_questions(asked.request_id)
 
     async def _skip_clarify(self, live_id: str, prompt_id: str, generation: int) -> None:
         """An empty answer is the gateway's skip: the turn goes on instead of waiting out the

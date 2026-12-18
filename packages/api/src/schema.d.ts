@@ -1467,6 +1467,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description Answers what an agent asked, or skips it with no answers.
+         */
+        post: operations["answer_api_questions__question_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/queue": {
         parameters: {
             query?: never;
@@ -4590,6 +4610,44 @@ export interface components {
             options: string[];
             /** Prompt */
             prompt: string;
+        };
+        /** QuestionAnswer */
+        QuestionAnswer: {
+            /** Answers */
+            answers?: string[];
+        };
+        /**
+         * QuestionItem
+         * @description Something an agent asked the owner. Its turn waits for the answer, for a minute or so.
+         */
+        QuestionItem: {
+            /** Choices */
+            choices?: string[];
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Multi
+             * @default false
+             */
+            multi: boolean;
+            /**
+             * Project
+             * @default null
+             */
+            project: string | null;
+            /** Question */
+            question: string;
+            /** Session Id */
+            session_id: string;
+            /** Session Title */
+            session_title: string;
+        };
+        /** QuestionsData */
+        QuestionsData: {
+            /** Pending */
+            pending: components["schemas"]["QuestionItem"][];
         };
         /** QueueItem */
         QueueItem: {
@@ -8227,6 +8285,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_api_questions__question_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description Validation Error */

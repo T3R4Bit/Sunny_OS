@@ -34,6 +34,10 @@ function useAmbient(current: string | null) {
   const approvals = useApp((s) => s.widgets.approvals?.data) as
     | { pending: ApprovalItem[] }
     | undefined;
+  const asked = useApp((s) => s.widgets.questions?.data) as
+    | WidgetData["questions"]
+    | null
+    | undefined;
   const agent = useApp((s) => s.widgets.agent?.data) as WidgetData["agent"] | null | undefined;
   const pending = approvals?.pending ?? [];
   const busy = (agent?.sessions ?? []).filter(
@@ -42,6 +46,8 @@ function useAmbient(current: string | null) {
   return {
     pending,
     mine: pending.filter((a) => a.session_id === current),
+    questions: (asked?.pending ?? []).filter((q) => q.session_id === current),
+    asking: asked?.pending ?? [],
     background: busy.length,
   };
 }
@@ -251,7 +257,7 @@ function ChatCanvas({
     link,
     listening,
     live: liveState,
-    waiting: ambient.mine.length,
+    waiting: ambient.mine.length + ambient.questions.length,
     failed,
     background: ambient.background,
   });
@@ -322,7 +328,12 @@ function ChatCanvas({
             {drawerToggle}
           </div>
         </header>
-        <Thread conversation={conversation} approvals={ambient.mine} onOpen={onOpen} />
+        <Thread
+          conversation={conversation}
+          approvals={ambient.mine}
+          questions={ambient.questions}
+          onOpen={onOpen}
+        />
         {writable && (
           <div className="omnibar-dock">
             <Omnibar
@@ -376,6 +387,8 @@ function IdleCanvas({ writable, voice, drawer, drawerToggle, onNew, drawerProps,
   const facts = [
     ambient.pending.length &&
       `${ambient.pending.length} ${ambient.pending.length === 1 ? "approval" : "approvals"} waiting`,
+    ambient.asking.length &&
+      `${ambient.asking.length} ${ambient.asking.length === 1 ? "question" : "questions"} for you`,
     ambient.background &&
       `${ambient.background} ${ambient.background === 1 ? "session" : "sessions"} working`,
   ].filter(Boolean);

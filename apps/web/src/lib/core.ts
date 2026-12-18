@@ -322,6 +322,31 @@ export async function toggleTask(id: string): Promise<void> {
   }
 }
 
+/** Answers what an agent asked. No answers skips it. */
+export async function answerQuestion(id: string, answers: string[]): Promise<void> {
+  const state = store.get().widgets.questions;
+  const data = state?.data as { pending: { id: string }[] } | undefined;
+  if (state && data) {
+    store.set((s) => ({
+      widgets: {
+        ...s.widgets,
+        questions: { ...state, data: { pending: data.pending.filter((q) => q.id !== id) } },
+      },
+    }));
+  }
+  try {
+    await unwrap(
+      api.POST("/api/questions/{question_id}", {
+        params: { path: { question_id: id } },
+        body: { answers },
+      }),
+    );
+  } catch (error) {
+    if (state) store.set((s) => ({ widgets: { ...s.widgets, questions: state } }));
+    report(error);
+  }
+}
+
 export async function decideApproval(
   id: string,
   choice: "once" | "session" | "always" | "deny",

@@ -26,6 +26,7 @@ from ..schemas import (
     ProjectList,
     PromptAccepted,
     PromptIn,
+    QuestionAnswer,
     SessionCreated,
     SessionNew,
     Workspaces,
@@ -173,6 +174,19 @@ async def decide(approval_id: str, body: ApprovalDecision, core: Core = Depends(
         raise HTTPException(422, f"choices are: {', '.join(item.choices)}")
     await hermes_call(core.hermes.respond_approval(approval_id, body.choice))
     await core.widgets.refresh("approvals")
+    return Ok()
+
+
+@router.post("/questions/{question_id}", response_model=Ok, dependencies=[Depends(chat)])
+async def answer(question_id: str, body: QuestionAnswer, core: Core = Depends(get_core)) -> Ok:
+    """Answers what an agent asked, or skips it with no answers."""
+    try:
+        await core.hermes.answer_question(question_id, [a for a in body.answers if a])
+    except KeyError as error:
+        raise HTTPException(404, "that question is no longer open") from error
+    except HermesUnavailable as error:
+        raise HTTPException(502, f"Hermes unavailable: {error}") from error
+    await core.widgets.refresh("questions")
     return Ok()
 
 

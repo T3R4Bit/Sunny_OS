@@ -122,6 +122,16 @@ that is not connected, the answer says so and names the settings it needs. A mod
 through Hermes only when the documents cover the question. Sunny cannot look up your own data, the
 web, mail or devices from this page.
 
+When the documents do not cover a question, **Let Sunny work it out** opens a chat with it, where Sunny
+can use its tools, the workspace and the web.
+
+## When Sunny asks you something
+
+In a chat Sunny may ask a question when it cannot settle something alone. It shows as a card under the
+conversation: pick an answer, type your own, or leave it to Sunny. The chat waits about a minute and a
+half, then goes on without you. A notice also goes to your phone, without the question's words. While
+you sleep nothing is asked, so work overnight never waits.
+
 ## Compute queue and priority
 
 Calls that Sunny OS makes to a model wait in a compute queue, so work you need now runs before work

@@ -19,6 +19,7 @@ from ..schemas import (
     ModelResult,
     ProjectDetail,
     ProjectSummary,
+    QuestionItem,
     SessionCreated,
     SubagentOutput,
     SubagentsData,
@@ -110,6 +111,14 @@ class HermesAdapter(abc.ABC):
         for listener in self._listeners:
             listener("chat", delta)
 
+    #: Whether someone is there to answer. While nobody is, questions are skipped at once, so
+    #: that work done overnight does not wait for them.
+    may_ask: Callable[[], bool] = staticmethod(lambda: True)
+
+    def emit_question(self, item: QuestionItem) -> None:
+        for listener in self._listeners:
+            listener("question", item)
+
     def emit_changed(self, what: str) -> None:
         for listener in self._listeners:
             listener("changed", what)
@@ -131,6 +140,13 @@ class HermesAdapter(abc.ABC):
 
     @abc.abstractmethod
     async def respond_approval(self, approval_id: str, choice: str) -> None: ...
+
+    @abc.abstractmethod
+    async def questions(self) -> list[QuestionItem]: ...
+
+    @abc.abstractmethod
+    async def answer_question(self, question_id: str, answers: list[str]) -> None:
+        """Passes on what the owner picked or typed. An empty list skips the question."""
 
     @abc.abstractmethod
     async def subagents(self) -> SubagentsData: ...

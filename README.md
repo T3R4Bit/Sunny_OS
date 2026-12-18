@@ -84,8 +84,8 @@ the app in the tray so idle and lock signals continue.
 
 Each merge to `main` publishes a new core image, `ghcr.io/t3r4bit/sunny-os-core:latest`, and the
 signed desktop installer, which is also on the
-[Releases page](https://github.com/T3R4Bit/Sunny_OS/releases). Both are public, so nothing needs
-signing in to.
+[Releases page](https://github.com/T3R4Bit/Sunny_OS/releases). The installer needs no
+sign-in, and neither does the image once its package is set to public on GitHub.
 
 ### Server (TrueNAS)
 

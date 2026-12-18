@@ -53,6 +53,7 @@ export interface WidgetData {
   shopping: S["ShoppingData"];
   agent: S["AgentData"];
   approvals: S["ApprovalsData"];
+  questions: S["QuestionsData"];
   readiness: S["ReadinessData"];
   weather: S["WeatherData"];
   money: S["MoneySnapshot"];

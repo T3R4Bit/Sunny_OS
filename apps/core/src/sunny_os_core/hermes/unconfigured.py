@@ -15,6 +15,7 @@ from ..schemas import (
     ModelResult,
     ProjectDetail,
     ProjectSummary,
+    QuestionItem,
     SessionCreated,
     SubagentOutput,
     SubagentsData,
@@ -44,6 +45,12 @@ class UnconfiguredHermes(HermesAdapter):
         _refuse()
 
     async def approvals(self) -> list[ApprovalItem]:
+        _refuse()
+
+    async def questions(self) -> list[QuestionItem]:
+        _refuse()
+
+    async def answer_question(self, question_id: str, answers: list[str]) -> None:
         _refuse()
 
     async def respond_approval(self, approval_id: str, choice: str) -> None:

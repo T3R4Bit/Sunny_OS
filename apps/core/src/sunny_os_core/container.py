@@ -60,6 +60,8 @@ from .schemas import (
     ComputeQueueData,
     EventsData,
     NetworkMap,
+    QuestionItem,
+    QuestionsData,
     SystemData,
     Tier,
     WeatherData,
@@ -291,6 +293,7 @@ class Core:
             lambda question: note_unanswered(self.db, self.clock, question),
         )
         self.hermes.on(self._on_hermes)
+        self.hermes.may_ask = lambda: not self.sleep.sleeping
         self.sleep.on_transition(self._on_transition)
         self._background: set[asyncio.Task] = set()
         self._refresh_queued: set[str] = set()
@@ -347,6 +350,9 @@ class Core:
         async def approvals():
             return ApprovalsData(pending=await self.hermes.approvals())
 
+        async def questions():
+            return QuestionsData(pending=await self.hermes.questions())
+
         async def readiness():
             data = self.health.today()
             if data.sleep_minutes is None and self.health.adapter.mode == "unconfigured":
@@ -387,6 +393,8 @@ class Core:
             Source("shopping", 60, shopping),
             Source("agent", 5, agent),
             Source("approvals", 10, approvals),
+            # An agent's own words, so not for a screen others can see.
+            Source("questions", 10, questions, kiosk=False),
             Source("readiness", 600, readiness),
             Source("weather", 900, weather_now),
             Source("money", 900, self.money.snapshot, "finance:read"),
@@ -665,11 +673,15 @@ class Core:
             elif payload.type == "session_end" and payload.session_id:
                 self.night.queue_summary(payload.profile, payload.session_id)
             self.refresh_soon("agent")
+        elif kind == "question" and isinstance(payload, QuestionItem):
+            where = f" in {payload.project}" if payload.project else ""
+            self._alert("important", f"Sunny has a question for you{where}")
         elif kind == "chat" and isinstance(payload, ChatDelta):
             self.bus.publish("chat", payload.model_dump(), scope="chat", chat=payload.session_id)
         elif kind == "changed":
             targets = {
                 "approvals": ("approvals",),
+                "questions": ("questions",),
                 "sessions": ("agent",),
                 "projects": ("activity",),
             }
