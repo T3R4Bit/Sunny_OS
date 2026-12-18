@@ -230,7 +230,9 @@ test("pi screen: check for update asks, and says it is waiting", async ({ page }
 
 test("sunny asks back, and an uncovered question goes to a chat", async ({ page }) => {
   await open(page, "/ask");
-  await page.getByLabel("Question about Sunny OS").fill("Which zebra or giraffe paints the fence lilac? Ask me first");
+  await page
+    .getByLabel("Question about Sunny OS")
+    .fill("Which zebra or giraffe paints the fence lilac? Ask me first");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await page.getByRole("button", { name: "Let Sunny work it out" }).click();
   await expect(page).toHaveURL(/\/chats\//);
