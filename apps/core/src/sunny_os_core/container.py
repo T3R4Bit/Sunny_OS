@@ -34,6 +34,7 @@ from .hermes.fixture import FixtureHermes
 from .hermes.real import RealHermes
 from .hermes.unconfigured import UnconfiguredHermes
 from .job_notices import JobNotices
+from .machines import MachineShares, MachineStore
 from .mail.service import MailService
 from .mail.source import FixtureMail, UnconfiguredMail
 from .money.adapter import MoneyAdapter, UnconfiguredMoney
@@ -221,6 +222,10 @@ class Core:
         )
         self.notes = HermesNotes(
             self.db, self.clock, self.hermes, settings.vault_dir, settings.secret_values
+        )
+        self.machines = MachineStore(self.db, self.clock, settings.secret_values)
+        self.machine_shares = MachineShares(
+            self.db, self.clock, self.hermes, self.machines, settings.profiles
         )
         self.debriefs = DebriefService(
             self.db,
@@ -553,6 +558,7 @@ class Core:
             self.capabilities.list(),
             online,
             self.capabilities.scrub,
+            self.machines.all(),
         )
 
     # ── compute ───────────────────────────────────────────────────────────────
@@ -695,6 +701,7 @@ class Core:
             await self.health.backfill_pressure()
             await self.health.scheduled_sync()
             await self.debriefs.prewarm()
+            await self.machine_shares.send_if_due()
             await self.notes.sync_if_due()
             # After the notes copy, so the vault it reads is up to date.
             await self.weekly.run_if_due()

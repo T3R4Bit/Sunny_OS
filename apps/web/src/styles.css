@@ -574,6 +574,25 @@ a {
   text-anchor: middle;
 }
 
+/* One login of a device, and the fields that edit it. */
+.login {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-hairline-strong);
+}
+
+.login-fields {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+}
+
+.split.tight {
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: var(--space-3);
+}
+
 /* ── alarms and to-dos ──────────────────────────────────────────────────── */
 
 .alarms {

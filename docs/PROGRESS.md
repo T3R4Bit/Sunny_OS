@@ -113,6 +113,21 @@ Context, Agents, Memory and History, voice behind its setting, and `GET /api/fac
 
 Not tried: voice with a real speech server or microphone, a real phone, a screen reader.
 
+## Devices and logins (2026-12-12, fixtures only)
+
+The owner's devices and their logins on the Network page, joined into the map and sent to Hermes as
+the `my-devices` skill.
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome on `apps`, `packages` and `e2e`; Ruff), typecheck (tsc, mypy) | Clean |
+| Python tests | 547 pass, 26 of them new |
+| Playwright, installed Chrome | `assistant` 13 (1 new) and the `network` page check pass. The rest not run locally |
+| Initial web JS | 96 KB gzipped |
+
+The importer was also run on the owner's real `tailscale status` and SSH config, in memory: 11
+devices and 5 logins, joined correctly. Not tried: writing the skill to a live Hermes.
+
 ## UI refresh (2026-12-08, fixtures only)
 
 A UI and UX pass over every page, on `feat/ui-refresh`: warm near-black neutrals, named tones,

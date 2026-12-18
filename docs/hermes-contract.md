@@ -133,8 +133,16 @@ All from `tui_gateway/contracts/events.py` unless noted.
 | `GET /api/analytics/usage?days=&profile=`                | `daily[]` (`day, input_tokens, output_tokens, estimated_cost, actual_cost, sessions, api_calls`), `tools`, `totals` | `analytics.py:115`; row shape `persistence/sqlite/conversation/usage_analytics.py:154`             |
 | `GET /api/cron/jobs`                                     | job list (Observer orbit markers)                                                                                   | `cron.py:778`                                                                                      |
 | `GET /api/plugins/kanban/board`                          | project board                                                                                                       | `plugins/kanban/dashboard/plugin_api.py:357`, mounted at `hermes_cli/web_server_dashboard.py:1409` |
+| `GET /api/skills/content?name=&profile=` | `content`; 404 when there is no such skill | `skills.py:459` (`v1.0.0`), `:453` (0.23.3) |
+| `POST /api/skills` | body `name`, `content`, `profile`; creates, 400 when refused | `skills.py:480` (`v1.0.0`), `:474` (0.23.3) |
+| `PUT /api/skills/content` | body `name`, `content`, `profile`; replaces the whole file, 400 when refused | `skills.py:495` (`v1.0.0`), `:489` (0.23.3) |
 
 All `web_routers` paths are under `hermes_cli/web_routers/`.
+
+A skill needs `name` and `description` frontmatter, a name matching `^[a-z0-9][a-z0-9._-]*$` and a
+description of at most 60 characters (`tools/skill_manager_tool.py:109`, `:169`;
+`agent/skill_utils.py:846`, at 0.23.3). When Hermes is set to scan agent-made skills, the text is
+scanned too and a blocked one answers 400. The two writes have not been tried on a live Hermes.
 
 ## To verify against the live server
 

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from ..adapters.weather import fixture_pressure
 from ..clock import iso, logging_day
 from ..hermes.fixture import PROJECTS
-from ..schemas import AgentEvent
+from ..schemas import AgentEvent, MachineIn, MachineLogin
 from ..sleep.engine import SleepEngine
 
 if TYPE_CHECKING:
@@ -27,6 +27,7 @@ TABLES = (
     "shopping",
     "mail",
     "facts",
+    "machines",
     "local_events",
     "dumps",
     "research",
@@ -37,6 +38,29 @@ TABLES = (
     "health_days",
     "alerts",
     "kv",
+)
+
+
+#: The made-up homelab the network map is drawn from, as its owner would list it.
+MACHINES = (
+    MachineIn(
+        name="TrueNAS",
+        kind="server",
+        addresses=["nas.example.ts.net", "192.168.1.10"],
+        note="Storage, Hermes and Sunny OS",
+        logins=[
+            MachineLogin(user="sunny", port=22, kept_at="/opt/data/.ssh/nas_ed25519", sunny=True),
+            MachineLogin(user="admin", port=22, method="password", kept_at="Vaultwarden"),
+        ],
+    ),
+    MachineIn(
+        name="M-700",
+        kind="server",
+        addresses=["m700.example.ts.net"],
+        logins=[MachineLogin(user="owner", port=44, kept_at="~/.ssh/m700 on the laptop")],
+    ),
+    MachineIn(name="Laptop", kind="computer", addresses=["laptop.example.ts.net"]),
+    MachineIn(name="Phone", kind="phone", addresses=["phone.example.ts.net"]),
 )
 
 
@@ -151,6 +175,8 @@ async def seed(core: Core) -> bool:
             "VALUES (?,?,?,?, 'pending', ?)",
             (f"fx-fact-{index}", last_night.isoformat(), text, "preference", iso(now)),
         )
+    for machine in MACHINES:
+        core.machines.add(machine)
     # Facts already kept, for the workspace's Memory tab.
     for index, (text, kind, days) in enumerate(
         (
