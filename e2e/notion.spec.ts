@@ -320,12 +320,12 @@ test("quick add makes a note, a to-do or an event from anywhere", async ({ page 
   await open(page, "/health");
   await page.keyboard.press("c");
   const field = page.getByRole("textbox", { name: "What is it?" });
-  await field.fill("Haircut tomorrow 3pm to 4pm");
+  await field.fill("Trim the hedge tomorrow 3pm to 4pm");
   await expect(page.locator("dialog").getByRole("status")).toContainText("3:00 PM to 4:00 PM");
   // Closing by accident keeps what was typed.
   await page.keyboard.press("Escape");
   await page.keyboard.press("c");
-  await expect(field).toHaveValue("Haircut tomorrow 3pm to 4pm");
+  await expect(field).toHaveValue("Trim the hedge tomorrow 3pm to 4pm");
   await expect(page.locator("dialog").getByRole("status")).toContainText("3:00 PM");
   await field.press("Enter");
   await page.getByRole("button", { name: "Event added. Open" }).click();
