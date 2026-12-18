@@ -650,6 +650,12 @@ class PageStore:
             kept = self.db.one("SELECT updated_at FROM pages WHERE path = ?", (path,))
             self.db.run("UPDATE page_history SET path = ? WHERE path = ?", (at, path))
             self.db.run("UPDATE tasks SET project = ? WHERE project = ?", (at, path))
+            # A block approved in a debrief names its event, so that it can be taken back.
+            self.db.run(
+                "UPDATE cards SET payload = json_set(payload, '$.page', ?) "
+                "WHERE json_extract(payload, '$.page') = ?",
+                (at, path),
+            )
             self._forget(path)
             self._changed.add(path)
             self._moved[path] = at
