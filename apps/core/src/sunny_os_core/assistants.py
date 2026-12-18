@@ -277,7 +277,8 @@ def build(core: Core) -> MCPServer:
     @server.tool(annotations=CHANGE)
     async def trash_page(path: PagePath) -> str:
         """Moves a page, an event or a whole folder to the trash. The owner can restore it."""
-        await work(lambda: core.pages.trash(path), changes=True)
+        who = CALLER.get()
+        await work(lambda: core.pages.trash(path, who), changes=True)
         return f"Moved {path} to the trash."
 
     @server.tool(annotations=READ)

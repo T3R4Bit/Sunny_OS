@@ -1,5 +1,5 @@
 /** One value of a page, shown and edited the way its kind asks for. */
-import { ago, Tag } from "@sunny-os/ui";
+import { ago, Button, Tag } from "@sunny-os/ui";
 import { useEffect, useId, useState } from "react";
 import { confirmLink } from "../lib/core";
 import { Link } from "../lib/router";
@@ -99,8 +99,18 @@ export function Cell({
               {page.icon} {page.title}
             </Link>
           )}
-          {editable && (
-            <PageInput label={label} value={page ? "" : text} rows={rows} onChange={onChange} />
+          {editable && page && (
+            <Button
+              size="sm"
+              tone="ghost"
+              aria-label={`Clear ${label}`}
+              onClick={() => onChange(null)}
+            >
+              Clear
+            </Button>
+          )}
+          {editable && !page && (
+            <PageInput label={label} value={text} rows={rows} onChange={onChange} />
           )}
         </span>
       );

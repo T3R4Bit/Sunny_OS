@@ -97,6 +97,18 @@ def test_a_locked_page_is_the_owners_alone(store):
     store.append("Will", "more", "", "You")
 
 
+def test_a_locked_page_is_not_moved_or_trashed_by_an_assistant(store):
+    store.create("", "Papers", "", "You")
+    store.create("Papers", "Will", "---\nlocked: true\n---\nText", "You")
+    for path in ("Papers/Will", "Papers"):
+        with pytest.raises(PageRefused, match="locked Papers/Will"):
+            store.trash(path, "Sunny")
+        with pytest.raises(PageRefused, match="locked Papers/Will"):
+            store.move(path, None, "Other", None, "Sunny")
+    assert store.move("Papers", None, "Files", None, "You") == "Files"
+    store.trash("Files")
+
+
 def test_duplicates_and_templates(store):
     store.create("templates", "Weekly", "---\nfavorite: true\nkind: week\n---\n## Plan\n", "You")
     assert store.from_template("templates/Weekly", "You") == "---\nkind: week\n---\n## Plan\n"

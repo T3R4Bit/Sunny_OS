@@ -69,8 +69,12 @@ test("a toggle opens and closes, and keeps how it was left", async ({ page }) =>
   await page.reload();
   await expect(editor(page)).toContainText("After");
   await expect(editor(page)).not.toContainText("Tent and stove");
+  // On a locked page it still opens to read, and the page itself stays as it was.
+  await more(page, "Lock");
+  await expect(editor(page)).toHaveAttribute("contenteditable", "false");
   await editor(page).getByRole("button", { name: "Open" }).click();
   await expect(editor(page)).toContainText("Tent and stove");
+  expect(await read(page, path)).toContain("> [!toggle]- Packing");
 });
 
 test("a table is edited in place", async ({ page }) => {
@@ -180,7 +184,8 @@ test("a page has an icon, a cover, favorites, a lock and an outline", async ({ p
   await open(page, at(path));
   await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
   await more(page, "Icon, cover and font");
-  await page.getByRole("button", { name: "Icon 🚀" }).click();
+  await page.getByRole("textbox", { name: "Icon" }).fill("🚀");
+  await page.getByRole("button", { name: "Use", exact: true }).click();
   await page.getByRole("button", { name: "Cover ember" }).click();
   await page.getByRole("button", { name: "Serif" }).click();
   await page.getByRole("button", { name: "Done" }).click();

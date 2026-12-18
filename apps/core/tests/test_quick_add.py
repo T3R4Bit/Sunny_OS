@@ -51,6 +51,13 @@ def test_notes_go_to_the_inbox_by_day(client, core, tokens):
     assert client.post("/api/pages/capture", json={"text": "x"}, headers=reader).status_code == 403
 
 
+def test_a_late_night_thought_belongs_to_the_day_that_is_ending(core, clock):
+    core.pages.root.mkdir(parents=True)
+    clock.set(at("2026-11-11 02:30"))
+    core.pages.capture("Cannot sleep", "You")
+    assert core.pages.page("Inbox").text == "## 2026-11-10\n\n- 02:30 Cannot sleep\n"
+
+
 def test_reading_a_line_changes_nothing(client, core, tokens):
     owner = tokens("web")
     before = len(core.pages.rows())

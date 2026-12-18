@@ -4,7 +4,13 @@
  * may not come from a view plugin.
  */
 import { syntaxTree } from "@codemirror/language";
-import { type EditorState, type Extension, type Range, StateField } from "@codemirror/state";
+import {
+  type EditorState,
+  type Extension,
+  type Range,
+  StateEffect,
+  StateField,
+} from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { readTable, writeTable } from "./blocks";
 import { propsEnd } from "./live";
@@ -313,6 +319,23 @@ class Label extends WidgetType {
   }
 }
 
+const flip = StateEffect.define<number>();
+
+/** Toggles a reader flipped on a page they cannot change, by where each begins. It is their view
+ * of the page only: nothing is written. */
+const flipped = StateField.define<readonly number[]>({
+  create: () => [],
+  update(list, tr) {
+    let next = tr.docChanged ? list.map((at) => tr.changes.mapPos(at)) : list;
+    for (const effect of tr.effects) {
+      if (!effect.is(flip)) continue;
+      const at = effect.value;
+      next = next.includes(at) ? next.filter((other) => other !== at) : [...next, at];
+    }
+    return next;
+  },
+});
+
 class Fold extends WidgetType {
   constructor(readonly open: boolean) {
     super();
@@ -330,7 +353,8 @@ class Fold extends WidgetType {
     button.addEventListener("click", () => {
       const line = view.state.doc.lineAt(view.posAtDOM(button));
       const found = CALLOUT.exec(line.text);
-      if (!found || view.state.readOnly) return;
+      if (!found) return;
+      if (view.state.readOnly) return view.dispatch({ effects: flip.of(line.from) });
       const at = line.from + found[1]!.length + found[2]!.length + 3;
       view.dispatch({
         changes: { from: at, to: at + found[3]!.length, insert: this.open ? "-" : "+" },
@@ -383,7 +407,7 @@ function build(state: EditorState, files: Files): DecorationSet {
         const start = first.from + found[1]!.length;
         const end = first.from + found[0].length;
         if (toggle) {
-          const open = found[3] !== "-";
+          const open = (found[3] !== "-") !== state.field(flipped).includes(first.from);
           out.push(Decoration.replace({ widget: new Fold(open) }).range(first.from, end));
           if (!open && last.number > first.number && !on(first.to + 1, last.to)) {
             out.push(gone.range(first.to + 1, last.to));
@@ -422,11 +446,13 @@ function build(state: EditorState, files: Files): DecorationSet {
 
 export function richBlocks(files: Files): Extension {
   return [
+    flipped,
     StateField.define<DecorationSet>({
       create: (state) => build(state, files),
       update(value, tr) {
         const parsed = syntaxTree(tr.startState) !== syntaxTree(tr.state);
-        return tr.docChanged || tr.selection || parsed ? build(tr.state, files) : value;
+        const turned = tr.effects.some((effect) => effect.is(flip));
+        return tr.docChanged || tr.selection || parsed || turned ? build(tr.state, files) : value;
       },
       provide: (field) => [
         EditorView.decorations.from(field),
