@@ -29,7 +29,7 @@ not type into one.
        image: searxng/searxng:latest
        restart: unless-stopped
        ports:
-         - "100.123.58.119:8888:8080"
+         - "100.64.0.10:8888:8080"
        volumes:
          - /mnt/tank/searxng:/etc/searxng
        security_opt:
@@ -41,7 +41,7 @@ not type into one.
 3. Where core runs:
 
    ```sh
-   SUNNY_OS_SEARCH_URL=http://caliop-truenas.wahoo-sidewinder.ts.net:8888
+   SUNNY_OS_SEARCH_URL=http://nas.example.ts.net:8888
    SUNNY_OS_RESEARCH_ALLOWLIST=en.wikipedia.org
    ```
 

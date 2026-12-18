@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lets the Pi screen be updated from Sunny OS. Run on the Pi, beside pi-update.py:
-#   bash pi-updater.sh https://<core-host>.wahoo-sidewinder.ts.net
+#   bash pi-updater.sh https://<core-host>.example.ts.net
 # It asks for an updater key (`core pair --name pi-updater --preset updater`) without showing it.
 # Run it again after changing pi-update.py: the updater never replaces itself.
 # Undo: sudo systemctl disable --now sunny-os-update.timer && sudo rm -r /etc/sunny-os

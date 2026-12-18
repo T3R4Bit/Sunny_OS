@@ -11,7 +11,7 @@ tailscale serve --bg --https=443 http://127.0.0.1:8787
 tailscale serve status
 ```
 
-Open `https://<host>.wahoo-sidewinder.ts.net/`. In `deploy/.env` keep:
+Open `https://<host>.example.ts.net/`. In `deploy/.env` keep:
 
 ```sh
 SUNNY_OS_BIND=127.0.0.1
@@ -30,7 +30,7 @@ host's address, so set `SUNNY_OS_BIND` to the host's tailnet IP and use option B
 
 ## Option B: Nginx Proxy Manager
 
-1. Get a certificate for the host name: `tailscale cert <host>.wahoo-sidewinder.ts.net`, then add
+1. Get a certificate for the host name: `tailscale cert <host>.example.ts.net`, then add
    it as a custom certificate.
 2. Add a proxy host that forwards to core's address and port 8787, with **Websockets Support** on.
 3. Set `SUNNY_OS_TRUSTED_PROXIES` to the address Nginx Proxy Manager connects from, and nothing
@@ -39,7 +39,7 @@ host's address, so set `SUNNY_OS_BIND` to the host's tailnet IP and use option B
 
 ## Check
 
-From a tailnet device `curl https://<host>.wahoo-sidewinder.ts.net/api/health` returns
+From a tailnet device `curl https://<host>.example.ts.net/api/health` returns
 `{"ok":true}`. From a device off the tailnet it must not connect. If a tailnet device gets
 `403 source address not allowed`, core is seeing the proxy's address: fix
 `SUNNY_OS_TRUSTED_PROXIES`.

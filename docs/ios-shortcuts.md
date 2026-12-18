@@ -10,7 +10,7 @@ Four personal automations tell Sunny OS about Sleep Focus and the wake-up alarm.
 - Create a key that can send signals and nothing else: Settings → Sign-ins and keys → type
   **iPhone shortcuts (signals only)**, or `core pair --name iphone --preset phone`. Copy it to the
   phone; it is shown once.
-- Note your address: `https://<core-host>.wahoo-sidewinder.ts.net/api/signals`
+- Note your address: `https://<core-host>.example.ts.net/api/signals`
 
 ## One shortcut to reuse
 
