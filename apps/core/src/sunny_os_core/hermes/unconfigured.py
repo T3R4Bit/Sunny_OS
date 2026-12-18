@@ -121,6 +121,9 @@ class UnconfiguredHermes(HermesAdapter):
     async def notes(self) -> NotesRead:
         _refuse()
 
+    async def save_skill(self, profile: str, name: str, content: str, marker: str) -> None:
+        _refuse()
+
     async def usage(self, days: int) -> Usage:
         _refuse()
 

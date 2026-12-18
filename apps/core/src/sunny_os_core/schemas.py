@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import ipaddress
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 
 class Model(BaseModel):
@@ -48,6 +49,36 @@ class DesktopUpdate(Model):
     #: Empty when this core was built without a desktop installer.
     version: str | None = None
     signature: str | None = None
+
+
+UpdateStatus = Literal[
+    "running", "current", "skipped", "updated", "reverted", "revert_failed", "error"
+]
+
+
+class ServerUpdateRun(Model):
+    """One run of the server's update script. Times are in seconds."""
+
+    started_at: str
+    finished_at: str | None = None
+    status: UpdateStatus
+    from_version: str = ""
+    to_version: str = ""
+    pull_s: float | None = None
+    restart_s: float | None = None
+    #: From the restart to the first of the healthy answers in a row.
+    boot_s: float | None = None
+    revert_s: float | None = None
+    total_s: float | None = None
+    error: str = ""
+
+
+class ServerUpdates(Model):
+    #: False until the update script on the server has written its first result.
+    configured: bool = False
+    last: ServerUpdateRun | None = None
+    #: Finished runs, newest first, at most ten.
+    history: list[ServerUpdateRun] = []
 
 
 class KeyRequest(Model):
@@ -1106,6 +1137,8 @@ class NetworkHost(Model):
     #: From system metrics; None when this machine reports none.
     online: bool | None = None
     services: list[NetworkService]
+    #: Set when the owner listed this machine themself.
+    machine_id: str | None = None
 
 
 class NetworkMap(Model):
@@ -1389,3 +1422,167 @@ WS_MODELS: list[type[BaseModel]] = [
     SleepState,
     ReminderChange,
 ]
+
+
+# ── the owner's devices and logins ────────────────────────────────────────────
+
+#: One line of the owner's text.
+MachineText = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=200, pattern=r"^[^\r\n]*$")
+]
+#: A host name or IP address: no scheme, user, port or path.
+MachineAddress = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, max_length=253, pattern=r"^[A-Za-z0-9][A-Za-z0-9.:_-]*$"
+    ),
+]
+MachineKind = Literal[
+    "router",
+    "switch",
+    "access_point",
+    "server",
+    "computer",
+    "phone",
+    "tablet",
+    "tv",
+    "display",
+    "other",
+]
+#: A short name the owner gives a device, network or what runs on a device.
+MachineName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^\r\n]*$"),
+]
+#: Core's id for a device or network, or ``internet`` for where the internet comes in.
+MachineRef = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=40, pattern=r"^[a-z0-9-]*$")
+]
+INTERNET = "internet"
+
+
+def _subnet(value: str) -> str:
+    if not value:
+        return value
+    try:
+        return str(ipaddress.ip_network(value, strict=False))
+    except ValueError as error:
+        raise ValueError("a subnet is written like 192.168.1.0/24") from error
+
+
+LinkMedium = Literal["cable", "wifi", "vpn"]
+#: The negotiated speed of a cable. Empty when not known, or not a cable.
+LinkSpeed = Literal["", "100M", "1G", "2.5G", "5G", "10G", "25G"]
+
+
+class MachineUplink(Model):
+    """What a device is plugged into, or reaches over Wi-Fi or a VPN."""
+
+    #: Another device's id, or ``internet`` for the modem or router the internet comes in on.
+    to: Annotated[MachineRef, StringConstraints(min_length=1)]
+    medium: LinkMedium = "cable"
+    speed: LinkSpeed = ""
+
+
+class MachinePart(Model):
+    """A piece of a device's hardware: ``64 GB DDR4``, with ``ECC`` as its note."""
+
+    kind: Literal["cpu", "memory", "gpu", "network", "storage", "other"] = "other"
+    name: MachineName
+    note: MachineText = ""
+
+
+class MachineItem(Model):
+    """Something that runs or is kept on a device."""
+
+    kind: Literal["app", "vm", "container", "pool", "share"] = "app"
+    name: MachineName
+    #: Where it answers, written as the owner likes: ``192.168.1.20``, ``:8096``. No spaces.
+    address: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=100, pattern=r"^\S*$")
+    ] = ""
+    note: MachineText = ""
+
+
+class LocalNetworkIn(Model):
+    """One of the owner's networks: the LAN, or a VLAN. Empty ``id`` for a new one."""
+
+    id: MachineRef = ""
+    name: Annotated[MachineName, StringConstraints(max_length=40)]
+    subnet: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=50), AfterValidator(_subnet)
+    ] = ""
+    vlan: int | None = Field(default=None, ge=1, le=4094)
+    note: MachineText = ""
+
+
+class LocalNetwork(LocalNetworkIn):
+    id: Annotated[MachineRef, StringConstraints(min_length=1)]
+
+
+class LocalNetworksIn(Model):
+    networks: list[LocalNetworkIn] = Field(default_factory=list, max_length=16)
+
+
+class LocalNetworks(Model):
+    networks: list[LocalNetwork]
+
+
+class MachineLogin(Model):
+    """How to sign in to a device. Says where the key or password is kept, never what it is."""
+
+    user: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=64, pattern=r"^[^\s:@/]+$")
+    ]
+    port: int = Field(22, ge=1, le=65535)
+    method: Literal["key", "password", "other"] = "key"
+    kept_at: MachineText = ""
+    note: MachineText = ""
+    #: Whether Sunny may use this login. Otherwise it is only told that it exists.
+    sunny: bool = False
+
+
+class MachineIn(Model):
+    name: MachineName
+    kind: MachineKind = "computer"
+    addresses: list[MachineAddress] = Field(min_length=1, max_length=6)
+    note: MachineText = ""
+    logins: list[MachineLogin] = Field(default_factory=list, max_length=12)
+    #: The maker and model, or "Custom build".
+    model: MachineText = ""
+    #: The operating system and its version.
+    os: MachineText = ""
+    #: The id of the network it sits on, from the owner's networks.
+    network: MachineRef = ""
+    uplink: MachineUplink | None = None
+    #: Sunny OS core runs on this device. At most one device says so.
+    core: bool = False
+    hardware: list[MachinePart] = Field(default_factory=list, max_length=12)
+    items: list[MachineItem] = Field(default_factory=list, max_length=40)
+
+
+class Machine(MachineIn):
+    id: str
+
+
+class MachineShare(Model):
+    """Whether Sunny has the list as it is now."""
+
+    state: Literal["empty", "waiting", "sent", "failed"]
+    sent_at: str | None = None
+    error: str = ""
+
+
+class MachineList(Model):
+    machines: list[Machine]
+    networks: list[LocalNetwork] = Field(default_factory=list)
+    share: MachineShare
+
+
+class MachineImportIn(Model):
+    text: str = Field(min_length=1, max_length=40_000)
+
+
+class MachineImport(Model):
+    added: list[str]
+    updated: list[str]

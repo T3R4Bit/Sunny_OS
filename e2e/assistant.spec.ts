@@ -1,4 +1,4 @@
-/** Asking Sunny, the network map and the Project Wizard, on fixtures. */
+/** Asking Sunny, the network diagram and map, and the Project Wizard, on fixtures. */
 import { expect, open, test } from "./helpers";
 
 test("ask: says what is not connected and quotes the docs", async ({ page }) => {
@@ -35,14 +35,54 @@ test("weekly check: run now, and read what it found", async ({ page }) => {
   await page.screenshot({ path: "docs/screenshots/weekly-check.png" });
 });
 
-test("network map: hosts and their services, from settings", async ({ page }) => {
+test("network diagram: each device under what it connects to, with what core calls", async ({
+  page,
+}) => {
   await open(page, "/network");
-  await expect(page.getByRole("img", { name: /Core connected to/ })).toBeVisible();
-  const nas = page.locator('[data-host="TrueNAS"]');
+  const diagram = page.getByRole("img", { name: /^Network diagram of 9 devices and the internet/ });
+  await expect(diagram).toBeVisible();
+  const nas = diagram.locator('[data-card="TrueNAS"]');
+  await expect(nas).toContainText("Jellyfin");
   await expect(nas).toContainText("Hermes");
-  await expect(page.locator('[data-host="This machine"]')).toContainText("Vault");
-  await nas.scrollIntoViewIfNeeded();
+  await expect(nas).toContainText("Sunny OS");
+  await expect(diagram.locator('[data-card="Phone"]')).toBeVisible();
+  await expect(page.getByRole("region", { name: "Networks" })).toContainText("192.168.40.0/24");
+  await page.screenshot({ path: "docs/screenshots/network-diagram.png" });
+
+  const map = page.locator('[data-host="TrueNAS"]');
+  await expect(map).toContainText("Hermes");
+  await expect(map).toContainText("Vault");
+  await map.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "docs/screenshots/network-map.png" });
+});
+
+test("network diagram: a device's connection and contents, edited from the list", async ({
+  page,
+}) => {
+  await open(page, "/network");
+  const panel = page.locator(".panel", {
+    has: page.getByRole("heading", { name: "Devices and logins" }),
+  });
+  const row = panel.locator('[data-device="Phone"]');
+  const dialog = page.getByRole("dialog");
+  await row.getByRole("button", { name: "Edit" }).click();
+  const choose = (name: string) => dialog.getByRole("combobox", { name, exact: true });
+  await choose("Connects to").selectOption({ label: "Access point" });
+  await choose("By").selectOption({ label: "Wi-Fi" });
+  await choose("Network").selectOption({ label: "LAN" });
+  await dialog.getByText("Runs and keeps").click();
+  await dialog.getByRole("button", { name: "Add app, VM or pool" }).click();
+  await dialog.getByRole("textbox", { name: "Name", exact: true }).last().fill("Home app");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(row).toContainText("Connects to Access point over Wi-Fi, on LAN");
+  await expect(page.locator('[data-card="Phone"]')).toContainText("Home app");
+
+  await panel.getByRole("button", { name: "Networks" }).click();
+  await dialog.getByRole("button", { name: "Add network" }).click();
+  await dialog.getByRole("textbox", { name: "Name", exact: true }).last().fill("Guest");
+  await dialog.getByRole("spinbutton", { name: "VLAN" }).last().fill("30");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("region", { name: "Networks" })).toContainText("Guest");
 });
 
 test("compute queue: each server's lane, idle between calls", async ({ page }) => {
@@ -61,6 +101,39 @@ test("network map: read again after an integration check", async ({ page }) => {
   const again = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/network");
   await page.getByRole("button", { name: "Check now" }).click();
   expect((await again).ok()).toBe(true);
+});
+
+test("devices and logins: import, change, and Sunny gets the list", async ({ page }) => {
+  await open(page, "/network");
+  const panel = page.locator(".panel", {
+    has: page.getByRole("heading", { name: "Devices and logins" }),
+  });
+  await expect(panel.locator('[data-device="TrueNAS"]')).toContainText("Sunny may use");
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "docs/screenshots/devices.png" });
+
+  await panel.getByRole("button", { name: "Import" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("textbox")
+    .fill(
+      "100.64.0.31 spare-box owner@ linux active\nHost spare-agent\n  HostName 100.64.0.31\n  User agent\n  Port 44",
+    );
+  await dialog.getByRole("button", { name: "Import" }).click();
+  const spare = panel.locator('[data-device="spare-box"]');
+  await expect(spare).toContainText("agent :44");
+  await expect(spare).toContainText("yours only");
+  await expect(page.locator('[data-host="spare-box"]')).toBeVisible();
+
+  await spare.getByRole("button", { name: "Edit" }).click();
+  await dialog.getByRole("checkbox", { name: "Sunny may use this login" }).check();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(spare).toContainText("Sunny may use");
+  await expect(panel.getByRole("status")).toContainText("Sunny has this list");
+
+  await spare.getByRole("button", { name: "Delete" }).click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(spare).toHaveCount(0);
 });
 
 test("project wizard: three questions make one folder", async ({ page }) => {

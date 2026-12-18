@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   done_at TEXT, source TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS shopping (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, done_at TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS machines (
+  id TEXT PRIMARY KEY, body TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS mail (
   message_id TEXT PRIMARY KEY, sender_name TEXT NOT NULL, sender_address TEXT NOT NULL,
   subject TEXT NOT NULL, sent_at TEXT NOT NULL, summary TEXT NOT NULL, category TEXT NOT NULL,

@@ -687,6 +687,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Machines */
+        get: operations["machines_api_machines_get"];
+        put?: never;
+        /** Add Machine */
+        post: operations["add_machine_api_machines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Machines
+         * @description The pasted text is read once and not kept.
+         */
+        post: operations["import_machines_api_machines_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Networks
+         * @description Replaces the whole list. Devices on a network that is taken out are left on none.
+         */
+        put: operations["set_networks_api_machines_networks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share Machines
+         * @description Send Sunny the list now. Core also does this by itself soon after a change.
+         */
+        post: operations["share_machines_api_machines_share_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/{machine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Machine */
+        put: operations["update_machine_api_machines__machine_id__put"];
+        post?: never;
+        /** Delete Machine */
+        delete: operations["delete_machine_api_machines__machine_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mail": {
         parameters: {
             query?: never;
@@ -1494,6 +1590,23 @@ export interface paths {
         put?: never;
         /** Toggle Task */
         post: operations["toggle_task_api_tasks__task_id__toggle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Server Updates */
+        get: operations["server_updates_api_updates_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2596,6 +2709,60 @@ export interface components {
              */
             tool_started_at: string | null;
         };
+        /** LocalNetwork */
+        LocalNetwork: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Subnet
+             * @default
+             */
+            subnet: string;
+            /** Vlan */
+            vlan?: number | null;
+        };
+        /**
+         * LocalNetworkIn
+         * @description One of the owner's networks: the LAN, or a VLAN. Empty ``id`` for a new one.
+         */
+        LocalNetworkIn: {
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Subnet
+             * @default
+             */
+            subnet: string;
+            /** Vlan */
+            vlan?: number | null;
+        };
+        /** LocalNetworks */
+        LocalNetworks: {
+            /** Networks */
+            networks: components["schemas"]["LocalNetwork"][];
+        };
+        /** LocalNetworksIn */
+        LocalNetworksIn: {
+            /** Networks */
+            networks?: components["schemas"]["LocalNetworkIn"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -2629,6 +2796,233 @@ export interface components {
             token?: string | null;
             /** Trusted */
             trusted?: string | null;
+        };
+        /** Machine */
+        Machine: {
+            /** Addresses */
+            addresses: string[];
+            /**
+             * Core
+             * @default false
+             */
+            core: boolean;
+            /** Hardware */
+            hardware?: components["schemas"]["MachinePart"][];
+            /** Id */
+            id: string;
+            /** Items */
+            items?: components["schemas"]["MachineItem"][];
+            /**
+             * Kind
+             * @default computer
+             * @enum {string}
+             */
+            kind: "router" | "switch" | "access_point" | "server" | "computer" | "phone" | "tablet" | "tv" | "display" | "other";
+            /** Logins */
+            logins?: components["schemas"]["MachineLogin"][];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Name */
+            name: string;
+            /**
+             * Network
+             * @default
+             */
+            network: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Os
+             * @default
+             */
+            os: string;
+            uplink?: components["schemas"]["MachineUplink"] | null;
+        };
+        /** MachineImport */
+        MachineImport: {
+            /** Added */
+            added: string[];
+            /** Updated */
+            updated: string[];
+        };
+        /** MachineImportIn */
+        MachineImportIn: {
+            /** Text */
+            text: string;
+        };
+        /** MachineIn */
+        MachineIn: {
+            /** Addresses */
+            addresses: string[];
+            /**
+             * Core
+             * @default false
+             */
+            core: boolean;
+            /** Hardware */
+            hardware?: components["schemas"]["MachinePart"][];
+            /** Items */
+            items?: components["schemas"]["MachineItem"][];
+            /**
+             * Kind
+             * @default computer
+             * @enum {string}
+             */
+            kind: "router" | "switch" | "access_point" | "server" | "computer" | "phone" | "tablet" | "tv" | "display" | "other";
+            /** Logins */
+            logins?: components["schemas"]["MachineLogin"][];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Name */
+            name: string;
+            /**
+             * Network
+             * @default
+             */
+            network: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Os
+             * @default
+             */
+            os: string;
+            uplink?: components["schemas"]["MachineUplink"] | null;
+        };
+        /**
+         * MachineItem
+         * @description Something that runs or is kept on a device.
+         */
+        MachineItem: {
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Kind
+             * @default app
+             * @enum {string}
+             */
+            kind: "app" | "vm" | "container" | "pool" | "share";
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** MachineList */
+        MachineList: {
+            /** Machines */
+            machines: components["schemas"]["Machine"][];
+            /** Networks */
+            networks?: components["schemas"]["LocalNetwork"][];
+            share: components["schemas"]["MachineShare"];
+        };
+        /**
+         * MachineLogin
+         * @description How to sign in to a device. Says where the key or password is kept, never what it is.
+         */
+        MachineLogin: {
+            /**
+             * Kept At
+             * @default
+             */
+            kept_at: string;
+            /**
+             * Method
+             * @default key
+             * @enum {string}
+             */
+            method: "key" | "password" | "other";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Port
+             * @default 22
+             */
+            port: number;
+            /**
+             * Sunny
+             * @default false
+             */
+            sunny: boolean;
+            /** User */
+            user: string;
+        };
+        /**
+         * MachinePart
+         * @description A piece of a device's hardware: ``64 GB DDR4``, with ``ECC`` as its note.
+         */
+        MachinePart: {
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind: "cpu" | "memory" | "gpu" | "network" | "storage" | "other";
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * MachineShare
+         * @description Whether Sunny has the list as it is now.
+         */
+        MachineShare: {
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "waiting" | "sent" | "failed";
+        };
+        /**
+         * MachineUplink
+         * @description What a device is plugged into, or reaches over Wi-Fi or a VPN.
+         */
+        MachineUplink: {
+            /**
+             * Medium
+             * @default cable
+             * @enum {string}
+             */
+            medium: "cable" | "wifi" | "vpn";
+            /**
+             * Speed
+             * @default
+             * @enum {string}
+             */
+            speed: "" | "100M" | "1G" | "2.5G" | "5G" | "10G" | "25G";
+            /** To */
+            to: string;
         };
         /** MailData */
         MailData: {
@@ -2792,6 +3186,8 @@ export interface components {
         NetworkHost: {
             /** Address */
             address: string;
+            /** Machine Id */
+            machine_id?: string | null;
             /** Name */
             name: string;
             /** Online */
@@ -3416,6 +3812,60 @@ export interface components {
              * @default
              */
             unit: string;
+        };
+        /**
+         * ServerUpdateRun
+         * @description One run of the server's update script. Times are in seconds.
+         */
+        ServerUpdateRun: {
+            /** Boot S */
+            boot_s?: number | null;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * From Version
+             * @default
+             */
+            from_version: string;
+            /** Pull S */
+            pull_s?: number | null;
+            /** Restart S */
+            restart_s?: number | null;
+            /** Revert S */
+            revert_s?: number | null;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "current" | "skipped" | "updated" | "reverted" | "revert_failed" | "error";
+            /**
+             * To Version
+             * @default
+             */
+            to_version: string;
+            /** Total S */
+            total_s?: number | null;
+        };
+        /** ServerUpdates */
+        ServerUpdates: {
+            /**
+             * Configured
+             * @default false
+             */
+            configured: boolean;
+            /**
+             * History
+             * @default []
+             */
+            history: components["schemas"]["ServerUpdateRun"][];
+            last?: components["schemas"]["ServerUpdateRun"] | null;
         };
         /** SessionCreated */
         SessionCreated: {
@@ -5207,6 +5657,211 @@ export interface operations {
             };
         };
     };
+    machines_api_machines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineList"];
+                };
+            };
+        };
+    };
+    add_machine_api_machines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Machine"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_machines_api_machines_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineImport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_networks_api_machines_networks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalNetworksIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalNetworks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_machines_api_machines_share_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineShare"];
+                };
+            };
+        };
+    };
+    update_machine_api_machines__machine_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                machine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_machine_api_machines__machine_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                machine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mail_api_mail_get: {
         parameters: {
             query?: never;
@@ -6638,6 +7293,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    server_updates_api_updates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerUpdates"];
                 };
             };
         };

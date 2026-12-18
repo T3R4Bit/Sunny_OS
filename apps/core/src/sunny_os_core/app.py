@@ -24,9 +24,11 @@ from .routes import (
     debrief,
     desktop,
     foundation,
+    machines,
     mail,
     pi,
     subagents,
+    updates,
     workspace,
     ws,
 )
@@ -69,9 +71,11 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         alerts.router,
         assistant.router,
         foundation.router,
+        machines.router,
         pi.router,
         mail.router,
         desktop.router,
+        updates.router,
         money_router,
         ws.router,
     ):

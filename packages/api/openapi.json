@@ -2532,6 +2532,136 @@
         "title": "LiveSession",
         "type": "object"
       },
+      "LocalNetwork": {
+        "properties": {
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "subnet": {
+            "default": "",
+            "maxLength": 50,
+            "title": "Subnet",
+            "type": "string"
+          },
+          "vlan": {
+            "anyOf": [
+              {
+                "maximum": 4094.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vlan"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LocalNetwork",
+        "type": "object"
+      },
+      "LocalNetworkIn": {
+        "description": "One of the owner's networks: the LAN, or a VLAN. Empty ``id`` for a new one.",
+        "properties": {
+          "id": {
+            "default": "",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "subnet": {
+            "default": "",
+            "maxLength": 50,
+            "title": "Subnet",
+            "type": "string"
+          },
+          "vlan": {
+            "anyOf": [
+              {
+                "maximum": 4094.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vlan"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "LocalNetworkIn",
+        "type": "object"
+      },
+      "LocalNetworks": {
+        "properties": {
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/LocalNetwork"
+            },
+            "title": "Networks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "networks"
+        ],
+        "title": "LocalNetworks",
+        "type": "object"
+      },
+      "LocalNetworksIn": {
+        "properties": {
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/LocalNetworkIn"
+            },
+            "maxItems": 16,
+            "title": "Networks",
+            "type": "array"
+          }
+        },
+        "title": "LocalNetworksIn",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "client": {
@@ -2652,6 +2782,510 @@
           "fixtures"
         ],
         "title": "LoginResult",
+        "type": "object"
+      },
+      "Machine": {
+        "properties": {
+          "addresses": {
+            "items": {
+              "maxLength": 253,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9.:_-]*$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "core": {
+            "default": false,
+            "title": "Core",
+            "type": "boolean"
+          },
+          "hardware": {
+            "items": {
+              "$ref": "#/components/schemas/MachinePart"
+            },
+            "maxItems": 12,
+            "title": "Hardware",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MachineItem"
+            },
+            "maxItems": 40,
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "default": "computer",
+            "enum": [
+              "router",
+              "switch",
+              "access_point",
+              "server",
+              "computer",
+              "phone",
+              "tablet",
+              "tv",
+              "display",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "logins": {
+            "items": {
+              "$ref": "#/components/schemas/MachineLogin"
+            },
+            "maxItems": 12,
+            "title": "Logins",
+            "type": "array"
+          },
+          "model": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "network": {
+            "default": "",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "Network",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "os": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Os",
+            "type": "string"
+          },
+          "uplink": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineUplink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "addresses",
+          "id"
+        ],
+        "title": "Machine",
+        "type": "object"
+      },
+      "MachineImport": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "updated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Updated",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "updated"
+        ],
+        "title": "MachineImport",
+        "type": "object"
+      },
+      "MachineImportIn": {
+        "properties": {
+          "text": {
+            "maxLength": 40000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "MachineImportIn",
+        "type": "object"
+      },
+      "MachineIn": {
+        "properties": {
+          "addresses": {
+            "items": {
+              "maxLength": 253,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9.:_-]*$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Addresses",
+            "type": "array"
+          },
+          "core": {
+            "default": false,
+            "title": "Core",
+            "type": "boolean"
+          },
+          "hardware": {
+            "items": {
+              "$ref": "#/components/schemas/MachinePart"
+            },
+            "maxItems": 12,
+            "title": "Hardware",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MachineItem"
+            },
+            "maxItems": 40,
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "default": "computer",
+            "enum": [
+              "router",
+              "switch",
+              "access_point",
+              "server",
+              "computer",
+              "phone",
+              "tablet",
+              "tv",
+              "display",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "logins": {
+            "items": {
+              "$ref": "#/components/schemas/MachineLogin"
+            },
+            "maxItems": 12,
+            "title": "Logins",
+            "type": "array"
+          },
+          "model": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Model",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "network": {
+            "default": "",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "Network",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "os": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Os",
+            "type": "string"
+          },
+          "uplink": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineUplink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "addresses"
+        ],
+        "title": "MachineIn",
+        "type": "object"
+      },
+      "MachineItem": {
+        "description": "Something that runs or is kept on a device.",
+        "properties": {
+          "address": {
+            "default": "",
+            "maxLength": 100,
+            "pattern": "^\\S*$",
+            "title": "Address",
+            "type": "string"
+          },
+          "kind": {
+            "default": "app",
+            "enum": [
+              "app",
+              "vm",
+              "container",
+              "pool",
+              "share"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MachineItem",
+        "type": "object"
+      },
+      "MachineList": {
+        "properties": {
+          "machines": {
+            "items": {
+              "$ref": "#/components/schemas/Machine"
+            },
+            "title": "Machines",
+            "type": "array"
+          },
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/LocalNetwork"
+            },
+            "title": "Networks",
+            "type": "array"
+          },
+          "share": {
+            "$ref": "#/components/schemas/MachineShare"
+          }
+        },
+        "required": [
+          "machines",
+          "share"
+        ],
+        "title": "MachineList",
+        "type": "object"
+      },
+      "MachineLogin": {
+        "description": "How to sign in to a device. Says where the key or password is kept, never what it is.",
+        "properties": {
+          "kept_at": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Kept At",
+            "type": "string"
+          },
+          "method": {
+            "default": "key",
+            "enum": [
+              "key",
+              "password",
+              "other"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          },
+          "port": {
+            "default": 22,
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "sunny": {
+            "default": false,
+            "title": "Sunny",
+            "type": "boolean"
+          },
+          "user": {
+            "maxLength": 64,
+            "pattern": "^[^\\s:@/]+$",
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "title": "MachineLogin",
+        "type": "object"
+      },
+      "MachinePart": {
+        "description": "A piece of a device's hardware: ``64 GB DDR4``, with ``ECC`` as its note.",
+        "properties": {
+          "kind": {
+            "default": "other",
+            "enum": [
+              "cpu",
+              "memory",
+              "gpu",
+              "network",
+              "storage",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MachinePart",
+        "type": "object"
+      },
+      "MachineShare": {
+        "description": "Whether Sunny has the list as it is now.",
+        "properties": {
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "state": {
+            "enum": [
+              "empty",
+              "waiting",
+              "sent",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "MachineShare",
+        "type": "object"
+      },
+      "MachineUplink": {
+        "description": "What a device is plugged into, or reaches over Wi-Fi or a VPN.",
+        "properties": {
+          "medium": {
+            "default": "cable",
+            "enum": [
+              "cable",
+              "wifi",
+              "vpn"
+            ],
+            "title": "Medium",
+            "type": "string"
+          },
+          "speed": {
+            "default": "",
+            "enum": [
+              "",
+              "100M",
+              "1G",
+              "2.5G",
+              "5G",
+              "10G",
+              "25G"
+            ],
+            "title": "Speed",
+            "type": "string"
+          },
+          "to": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[a-z0-9-]*$",
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "title": "MachineUplink",
         "type": "object"
       },
       "MailData": {
@@ -3045,6 +3679,17 @@
           "address": {
             "title": "Address",
             "type": "string"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
           },
           "name": {
             "title": "Name",
@@ -4826,6 +5471,144 @@
           "points"
         ],
         "title": "Series",
+        "type": "object"
+      },
+      "ServerUpdateRun": {
+        "description": "One run of the server's update script. Times are in seconds.",
+        "properties": {
+          "boot_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boot S"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "from_version": {
+            "default": "",
+            "title": "From Version",
+            "type": "string"
+          },
+          "pull_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pull S"
+          },
+          "restart_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart S"
+          },
+          "revert_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revert S"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "current",
+              "skipped",
+              "updated",
+              "reverted",
+              "revert_failed",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "to_version": {
+            "default": "",
+            "title": "To Version",
+            "type": "string"
+          },
+          "total_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total S"
+          }
+        },
+        "required": [
+          "started_at",
+          "status"
+        ],
+        "title": "ServerUpdateRun",
+        "type": "object"
+      },
+      "ServerUpdates": {
+        "properties": {
+          "configured": {
+            "default": false,
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "history": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ServerUpdateRun"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServerUpdateRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ServerUpdates",
         "type": "object"
       },
       "SessionCreated": {
@@ -7911,6 +8694,264 @@
         ]
       }
     },
+    "/api/machines": {
+      "get": {
+        "operationId": "machines_api_machines_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Machines",
+        "tags": [
+          "machines"
+        ]
+      },
+      "post": {
+        "operationId": "add_machine_api_machines_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Machine"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Machine",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
+    "/api/machines/import": {
+      "post": {
+        "description": "The pasted text is read once and not kept.",
+        "operationId": "import_machines_api_machines_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineImport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Machines",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
+    "/api/machines/networks": {
+      "put": {
+        "description": "Replaces the whole list. Devices on a network that is taken out are left on none.",
+        "operationId": "set_networks_api_machines_networks_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalNetworksIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalNetworks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Networks",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
+    "/api/machines/share": {
+      "post": {
+        "description": "Send Sunny the list now. Core also does this by itself soon after a change.",
+        "operationId": "share_machines_api_machines_share_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineShare"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Share Machines",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
+    "/api/machines/{machine_id}": {
+      "delete": {
+        "operationId": "delete_machine_api_machines__machine_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "machine_id",
+            "required": true,
+            "schema": {
+              "title": "Machine Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Machine",
+        "tags": [
+          "machines"
+        ]
+      },
+      "put": {
+        "operationId": "update_machine_api_machines__machine_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "machine_id",
+            "required": true,
+            "schema": {
+              "title": "Machine Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Machine",
+        "tags": [
+          "machines"
+        ]
+      }
+    },
     "/api/mail": {
       "get": {
         "operationId": "mail_api_mail_get",
@@ -9698,6 +10739,27 @@
         "summary": "Toggle Task",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/updates": {
+      "get": {
+        "operationId": "server_updates_api_updates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerUpdates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Server Updates",
+        "tags": [
+          "updates"
         ]
       }
     },

@@ -113,6 +113,37 @@ Context, Agents, Memory and History, voice behind its setting, and `GET /api/fac
 
 Not tried: voice with a real speech server or microphone, a real phone, a screen reader.
 
+## Network diagram (2026-12-13, fixtures only)
+
+The homelab drawn on the Network page from the device list: networks, what each device connects to
+and how, hardware, what runs on it, and the device Sunny OS runs on.
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome, Ruff), typecheck (tsc, mypy) | Clean |
+| Python tests | 562 pass, 15 of them new |
+| TypeScript tests | 67 pass, 10 of them new (the layout) |
+| Playwright, installed Chrome, against a fixture core on port 8796 | `assistant` 14 (1 new) and `pages` 23 pass |
+| Initial web JS | 96 KB gzipped |
+
+Port 8788 was taken by another run, so the suites ran against a separate core with
+`SUNNY_OS_E2E_URL`. Not tried: the owner's real lab, a phone, a screen reader.
+
+## Devices and logins (2026-12-12, fixtures only)
+
+The owner's devices and their logins on the Network page, joined into the map and sent to Hermes as
+the `my-devices` skill.
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome on `apps`, `packages` and `e2e`; Ruff), typecheck (tsc, mypy) | Clean |
+| Python tests | 547 pass, 26 of them new |
+| Playwright, installed Chrome | `assistant` 13 (1 new) and the `network` page check pass. The rest not run locally |
+| Initial web JS | 96 KB gzipped |
+
+The importer was also run on the owner's real `tailscale status` and SSH config, in memory: 11
+devices and 5 logins, joined correctly. Not tried: writing the skill to a live Hermes.
+
 ## UI refresh (2026-12-08, fixtures only)
 
 A UI and UX pass over every page, on `feat/ui-refresh`: warm near-black neutrals, named tones,
@@ -128,6 +159,22 @@ sections and a phone menu. No API or core change.
 | Python, Rust, Docker, desktop | Not run: nothing outside the web client changed |
 
 Not tried: a real phone or tablet (only emulated sizes), a screen reader, and the desktop app.
+
+## Updates (2026-12-12 and 13, fixtures and stand-ins)
+
+The desktop app asks to update when it starts. The server updates from a script on the NAS that
+times the update and goes back when the new version is not healthy.
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome), typecheck (tsc, mypy) | Clean |
+| Unit tests (Vitest, pytest) | 60 and 539 pass |
+| Playwright, installed Chrome | `desktop` 3 new pass, with a stand-in desktop shell; `flows` 24 and the `settings` page pass |
+| `sunny_update.py` | 10 tests on a stand-in NAS: current, updated and timed, reverted and skipped next time, failed revert, failed deploy, redeploy fallback, refused pull, link safety, install |
+| Core reading results | 8 tests: history, notices once and only when fresh, the route |
+| `server-update.sh` (Compose) | In a throwaway clone: rebuilds only on a new commit, and retries after a failed build |
+
+Not tried: the real desktop app, anything on the live NAS, the first release upload.
 
 ## Hermes 1.0 gateway wire (2026-12-10, stand-in only)
 

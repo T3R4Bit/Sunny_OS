@@ -56,6 +56,32 @@ puts it in the core image pushed to `ghcr.io/t3r4bit/sunny-os-core`. The desktop
 from core and checks the signature before running it. Alternative: Tauri's updater plugin, which
 would need a public download host or new crates.
 
+**The repository and its downloads are public** (2026-12-12, owner's request), so the server and a
+new desktop install fetch updates without a registry or GitHub sign-in. Each merge to main also
+attaches the installer to a GitHub release. Secrets stay out of the repository as before; the whole
+history was searched for keys and tokens before the change and held only test values.
+
+**The desktop app asks at start** (2026-12-12, owner's request). It offers a newer version once
+each time it starts, and "Not now" keeps the one it has. It still takes the installer from core
+rather than GitHub, so it never runs ahead of the server it talks to. Alternative: the app
+checking GitHub directly, which could install a client newer than core.
+
+**The server updates itself from a script on the NAS, with a timed revert** (2026-12-13, owner's
+request: Sunny starts its own updates, they are timed, and a version that does not come up is
+undone). Core and Hermes share one TrueNAS app and restart together, so neither can watch an
+update through to the end; `deploy/sunny_update.py` runs on the NAS as a TrueNAS cron job instead.
+Sunny starts that job with `cronjob.run` through the login it already has, so it gains no new
+rights on the NAS, and the owner's schedule runs the same job. Each update pins core to an image
+digest in the app's compose file, because TrueNAS may pull again on a redeploy and a retagged
+image would not survive that. A version counts as up after three healthy answers in a row from
+inside its container; past five minutes the script saves the logs, goes back to the previous
+digest and records the failed one so it is never tried again. Results are files the script writes:
+core reads them through a read-only mount and sends the notice, and Sunny reads a copy in Hermes's
+data folder, written so a link placed there is replaced, not followed. "Fixing" stops at going
+back and keeping the failed version's logs for a person or Sunny to diagnose; nothing changes the
+code by itself. Alternatives: Hermes and core as separate apps, so Hermes could run the update (a
+second app to manage), or a sidecar with the Docker socket (root on the NAS from inside the app).
+
 **Hermes job outcomes are relayed by core** (2026-12-08, owner's request: all notifications through
 Home Assistant). Core reads the job list every five minutes and sends the name and outcome, not the
 report. Alternative: a Home Assistant channel inside Hermes, which its dashboard does not list.
@@ -409,6 +435,50 @@ not register the project with Hermes, whose API for that has not been checked.
 are shown, never the rest of an address. Whether a host is on the tailnet, the LAN or the internet
 is judged from its name or address without a lookup. It needs `read` and is closed to the kiosk.
 Alternative: read the Tailscale and TrueNAS APIs, which is the later "live systems awareness" item.
+
+**The owner lists their devices and logins** (2026-12-12). Sunny's knowledge of them was spread over
+its memory and two skills, and part of it was wrong. The list lives in core and is edited on the
+Network page; a device joins a machine core already calls when an address or name matches. Reading
+it needs `chat`, changing it `admin`, and it is closed to the kiosk and to keys.
+
+**A login says where its secret is kept, never the secret.** Whatever Sunny reads also reaches the
+model provider, and the plan keeps secrets in Vaultwarden. Text holding a private key or one of
+core's own secrets is refused; another password typed into a field cannot be recognised.
+
+**Sunny gets the list as a Hermes skill,** `my-devices`, so chats, schedules and messaging channels
+all read the same one. Core owns that skill and overwrites it, and leaves a skill of that name alone
+if core did not write it. Alternatives: adding the list to each chat's first message (misses other
+channels and fills the thread) or an MCP server (more to run and sign in to).
+
+**Each login is "Sunny may use" or "yours only",** and an imported one starts as yours only. This is
+an instruction to the model, not enforcement: the key on the device decides what is possible.
+
+**The diagram is drawn from the device list** (2026-12-13). Each device says what it connects to
+(another device, or the internet for the router), by cable, Wi-Fi or a VPN, and a cable's speed.
+The diagram is a tree from the internet down; devices that list no connection, and hosts core calls
+that are not listed, sit in a band below. Model, system, hardware and what runs on a device are
+typed in. Nothing is scanned, as before. Alternative: an editor where cards are dragged into place,
+like homelab-diagram, whose picture is kept by hand and goes stale when the lab changes.
+
+**Colour says health, not network.** The r/homelab style colours each VLAN; Sunny OS's accents are
+semantic. Networks are named on each card and in a table, lines are neutral, offline is red and the
+device Sunny OS runs on is outlined in orange. Line width is a cable's speed; Wi-Fi is dotted and a
+VPN dashed.
+
+**One device is where core runs.** Ticking it on a device takes it off any other. Core's own folders
+then show on that device, in the diagram and the map, instead of on "This machine".
+
+**Devices with nothing under them wrap into rows of three**, reached down a line beside the rows, so
+the diagram stays about one panel wide. It shrinks to fit down to three quarters of its size, then
+scrolls. Sizes come from line heights and a text width estimate, not from the page, so the layout
+is a pure function with tests.
+
+**Networks are one list, replaced whole.** A device sits on one network; removing a network leaves
+its devices on none. Deleting a device leaves those that connected through it with no connection.
+Connections that would loop are refused.
+
+**Sunny's copy says more**: model and system, network, what a device connects to and what runs on
+it, so it knows where things are. Hardware is left out.
 
 ## Speech
 

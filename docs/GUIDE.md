@@ -20,7 +20,7 @@ core.
 | Mail | Short summaries of outside messages, with suspicious ones marked. Only a sample mailbox so far: reading a real one is not built |
 | Observer | A live picture of agent activity |
 | Ask | Questions about Sunny OS |
-| Network | A drawing of what core talks to, and how busy each reporting machine is |
+| Network | Your devices and their logins, a drawing of them and what core talks to, and how busy each reporting machine is |
 | Alarms | One-time alarms and reminders with typed times |
 | Projects | Hermes projects and sessions |
 | Money | Balances and spending, read only |
@@ -85,6 +85,37 @@ until you wake. Repeating alarms are not built.
 Sunny OS pushes through the Home Assistant companion app. Set the values listed in Setup needed,
 restart core and use Send test in Settings. Alarms are sent as critical alerts, which bypass silent
 and Do Not Disturb.
+
+## Devices and logins
+
+The Network page lists your devices: name, addresses, what each is for, and its logins. A login is a
+user name, a port, how it signs in and where its key or password is kept, for example Vaultwarden or
+a key file's path. Never type the password or key itself: Sunny OS does not store it.
+
+Import reads what `tailscale status` prints, an SSH config, or both pasted together. It joins
+entries that share an address and keeps what you already wrote.
+
+Sunny gets the list as a Hermes skill called `my-devices` a few seconds after each change, and the
+panel says whether that worked. It holds for every chat and scheduled job. Tick "Sunny may use this
+login" for the ones Sunny may sign in with; the key must be on the machine Hermes runs on. Sunny is
+told the other logins exist and not to use them. That is an instruction, not a lock: what a key can
+do is set on the device. The model Sunny runs on sees the list.
+
+## The network diagram
+
+The top of the Network page draws your lab: the internet, then each device under what it connects
+to. In a device's form, "Connects to" is the device it is plugged into, or the internet for your
+router. "By" says cable, Wi-Fi or VPN, and "Speed" is a cable's negotiated speed: thicker lines are
+faster. Wi-Fi is dotted and a VPN dashed. Devices that list no connection sit in a band at the
+bottom, with anything core calls that is not in your list.
+
+A card shows the model, addresses, network, system, hardware, what runs on it, and what core calls
+there and whether it answered. "online" and "offline" come from system metrics, so only machines
+that report metrics have them. Tick "Sunny OS runs on this device" on the machine core runs on; its
+card is outlined in orange and holds core's folders.
+
+Networks, in the devices panel, lists your LAN and VLANs with their subnets; each device can sit on
+one. Nothing is scanned: the diagram shows what you typed and what core's settings say.
 
 ## Hermes notes in Obsidian
 

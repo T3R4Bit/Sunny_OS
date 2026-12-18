@@ -1,4 +1,5 @@
-"""Which machines core talks to, worked out from its own settings. Nothing is scanned.
+"""Which machines core talks to, worked out from its own settings, and the devices the owner
+listed. Nothing is scanned.
 
 Only a host name and port leave this module. The rest of an address (a user, a path, a query, a
 topic or a webhook) can hold a secret and is dropped.
@@ -7,12 +8,19 @@ topic or a webhook) can hold a secret and is dropped.
 from __future__ import annotations
 
 import ipaddress
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from .config import Settings
-from .schemas import Capability, NetworkHost, NetworkMap, NetworkScope, NetworkService
+from .schemas import (
+    Capability,
+    Machine,
+    NetworkHost,
+    NetworkMap,
+    NetworkScope,
+    NetworkService,
+)
 
 TAILNET = (
     ipaddress.ip_network("100.64.0.0/10"),
@@ -59,6 +67,10 @@ def host_scope(host: str) -> NetworkScope:
 
 def _numeric(name: str) -> bool:
     return name.isdigit() or name.startswith("0x")
+
+
+def _is_address(name: str) -> bool:
+    return name.replace(".", "").isdigit() or ":" in name
 
 
 def address(url: str) -> tuple[str, int | None] | None:
@@ -116,6 +128,7 @@ def build(
     capabilities: list[Capability],
     online: dict[str, bool],
     scrub: Callable[[str], str],
+    machines: Sequence[Machine] = (),
 ) -> NetworkMap:
     """``online`` is the latest word on each machine that reports metrics, by its label."""
     known = {c.id: c for c in capabilities}
@@ -155,8 +168,7 @@ def build(
         scope = host_scope(name)
         key = "" if scope == "core" else name.lower()
         if key not in hosts:
-            is_address = name.replace(".", "").isdigit() or ":" in name
-            short = name if is_address or scope == "internet" else name.split(".")[0]
+            short = name if _is_address(name) or scope == "internet" else name.split(".")[0]
             hosts[key] = NetworkHost(
                 name=scrub(endpoint.label or short), address=scrub(name), scope=scope, services=[]
             )
@@ -166,11 +178,55 @@ def build(
     for service in FOLDERS:
         add("", service, None)
 
+    for machine in machines:
+        _place(machine, hosts)
+
     ordered = sorted(
-        (h for key, h in hosts.items() if h.services or not key),
+        (h for key, h in hosts.items() if h.services or h.machine_id or not key),
         key=lambda h: (SCOPES.index(h.scope), h.name.lower()),
     )
     return NetworkMap(
         hosts=ordered,
         unplaced=[c.name for c in capabilities if c.id not in placed],
     )
+
+
+def _place(machine: Machine, hosts: dict[str, NetworkHost]) -> None:
+    """Put a listed device on the map, joined with what core already calls on it.
+
+    Core may know one machine by several addresses; the owner's list says they are the same. The
+    device marked as core's own is drawn where core runs.
+    """
+    names = {machine.name.lower(), *(a.lower() for a in machine.addresses)}
+
+    def same(key: str, host: NetworkHost) -> bool:
+        if key in names:
+            return True
+        # ``nas.example.ts.net`` is the device Tailscale calls ``nas``.
+        near = host.scope in ("tailnet", "lan") and not _is_address(key)
+        return near and (key.split(".")[0] in names or host.name.lower() in names)
+
+    found = [k for k, h in hosts.items() if k and not h.machine_id and same(k, h)]
+    # Core's own folders join the device the owner says core runs on, which keeps its own name.
+    if machine.core and "" in hosts and not hosts[""].machine_id:
+        found.append("")
+    if not found:
+        scope = host_scope(machine.addresses[0])
+        key = "" if scope == "core" else machine.addresses[0].lower()
+        if key not in hosts:
+            hosts[key] = NetworkHost(
+                name=machine.name, address=machine.addresses[0], scope=scope, services=[]
+            )
+        found = [key]
+    host, *others = (hosts[k] for k in found)
+    for key, other in zip(found[1:], others, strict=True):
+        host.services += other.services
+        if other.online is not None:
+            host.online = bool(host.online or other.online)
+        del hosts[key]
+    if found[0] or machine.core:
+        host.name = machine.name
+    if machine.core:
+        host.scope = "core"
+        host.address = host.address or machine.addresses[0]
+    host.machine_id = machine.id

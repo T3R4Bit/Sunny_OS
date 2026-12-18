@@ -1,21 +1,20 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-11.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-13.
 
 ## Where things stand
 
 - Core runs on TrueNAS from `ghcr.io/t3r4bit/sunny-os-core:latest`, in the `sunny-os` app beside
   Hermes 0.23.3, and answers on port 8787 over the tailnet. Each merge to main publishes a new image
   and desktop installer; restarting the TrueNAS app pulls the image.
-- **Hermes has no model provider key** (checked 2026-12-11), so chats cannot answer and its nightly
-  jobs stop with `blocked_config`. The owner has to add the key in Hermes.
+- Hermes answers through the owner's Codex sign-in since 2026-12-11 (`openai-codex`), a stopgap
+  until local models.
 - The project was called Parhelion until 2026-11-28 and is now Sunny OS. Sunny is still the
   assistant; Sunny OS is the app.
 - A source check against the installed 0.23.3 is in [hermes-compat.md](hermes-compat.md).
 - Hermes 1.0 (2026-12-08) changed the chat wire. Core speaks both the old and the new one and picks
   per connection, so upgrading the Hermes image needs no setting. Tested against stand-ins only.
-- Next job: add the provider key, then try a prompt, streaming and an approval from Sunny OS. The
-  owner also decides on Hermes approvals (below). The speech server is planned in
+- Next job: try an approval from Sunny OS. The speech server is planned in
   [deploy/speech.md](../deploy/speech.md) and not installed.
 
 ## Hermes live test (2026-12-07)
@@ -31,10 +30,32 @@ screens were not exercised.
   `/tmp` that does not exist and asked for nothing. Its `default` profile has
   `approvals.mode: off` and `approvals.timeout: 0` (read from `/api/config`). Turning them on
   needs both changed: by the v0.23.4 source, `off` approves everything and a timeout of 0 expires
-  a prompt at once. `smart` and 300 are that source's defaults. Nothing was changed.
+  a prompt at once. `smart` and 300 are that source's defaults. They are on since: on 2026-12-12
+  the live settings read `smart`, 300 and `cron_mode: deny`. An approval is still untried.
 - `llm.oneshot` returned clean JSON with the default 800 tokens. With 20 tokens it returned the
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
+
+## Updates and the public repository (2026-12-12 and 13)
+
+Built on `feat/startup-update`.
+
+- The repository is public, and so is the core image. Each merge to main also puts the installer on
+  the Releases page (`release.yml`, job `github-release`).
+- Server: `deploy/sunny_update.py`, installed on the NAS with the one line in the README's
+  "Updates", runs as the TrueNAS cron job "Sunny OS update". It pins core to an image digest,
+  times the update and goes back after five minutes without three healthy answers. Results:
+  `last.json` and `history.jsonl` beside it; core reads them (`server_updates.py`,
+  `GET /api/updates`, Settings > About) and Sunny reads `/opt/data/sunny-os-update.json`.
+- Sunny: the skill in `deploy/hermes/sunny-os-update` says how to start the job and read the
+  result. Not installed in Hermes yet.
+- `deploy/server-update.sh` is now for a Docker Compose checkout only.
+- Desktop: `apps/web/src/shell/StartupUpdate.tsx` asks once per start. `Dialog` now focuses a child
+  marked `data-autofocus` once it is open. React's `autoFocus` fires while the dialog is still
+  closed, so Confirm's Cancel had not been focused first as intended.
+- Not verified: anything on the live NAS (`app.config`, `app.update`, `cronjob.run`, the NAS's
+  Python), and the first `github-release` run. The API calls were checked against the TrueNAS
+  25.04 and 25.10 reference only.
 
 ## Foundation phase (2026-11-29)
 
@@ -91,6 +112,30 @@ Built on `feat/sunny-workspace`, on top of `feat/ui-refresh` (pull request 30). 
   in `workspace/model.ts` with tests.
 - Core gained `GET /api/facts` for the Memory tab, and allows the microphone for its own pages.
 - Next: try voice with a speech server set up, and the workspace on a phone.
+
+## Network diagram (2026-12-13)
+
+Built on `feat/network-diagram`, which starts from `feat/device-map` (pull request 33). Run on
+fixtures and tests only.
+
+- `schemas.py` gained networks, a device's uplink, hardware and items, and `core`. `machines.py`
+  checks them and keeps the networks; `network.py` puts core's folders on the device marked `core`.
+- `apps/web/src/pages/diagram.ts` lays the diagram out (tests in `diagram.test.ts`);
+  `NetworkDiagram.tsx` draws it; `Devices.tsx` edits the new fields and the networks.
+- Next: type in the real lab once deployed. Then stage 2: a read-only TrueNAS key (pools, disks,
+  apps; HTTPS only, since TrueNAS revokes a key sent over HTTP) and a Tailscale `devices:core:read`
+  credential, and the change log. See "Network map" in [DECISIONS.md](DECISIONS.md).
+
+## Devices and logins (2026-12-12)
+
+Built on `feat/device-map`. Run on fixtures and tests; nothing was written to the live Hermes.
+
+- `machines.py` holds the list, the import and the text Sunny gets; `routes/machines.py` serves it;
+  `apps/web/src/pages/Devices.tsx` is the panel on the Network page.
+- `save_skill` is the only Hermes call that writes a skill. See "Network map" in
+  [DECISIONS.md](DECISIONS.md).
+- Next, once deployed: import the real devices, mark the logins Sunny may use, and ask Sunny in a
+  chat to correct its memory, which has an old NAS address and Pi user name.
 
 ## UI refresh (2026-12-08)
 
@@ -194,6 +239,8 @@ because missed days of air pressure cannot be backfilled.
 | 2026-11-29 | Compared the adapter with Hermes 0.23.3 source and fixed the profile and prompt problems |
 | 2026-12-08 | UI refresh: neutral tokens, shared states, shortcuts, Settings sections, phone menu |
 | 2026-12-10 | Sunny workspace: Chats rebuilt around the conversation, with a drawer and a side pane |
+| 2026-12-12 | Devices and logins on the Network page, sent to Hermes as the `my-devices` skill |
+| 2026-12-13 | Network diagram drawn from the device list |
 
 | 2026-12-07 | Live test against Hermes: prompt and events worked, no approval was asked for |
 

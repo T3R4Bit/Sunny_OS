@@ -34,6 +34,7 @@ from .hermes.fixture import FixtureHermes
 from .hermes.real import RealHermes
 from .hermes.unconfigured import UnconfiguredHermes
 from .job_notices import JobNotices
+from .machines import MachineShares, MachineStore
 from .mail.service import MailService
 from .mail.source import FixtureMail, UnconfiguredMail
 from .money.adapter import MoneyAdapter, UnconfiguredMoney
@@ -62,6 +63,7 @@ from .schemas import (
     WeatherData,
 )
 from .security import RateLimiter
+from .server_updates import UpdateNotices
 from .shopping import ShoppingStore
 from .sleep.engine import CANT_SLEEP, SLEEPING, Transition
 from .sleep.service import SleepService
@@ -222,6 +224,10 @@ class Core:
         self.notes = HermesNotes(
             self.db, self.clock, self.hermes, settings.vault_dir, settings.secret_values
         )
+        self.machines = MachineStore(self.db, self.clock, settings.secret_values)
+        self.machine_shares = MachineShares(
+            self.db, self.clock, self.hermes, self.machines, settings.profiles
+        )
         self.debriefs = DebriefService(
             self.db,
             self.clock,
@@ -248,6 +254,7 @@ class Core:
         )
         self.widgets = WidgetHub(self.db, self.clock, self.bus, self._sources())
         self.job_notices = JobNotices(self.db, self.clock, self.hermes, self.notifier)
+        self.update_notices = UpdateNotices(settings.update_dir, self.db, self.clock, self.notifier)
         self.capabilities = CapabilityRegistry(
             self.db,
             self.clock,
@@ -553,6 +560,7 @@ class Core:
             self.capabilities.list(),
             online,
             self.capabilities.scrub,
+            self.machines.all(),
         )
 
     # ── compute ───────────────────────────────────────────────────────────────
@@ -654,6 +662,7 @@ class Core:
                 self.spawn(self.capabilities.check_due())
                 self.spawn(self.mail.check_due())
                 self.spawn(self.job_notices.check_due())
+                self.spawn(self.update_notices.check_due())
                 today = self.clock.now().date()
                 if pruned != today:
                     pruned = today
@@ -695,6 +704,7 @@ class Core:
             await self.health.backfill_pressure()
             await self.health.scheduled_sync()
             await self.debriefs.prewarm()
+            await self.machine_shares.send_if_due()
             await self.notes.sync_if_due()
             # After the notes copy, so the vault it reads is up to date.
             await self.weekly.run_if_due()

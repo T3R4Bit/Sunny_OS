@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     web_dist: Path | None = Field(default=None, alias="SUNNY_OS_WEB_DIST")
     #: Where the release build puts the signed desktop installer and latest.json.
     desktop_dir: Path | None = Field(default=None, alias="SUNNY_OS_DESKTOP_DIR")
+    #: The server update script's results, mounted read-only (deploy/sunny_update.py).
+    update_dir: Path | None = Field(default=None, alias="SUNNY_OS_UPDATE_DIR")
     timezone: str = Field(default="America/New_York", alias="SUNNY_OS_TIMEZONE")
     allowed_cidrs: str = Field(default=DEFAULT_CIDRS, alias="SUNNY_OS_ALLOWED_CIDRS")
     trusted_proxies: str = Field(default="", alias="SUNNY_OS_TRUSTED_PROXIES")
@@ -90,7 +92,7 @@ class Settings(BaseSettings):
     research_max_fetches: int = Field(default=6, alias="SUNNY_OS_RESEARCH_MAX_FETCHES")
     readiness_weights: str = Field(default=DEFAULT_WEIGHTS, alias="SUNNY_OS_READINESS_WEIGHTS")
 
-    @field_validator("projects_dir", "docs_root", "desktop_dir", mode="before")
+    @field_validator("projects_dir", "docs_root", "desktop_dir", "update_dir", mode="before")
     @classmethod
     def _empty_is_unset(cls, value: object) -> object:
         return None if value == "" else value

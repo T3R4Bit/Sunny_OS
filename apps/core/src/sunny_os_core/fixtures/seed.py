@@ -10,7 +10,18 @@ from typing import TYPE_CHECKING
 from ..adapters.weather import fixture_pressure
 from ..clock import iso, logging_day
 from ..hermes.fixture import PROJECTS
-from ..schemas import AgentEvent
+from ..schemas import (
+    INTERNET,
+    AgentEvent,
+    LinkMedium,
+    LinkSpeed,
+    LocalNetworkIn,
+    MachineIn,
+    MachineItem,
+    MachineLogin,
+    MachinePart,
+    MachineUplink,
+)
 from ..sleep.engine import SleepEngine
 
 if TYPE_CHECKING:
@@ -27,6 +38,7 @@ TABLES = (
     "shopping",
     "mail",
     "facts",
+    "machines",
     "local_events",
     "dumps",
     "research",
@@ -38,6 +50,165 @@ TABLES = (
     "alerts",
     "kv",
 )
+
+
+#: The made-up homelab the network map is drawn from, as its owner would list it.
+NETWORKS = (
+    LocalNetworkIn(name="LAN", subnet="192.168.1.0/24", note="trusted"),
+    LocalNetworkIn(name="IoT", subnet="192.168.40.0/24", vlan=40, note="internet only"),
+)
+#: Each device with what it connects to (a name, or the internet), how, and its network.
+MACHINES: tuple[tuple[MachineIn, str, LinkMedium, LinkSpeed, str], ...] = (
+    (
+        MachineIn(
+            name="Router",
+            kind="router",
+            addresses=["192.168.1.1"],
+            model="UniFi Cloud Gateway Ultra",
+            os="UniFi OS 4.3",
+        ),
+        INTERNET,
+        "cable",
+        "1G",
+        "LAN",
+    ),
+    (
+        MachineIn(
+            name="Switch",
+            kind="switch",
+            addresses=["192.168.1.2"],
+            model="TP-Link TL-SG108-M2",
+            note="8 ports, 2.5G",
+        ),
+        "Router",
+        "cable",
+        "1G",
+        "LAN",
+    ),
+    (
+        MachineIn(
+            name="TrueNAS",
+            kind="server",
+            addresses=["nas.example.ts.net", "192.168.1.10"],
+            note="Storage, Hermes and Sunny OS",
+            model="Custom build",
+            os="TrueNAS 25.10",
+            core=True,
+            logins=[
+                MachineLogin(
+                    user="sunny", port=22, kept_at="/opt/data/.ssh/nas_ed25519", sunny=True
+                ),
+                MachineLogin(user="admin", port=22, method="password", kept_at="Vaultwarden"),
+            ],
+            hardware=[
+                MachinePart(kind="cpu", name="Ryzen 5 5600G", note="6 cores, 12 threads"),
+                MachinePart(kind="memory", name="64 GB DDR4"),
+                MachinePart(kind="storage", name="4x WD Red Plus 8 TB", note="RAIDZ1, tank"),
+                MachinePart(kind="storage", name="2x Samsung 980 1 TB", note="mirror, apps"),
+            ],
+            items=[
+                MachineItem(name="Sunny OS", address=":8787"),
+                MachineItem(name="Hermes", address=":9119"),
+                MachineItem(name="Jellyfin", address=":8096"),
+                MachineItem(name="Vaultwarden", address=":8222"),
+                MachineItem(kind="pool", name="tank", note="22 TB, 61% used"),
+                MachineItem(kind="share", name="media", note="SMB"),
+            ],
+        ),
+        "Switch",
+        "cable",
+        "2.5G",
+        "LAN",
+    ),
+    (
+        MachineIn(
+            name="M-700",
+            kind="server",
+            addresses=["m700.example.ts.net"],
+            model="Lenovo ThinkCentre M700 Tiny",
+            os="Debian 13",
+            logins=[MachineLogin(user="owner", port=44, kept_at="~/.ssh/m700 on the laptop")],
+            items=[
+                MachineItem(kind="container", name="Pi-hole", note="DNS for the LAN"),
+                MachineItem(kind="container", name="Uptime Kuma", address=":3001"),
+            ],
+        ),
+        "Switch",
+        "cable",
+        "1G",
+        "LAN",
+    ),
+    (
+        MachineIn(
+            name="LLM server",
+            kind="server",
+            addresses=["llm.example.ts.net"],
+            model="Custom build",
+            os="Ubuntu 24.04",
+            hardware=[
+                MachinePart(kind="cpu", name="Ryzen 7 7700"),
+                MachinePart(kind="gpu", name="RTX 3090", note="24 GB"),
+                MachinePart(kind="memory", name="64 GB DDR5"),
+            ],
+            items=[MachineItem(name="Ollama", address=":11434")],
+        ),
+        "Switch",
+        "cable",
+        "2.5G",
+        "LAN",
+    ),
+    (
+        MachineIn(
+            name="Home Assistant",
+            kind="server",
+            addresses=["homeassistant.example.ts.net", "192.168.40.5"],
+            model="Home Assistant Green",
+            os="Home Assistant OS 16",
+        ),
+        "Switch",
+        "cable",
+        "1G",
+        "IoT",
+    ),
+    (
+        MachineIn(
+            name="Access point",
+            kind="access_point",
+            addresses=["192.168.1.3"],
+            model="UniFi U6 Lite",
+        ),
+        "Switch",
+        "cable",
+        "1G",
+        "LAN",
+    ),
+    (
+        MachineIn(name="Laptop", kind="computer", addresses=["laptop.example.ts.net"]),
+        "Access point",
+        "wifi",
+        "",
+        "LAN",
+    ),
+    (
+        MachineIn(name="Phone", kind="phone", addresses=["phone.example.ts.net"]),
+        "",
+        "cable",
+        "",
+        "",
+    ),
+)
+
+
+def seed_machines(core: Core) -> None:
+    networks = {n.name: n.id for n in core.machines.set_networks(list(NETWORKS))}
+    made: dict[str, str] = {}
+    for entry, to, medium, speed, network in MACHINES:
+        uplink = None
+        if to:
+            target = INTERNET if to == INTERNET else made[to]
+            uplink = MachineUplink(to=target, medium=medium, speed=speed)
+        changes = {"uplink": uplink, "network": networks.get(network, "")}
+        made[entry.name] = core.machines.add(entry.model_copy(update=changes)).id
 
 
 async def seed(core: Core) -> bool:
@@ -151,6 +322,7 @@ async def seed(core: Core) -> bool:
             "VALUES (?,?,?,?, 'pending', ?)",
             (f"fx-fact-{index}", last_night.isoformat(), text, "preference", iso(now)),
         )
+    seed_machines(core)
     # Facts already kept, for the workspace's Memory tab.
     for index, (text, kind, days) in enumerate(
         (
