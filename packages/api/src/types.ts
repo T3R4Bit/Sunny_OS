@@ -74,6 +74,7 @@ export type ServerMessage =
   | { type: "chat"; seq: number; data: ChatDelta }
   | { type: "alert"; seq: number; data: AlertData }
   | { type: "reminders"; seq: number; data: S["ReminderChange"] }
+  | { type: "pages"; seq: number; data: S["PagesChanged"] }
   | { type: "hello" | "debrief" | "queue" | "pi" | "pong"; seq: number; data: unknown };
 
 /** Only `type` is required of a client. */

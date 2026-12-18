@@ -15,6 +15,8 @@ core.
 | --- | --- |
 | Dashboard | Widgets for sleep, readiness, weather, events, tasks, agents, approvals, money and system load. Press E to edit the layout |
 | Debrief | Morning and night debriefs, check-ins and the brain dump |
+| Workspace | Notes and projects as pages inside pages, with search, links, versions and a trash. See below |
+| Calendar | Sunny's own events by week, month or list, with linked calendars and due to-dos beside them |
 | To-dos | Add, edit and finish to-dos, or let the brain dump find them in free text |
 | Shopping | A shared shopping list: add several items at once, tick what you got |
 | Mail | Short summaries of outside messages, with suspicious ones marked. Only a sample mailbox so far: reading a real one is not built |
@@ -40,8 +42,8 @@ Press ? for the full list. Shortcuts pause while you type in a field or a dialog
 | Ctrl K (⌘ K on a Mac) | Command palette |
 | ? | Keyboard shortcuts |
 | / | Search this page, or open the palette |
-| G, then a letter | Go to a page: D Dashboard, B Debrief, O Observer, T To-dos, L Shopping, E Mail, A Alarms, H Health, M Money, C Chats, P Projects, S Subagents, Q Ask, N Network, comma Settings |
-| N | New chat, to-do, shopping item, alarm or project, on that page |
+| G, then a letter | Go to a page: W Workspace, K Calendar, D Dashboard, B Debrief, O Observer, T To-dos, L Shopping, E Mail, A Alarms, H Health, M Money, C Chats, P Projects, S Subagents, Q Ask, N Network, comma Settings |
+| N | New page, event, chat, to-do, shopping item, alarm or project, on that page |
 | Ctrl B (⌘ B on a Mac) | Hide or show the sidebar |
 | Ctrl . (⌘ . on a Mac) | In Chats: show or hide the context drawer |
 | Escape | In Chats: close the side pane |
@@ -50,6 +52,40 @@ Press ? for the full list. Shortcuts pause while you type in a field or a dialog
 | Enter, Shift Enter | In a chat: send, or start a new line |
 | / at the start of a message | In a chat: commands: /new, /ask, /split, /model, /rename, /move, /stop |
 | @ | In a chat: attach a server file |
+
+## Workspace and notes
+
+Every page is a markdown file in the vault, so Obsidian and any other editor can open it, and a
+change made there shows in Sunny OS within about ten seconds. Pages hold other pages to any depth.
+Writing, search and the calendar use no model, so they work when Hermes or the model is down.
+
+- **Write.** Type `/` for headings, to-dos, lists, quotes, code, a table or a date, and `[[` to link
+  a page. Bold, headings and links show as they will look; their marks return where the cursor is.
+  Clicking a link to a page that does not exist offers to make it.
+- **Save.** Pages save by themselves about a second after you stop typing. Without a connection the
+  text stays on that device and is sent later. When a page changed on two devices, both changes are
+  kept: merged, or, when the same lines changed, the second text becomes a page called "other
+  version".
+- **Projects.** A page in `projects` is a project. It has a status, its own to-dos, and a Memory
+  page (`__m.md`) that Sunny reads first.
+- **Versions and Trash.** Versions shows earlier texts of a page and can bring one back. Move to
+  trash keeps the files in the vault's `.trash` folder. Nothing is deleted by itself.
+- **Order.** Drag a page onto another to move it inside, or to the top edge of one to put it in
+  front. Renaming or moving a page updates every link to it.
+
+Each folder also gets a contents file, `__d.md`, with one line per page, so an assistant can read
+that instead of every page. Folders that Sunny OS writes itself (Hermes, Health checks and
+debriefs) can be read but not changed.
+
+## Calendar and events
+
+An event is also a page, in the `calendar` folder, so it can hold notes. It can repeat daily, on
+weekdays, weekly, every two weeks, monthly or yearly, and one day can be left out. Linked calendars
+(`SUNNY_OS_ICS_URLS`) show beside Sunny's own events in grey and are changed where they come from.
+Adding an event to Google Calendar from here is not built.
+
+**On your phone** makes a private address that the iPhone's Calendar app can subscribe to, so
+Sunny's events show there. The phone reads it only while Tailscale is connected.
 
 ## Asking Sunny
 

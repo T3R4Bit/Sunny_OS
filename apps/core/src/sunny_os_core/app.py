@@ -26,6 +26,7 @@ from .routes import (
     foundation,
     machines,
     mail,
+    pages,
     pi,
     subagents,
     updates,
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
         machines.router,
         pi.router,
         mail.router,
+        pages.router,
         desktop.router,
         updates.router,
         money_router,
@@ -98,7 +100,8 @@ def create_app(settings: Settings | None = None, core: Core | None = None) -> Fa
             hashed = target.parent.name == "assets"
             cache = "public, max-age=31536000, immutable" if hashed else "no-cache"
             return FileResponse(target, headers={"Cache-Control": cache})
-        if "." in path.rsplit("/", 1)[-1]:
+        # A workspace page may have a dot in its name; anything else with one is a missing file.
+        if "." in path.rsplit("/", 1)[-1] and not path.startswith("workspace/"):
             raise HTTPException(404, "not found")
         return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
 

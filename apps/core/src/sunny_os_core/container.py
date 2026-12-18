@@ -48,6 +48,8 @@ from .night.research import Fetcher
 from .notes import HermesNotes
 from .notify.channels import build_channels
 from .notify.service import Notifier
+from .pages.calendar import AllCalendars, SunnyCalendar
+from .pages.store import PageStore
 from .pi import PiUpdates
 from .reminders.service import ReminderService
 from .schemas import (
@@ -58,6 +60,7 @@ from .schemas import (
     ComputeQueueData,
     EventsData,
     NetworkMap,
+    PagesChanged,
     SystemData,
     Tier,
     WeatherData,
@@ -79,6 +82,8 @@ TICK_SECONDS = 5
 #: How late an alarm can be while core is running.
 ALARM_TICK_SECONDS = 1
 METRIC_EVERY = timedelta(minutes=5)
+#: How often the vault is looked over for pages changed outside Sunny OS.
+SCAN_SECONDS = 10
 
 
 def _same_server(first: str, second: str) -> bool:
@@ -228,11 +233,18 @@ class Core:
         self.machine_shares = MachineShares(
             self.db, self.clock, self.hermes, self.machines, settings.profiles
         )
+        # Fixtures keep to their own folder, so sample pages never land in the owner's vault.
+        self.pages = PageStore(
+            self.db,
+            self.clock,
+            settings.data_dir / "workspace" if fixtures else settings.vault_dir,
+        )
+        self.own_calendar = SunnyCalendar(self.pages, self.db, self.clock)
         self.debriefs = DebriefService(
             self.db,
             self.clock,
             settings.vault_dir,
-            self.calendar,
+            AllCalendars(self.own_calendar, self.calendar),
             self.weather,
             self.health,
             self.money,
@@ -240,6 +252,7 @@ class Core:
             self.sleep,
             self.checkins,
             self.dumps,
+            self.own_calendar,
         )
         self.activity = ActivityLog(self.db, self.clock, self.hermes, settings.profiles)
         self.stats = StatsService(
@@ -282,6 +295,7 @@ class Core:
         self.sleep.on_transition(self._on_transition)
         self._background: set[asyncio.Task] = set()
         self._refresh_queued: set[str] = set()
+        self._scanning = False
 
     def _build_hermes(self) -> HermesAdapter:
         s = self.settings
@@ -614,6 +628,32 @@ class Core:
 
             self.spawn(later())
 
+    def announce_pages(self) -> None:
+        """Tells open clients which pages changed. Events are pages, so their widget reads again."""
+        changed, moved, gone = self.pages.take_news()
+        if not (changed or moved or gone):
+            return
+        news = PagesChanged(
+            paths=sorted(changed)[:200],
+            moved=dict(sorted(moved.items())[:200]),
+            gone=sorted(gone)[:200],
+        )
+        self.bus.publish("pages", news.model_dump(), kiosk=False)
+        self.refresh_soon("events")
+
+    async def scan_pages(self) -> None:
+        """Picks up pages changed outside Sunny OS: in Obsidian, or over a file share."""
+        if self._scanning or not self.pages.root.is_dir():
+            return
+        self._scanning = True
+        try:
+            await asyncio.to_thread(self.pages.scan)
+            self.announce_pages()
+        except Exception:
+            log.exception("the vault could not be read")
+        finally:
+            self._scanning = False
+
     def _on_hermes(self, kind: str, payload: object) -> None:
         if kind == "agent" and isinstance(payload, AgentEvent):
             self.activity.record(payload)
@@ -654,9 +694,13 @@ class Core:
 
     async def _scheduler(self) -> None:
         pruned = None
+        scanned = 0.0
         while True:
             try:
                 self.sleep.tick()
+                if time.monotonic() - scanned >= SCAN_SECONDS:
+                    scanned = time.monotonic()
+                    self.spawn(self.scan_pages())
                 await self.widgets.poll_due(time.monotonic())
                 self.spawn(self._slow_jobs())
                 self.spawn(self.capabilities.check_due())
@@ -668,6 +712,7 @@ class Core:
                     pruned = today
                     self.activity.prune()
                     self.notifier.prune()
+                    self.pages.prune()
                     self.db.run(
                         "DELETE FROM problems WHERE day < ?",
                         ((today - timedelta(days=30)).isoformat(),),
@@ -717,6 +762,9 @@ class Core:
             from .fixtures.seed import seed
 
             await seed(self)
+        await self.scan_pages()
+        if self.pages.root.is_dir():
+            await asyncio.to_thread(self.debriefs.adopt_blocks)
         await self.hermes.start()
         self.notifier.recover()
         self._scheduler_task = asyncio.create_task(self._scheduler())

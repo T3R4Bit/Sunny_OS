@@ -160,6 +160,18 @@ sections and a phone menu. No API or core change.
 
 Not tried: a real phone or tablet (only emulated sizes), a screen reader, and the desktop app.
 
+## Workspace and calendar (2026-12-18, fixtures only)
+
+| Check | Result |
+| --- | --- |
+| Lint, typecheck (tsc, mypy) | Clean |
+| Unit tests (Vitest, pytest) | 72 web and 640 core, 25 and 60 of them new |
+| Playwright, installed Chrome | `workspace` 12 new pass: writing, the menus, links, a second device, no connection, rename, trash, projects, dragging, events, the phone feed and a phone-sized screen |
+| Initial web JS | 97 KB gzipped. The editor (194 KB) loads when a page is opened |
+
+Not tried: a real vault with many notes, Obsidian writing to the same folder at the same time, a real
+iPhone (writing, or subscribing to the feed) and the desktop app.
+
 ## Updates (2026-12-12 and 13, fixtures and stand-ins)
 
 The desktop app asks to update when it starts. The server updates from a script on the NAS that

@@ -1,6 +1,6 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-13.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-18.
 
 ## Where things stand
 
@@ -35,6 +35,18 @@ screens were not exercised.
 - `llm.oneshot` returned clean JSON with the default 800 tokens. With 20 tokens it returned the
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
+
+## Workspace and calendar (2026-12-18)
+
+Built on `feat/workspace-pages`. Run on fixtures only.
+
+- Core: `pages/` (`text.py` properties, links and merging; `paths.py` what a page may be called;
+  `store.py` files, index, versions, moving, trash; `calendar.py` events as pages) and
+  `routes/pages.py`. In fixture mode pages live in the data folder, never in the vault.
+- Web: `apps/web/src/notes/`. `session.ts` keeps one open page in step with core, `drafts.ts` keeps
+  unsent text on the device, `live.ts` is how markdown looks while it is edited.
+- The first start against a real vault writes a `__d.md` contents file into each of its folders.
+- The requests this comes from, and what is next: [PLAN.md](PLAN.md), "Requests, 2026-12-18".
 
 ## Updates and the public repository (2026-12-12 and 13)
 

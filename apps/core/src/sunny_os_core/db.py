@@ -100,6 +100,22 @@ CREATE TABLE IF NOT EXISTS chat_splits (
   title TEXT NOT NULL, parent_title TEXT NOT NULL, request_id TEXT NOT NULL,
   position INTEGER NOT NULL, created_at TEXT NOT NULL,
   UNIQUE (parent_id, request_id, position));
+-- An index of the markdown files in the vault. It can be rebuilt from them.
+CREATE TABLE IF NOT EXISTS pages (
+  path TEXT PRIMARY KEY, parent TEXT NOT NULL, summary TEXT NOT NULL, props TEXT NOT NULL,
+  version TEXT NOT NULL, mtime INTEGER NOT NULL, size INTEGER NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS page_links (
+  source TEXT NOT NULL, target TEXT NOT NULL, name TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS page_links_name ON page_links (name);
+CREATE INDEX IF NOT EXISTS page_links_source ON page_links (source);
+CREATE VIRTUAL TABLE IF NOT EXISTS page_search USING fts5(
+  path UNINDEXED, title, body, tokenize = 'porter unicode61');
+-- Earlier versions of pages. Minor ones lie between two saves of one sitting.
+CREATE TABLE IF NOT EXISTS page_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL, hash TEXT NOT NULL,
+  author TEXT NOT NULL, saved_at TEXT NOT NULL, text TEXT NOT NULL,
+  minor INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS page_history_path ON page_history (path, minor, id);
 """
 
 Row = dict[str, Any]
@@ -131,6 +147,9 @@ class Database:
             self._conn.execute("ALTER TABLE devices ADD COLUMN last_ip TEXT")
         if "layout_id" not in columns:
             self._conn.execute("ALTER TABLE devices ADD COLUMN layout_id TEXT")
+        columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(tasks)")}
+        if "project" not in columns:
+            self._conn.execute("ALTER TABLE tasks ADD COLUMN project TEXT NOT NULL DEFAULT ''")
 
     def close(self) -> None:
         with self._lock:

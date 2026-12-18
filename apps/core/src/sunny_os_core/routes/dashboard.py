@@ -96,14 +96,14 @@ def _due(body: TaskInput) -> str | None:
 
 @router.post("/tasks", response_model=Ok, dependencies=[Depends(require("chat"))])
 async def add_task(body: TaskInput, core: Core = Depends(get_core)) -> Ok:
-    core.tasks.add(body.title, _due(body))
+    core.tasks.add(body.title, _due(body), project=body.project or "")
     await core.widgets.refresh("tasks")
     return Ok()
 
 
 @router.put("/tasks/{task_id}", response_model=Ok, dependencies=[Depends(require("chat"))])
 async def edit_task(task_id: str, body: TaskInput, core: Core = Depends(get_core)) -> Ok:
-    if not core.tasks.update(task_id, body.title, _due(body)):
+    if not core.tasks.update(task_id, body.title, _due(body), body.project):
         raise HTTPException(404, "no such task")
     await core.widgets.refresh("tasks")
     return Ok()

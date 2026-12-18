@@ -1,0 +1,401 @@
+/** Notes, projects and events as pages: a tree on the left, one page or the front page beside it. */
+import { unwrap, type WidgetData } from "@sunny-os/api";
+import { ago, Button, Empty, ErrorState, Keys, Panel, Skeleton, Tag } from "@sunny-os/ui";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { api, report, toggleTask, useApp, useScope } from "../lib/core";
+import { useResource } from "../lib/hooks";
+import { useHotkeys } from "../lib/hotkeys";
+import { Link, navigate, useLocation } from "../lib/router";
+import { dayOf, eventClock, eventDay, longDay } from "../notes/calendar";
+import { NewPage, Trash } from "../notes/dialogs";
+import { drafts, readPages, sendDrafts } from "../notes/drafts";
+import { nameOf, type PageRow, pageFromUrl, pageHref, parentOf, recent } from "../notes/model";
+import { type Move, Tree } from "../notes/Tree";
+
+// The editor is by far the largest part, and the front page does without it.
+const PageView = lazy(() => import("../notes/PageView"));
+
+export default function Workspace() {
+  const { path: address, query } = useLocation();
+  const path = pageFromUrl(address);
+  const writable = useScope("chat");
+  const revision = useApp((s) => s.pages.revision);
+  const link = useApp((s) => s.link);
+  const pages = useResource(readPages, "pages");
+  const [adding, setAdding] = useState<{ parent: string; project?: boolean } | null>(null);
+  const [trash, setTrash] = useState(false);
+  const [stuck, setStuck] = useState<string[]>([]);
+
+  // One read for a burst of changes, such as a page being typed in.
+  const { reload } = pages;
+  const seen = useRef(revision);
+  useEffect(() => {
+    if (seen.current === revision) return;
+    seen.current = revision;
+    const timer = setTimeout(reload, 400);
+    return () => clearTimeout(timer);
+  }, [revision, reload]);
+
+  const opened = useRef(path);
+  opened.current = path;
+  useEffect(() => {
+    if (link === "open") void sendDrafts(opened.current).then(setStuck);
+  }, [link]);
+
+  // The command palette opens the dialog through the address.
+  const asked = query.get("new");
+  useEffect(() => {
+    if (asked === null) return;
+    navigate(address, true);
+    if (writable) setAdding({ parent: path, project: asked === "project" });
+  }, [asked, address, path, writable]);
+  useHotkeys({ n: () => setAdding({ parent: path }) }, writable);
+
+  const rows = pages.data ?? [];
+  const here = rows.find((r) => r.path === path);
+  const move = async ({ path: from, parent, before }: Move) => {
+    try {
+      const moved = await unwrap(
+        api.POST("/api/pages/move", {
+          body: { path: from, parent, ...(before === undefined ? {} : { before }) },
+        }),
+      );
+      if (path === from || path.startsWith(`${from}/`)) {
+        navigate(pageHref(moved.path + path.slice(from.length)), true);
+      }
+    } catch (error) {
+      report(error);
+    }
+  };
+
+  return (
+    <div className="page full pages" data-open={path ? true : undefined}>
+      <aside className="pages-side">
+        <Search />
+        <div className="scroll grow">
+          {pages.data ? (
+            <Tree
+              rows={rows}
+              current={path}
+              writable={writable}
+              onNew={(parent) => setAdding({ parent })}
+              onMove={(next) => void move(next)}
+            />
+          ) : pages.error ? (
+            <ErrorState onRetry={reload}>{pages.error}</ErrorState>
+          ) : (
+            <Skeleton lines={6} />
+          )}
+        </div>
+        <div className="row wrap">
+          {writable && (
+            <Button size="sm" onClick={() => setAdding({ parent: "" })}>
+              New page <Keys keys={["N"]} />
+            </Button>
+          )}
+          <Button size="sm" tone="ghost" onClick={() => setTrash(true)}>
+            Trash
+          </Button>
+        </div>
+      </aside>
+      <section className="pages-main">
+        {!path ? (
+          <Front
+            rows={pages.data}
+            stuck={stuck}
+            writable={writable}
+            onNew={(project) => setAdding({ parent: "", project })}
+            onStuck={setStuck}
+          />
+        ) : here?.folder_only ? (
+          <Folder row={here} rows={rows} writable={writable} />
+        ) : (
+          <Suspense fallback={<Skeleton lines={8} />}>
+            <PageView key={path} path={path} rows={rows} writable={writable} />
+          </Suspense>
+        )}
+      </section>
+      {adding && <NewPage {...adding} onClose={() => setAdding(null)} />}
+      {trash && <Trash writable={writable} onClose={() => setTrash(false)} />}
+    </div>
+  );
+}
+
+function Search() {
+  const [query, setQuery] = useState("");
+  const text = query.trim();
+  const [asked, setAsked] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(text), 150);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const found = useResource(
+    async () =>
+      asked
+        ? (await unwrap(api.GET("/api/pages/search", { params: { query: { q: asked } } }))).hits
+        : [],
+    asked,
+  );
+  return (
+    <div className="pages-search">
+      <input
+        type="search"
+        data-search
+        aria-label="Search pages"
+        placeholder="Search pages"
+        maxLength={200}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setQuery("");
+          const first = found.data?.[0];
+          if (event.key === "Enter" && first) {
+            navigate(pageHref(first.path));
+            setQuery("");
+          }
+        }}
+      />
+      {text && (
+        <ul className="pages-hits" aria-label="Pages found">
+          {found.data?.map((hit) => (
+            <li key={hit.path}>
+              <Link to={pageHref(hit.path)} className="item" onClick={() => setQuery("")}>
+                <span className="truncate">{hit.title}</span>
+                <span className="item-meta truncate">{hit.excerpt || parentOf(hit.path)}</span>
+              </Link>
+            </li>
+          ))}
+          {found.error && <li className="empty">{found.error}</li>}
+          {found.data?.length === 0 && asked === text && (
+            <li className="empty">No page has that.</li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** A folder that has no page of its own: what is in it, and an offer to write one. */
+function Folder({ row, rows, writable }: { row: PageRow; rows: PageRow[]; writable: boolean }) {
+  const inside = rows.filter((r) => r.parent === row.path);
+  return (
+    <div className="stack">
+      <header className="page-head">
+        <h1>{row.title}</h1>
+        {writable && !row.read_only && (
+          <Button
+            onClick={async () => {
+              try {
+                await unwrap(
+                  api.POST("/api/pages", {
+                    body: { parent: row.parent, title: row.title, text: "" },
+                  }),
+                );
+              } catch (error) {
+                report(error);
+              }
+            }}
+          >
+            Write on this page
+          </Button>
+        )}
+      </header>
+      <PageLinks rows={inside} />
+    </div>
+  );
+}
+
+function PageLinks({ rows }: { rows: PageRow[] }) {
+  return (
+    <ul className="list rows">
+      {rows.map((row) => (
+        <li key={row.path} className="spread">
+          <Link to={pageHref(row.path)} className="grow page-link">
+            <span className="truncate">{row.title}</span>
+            <span className="item-meta truncate">{row.summary || parentOf(row.path)}</span>
+          </Link>
+          {row.updated_at && <span className="caption">{ago(row.updated_at)}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Front({
+  rows,
+  stuck,
+  writable,
+  onNew,
+  onStuck,
+}: {
+  rows: PageRow[] | null;
+  stuck: string[];
+  writable: boolean;
+  onNew: (project: boolean) => void;
+  onStuck: (paths: string[]) => void;
+}) {
+  const events = (useApp((s) => s.widgets.events?.data) as WidgetData["events"] | null)?.events;
+  const tasks = (useApp((s) => s.widgets.tasks?.data) as WidgetData["tasks"] | null)?.open;
+  const projects = rows?.filter((r) => r.project && r.status !== "done") ?? [];
+  const latest = rows ? recent(rows, 8) : [];
+  const today = dayOf(new Date());
+  return (
+    <div className="stack">
+      <header className="page-head">
+        <h1>Workspace</h1>
+        {writable && (
+          <div className="row">
+            <Button onClick={() => onNew(true)}>New project</Button>
+            <Button tone="primary" onClick={() => onNew(false)}>
+              New page
+            </Button>
+          </div>
+        )}
+      </header>
+      {stuck.map((path) => (
+        <Unsent key={path} path={path} onDone={() => onStuck(stuck.filter((p) => p !== path))} />
+      ))}
+      <div className="columns">
+        <Panel title="Projects">
+          {!rows ? (
+            <Skeleton />
+          ) : projects.length ? (
+            <ul className="list rows">
+              {projects.map((row) => {
+                const open = tasks?.filter((t) => t.project === row.path).length ?? 0;
+                return (
+                  <li key={row.path} className="spread">
+                    <Link to={pageHref(row.path)} className="grow page-link">
+                      <span className="truncate">{row.title}</span>
+                      <span className="item-meta truncate">{row.summary}</span>
+                    </Link>
+                    {open > 0 && <span className="caption">{open} to-do</span>}
+                    {row.status && (
+                      <Tag tone={row.status === "active" ? "brand" : "neutral"}>{row.status}</Tag>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Empty>No projects yet.</Empty>
+          )}
+        </Panel>
+        <Panel
+          title="Coming up"
+          actions={
+            <Link to="/calendar" className="link">
+              Calendar
+            </Link>
+          }
+        >
+          {events?.length ? (
+            <ul className="list rows">
+              {events.slice(0, 6).map((event) => {
+                const day = eventDay(event.start);
+                return (
+                  <li key={event.id} className="spread">
+                    {event.page ? (
+                      <Link to={pageHref(event.page)} className="grow truncate">
+                        {event.title}
+                      </Link>
+                    ) : (
+                      <span className="grow truncate">{event.title}</span>
+                    )}
+                    <span className="caption">
+                      {day <= today ? "Today" : longDay(day)}
+                      {event.all_day ? "" : `, ${eventClock(event.start)}`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Empty>No events in the next three days.</Empty>
+          )}
+        </Panel>
+        <Panel title="Recent pages">
+          {latest.length ? <PageLinks rows={latest} /> : <Empty>No pages yet.</Empty>}
+        </Panel>
+        <Panel
+          title="To-dos"
+          actions={
+            <Link to="/todos" className="link">
+              All to-dos
+            </Link>
+          }
+        >
+          {tasks?.length ? (
+            <ul className="list rows">
+              {tasks.slice(0, 8).map((task) => (
+                <li key={task.id} className="todo">
+                  <label className="check grow">
+                    <input
+                      type="checkbox"
+                      checked={task.done}
+                      disabled={!writable}
+                      onChange={() => void toggleTask(task.id)}
+                    />
+                    <span>{task.title}</span>
+                  </label>
+                  {task.project && (
+                    <Link to={pageHref(task.project)} className="caption">
+                      {nameOf(task.project)}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>No open to-dos.</Empty>
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+/** Text typed on this device for a page that is gone. It is kept until the owner decides. */
+function Unsent({ path, onDone }: { path: string; onDone: () => void }) {
+  return (
+    <div className="state-error" role="alert">
+      <p>
+        <strong>Text for {nameOf(path)} was never saved.</strong> The page was moved or deleted
+        before this device was back online.
+      </p>
+      <div className="row">
+        <Button
+          size="sm"
+          onClick={async () => {
+            const draft = await drafts.get(path);
+            if (!draft) return onDone();
+            try {
+              const made = await unwrap(
+                api.POST("/api/pages", {
+                  body: { parent: "notes", title: `${nameOf(path)} (recovered)`, text: draft.text },
+                }),
+              );
+              await drafts.drop(path);
+              onDone();
+              navigate(pageHref(made.path));
+            } catch (error) {
+              report(error);
+            }
+          }}
+        >
+          Keep it as a page
+        </Button>
+        <Button
+          size="sm"
+          tone="danger"
+          onClick={async () => {
+            await drafts.drop(path);
+            onDone();
+          }}
+        >
+          Discard
+        </Button>
+      </div>
+    </div>
+  );
+}

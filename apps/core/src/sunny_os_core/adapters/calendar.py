@@ -56,6 +56,7 @@ class IcsCalendar(CalendarAdapter):
                     start=iso(self._local(begin)),
                     end=iso(self._local(finish)),
                     location=str(item["LOCATION"]) if item.get("LOCATION") else None,
+                    all_day=not isinstance(begin, datetime),
                 )
             )
         return out

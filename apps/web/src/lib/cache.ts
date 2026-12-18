@@ -32,8 +32,21 @@ async function run<T>(
   }
 }
 
+/** Text typed here that core does not have yet. Nothing else has a copy, so clearing keeps it. */
+export const DRAFT = "draft:";
+
 export const cache = {
   get: <T>(key: string) => run<T>("readonly", (s) => s.get(key) as IDBRequest<T>),
   put: (key: string, value: unknown) => run("readwrite", (s) => s.put(value, key)),
-  clear: () => run("readwrite", (s) => s.clear()),
+  remove: (key: string) => run("readwrite", (s) => s.delete(key)),
+  /** The keys that start with ``prefix``. */
+  keys: async (prefix: string) =>
+    ((await run("readonly", (s) => s.getAllKeys())) ?? [])
+      .map(String)
+      .filter((key) => key.startsWith(prefix)),
+  clear: async () => {
+    for (const key of await cache.keys("")) {
+      if (!key.startsWith(DRAFT)) await cache.remove(key);
+    }
+  },
 };
