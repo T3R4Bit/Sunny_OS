@@ -530,48 +530,197 @@ a {
   border-radius: var(--radius-md);
 }
 
+/* The network diagram: SVG at its natural size, scrolled when wider than the panel. */
+.net-scroll {
+  max-height: 78vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 .net-diagram {
-  width: 100%;
-  max-height: 440px;
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  font-family: var(--font-ui);
 }
 
-.net-link {
-  stroke: var(--color-hairline-strong);
-  stroke-width: 1.5;
-}
-
-.net-link[data-scope="internet"] {
-  stroke-dasharray: 5 5;
-}
-
-.net-link[data-health="good"] {
-  stroke: var(--color-brand);
-  opacity: 0.5;
-}
-
-.net-link[data-health="bad"] {
-  stroke: var(--color-danger);
-}
-
-.net-node circle {
+.net-body,
+.net-tab {
   fill: var(--color-solid);
-  stroke: var(--color-text-faint);
+  stroke: var(--color-hairline-strong);
+  stroke-width: 1;
+}
+
+.net-seam {
+  stroke: var(--color-solid);
   stroke-width: 2;
 }
 
-.net-node[data-health="good"] circle {
+.net-card[data-core] .net-tab,
+.net-card[data-core] .net-body {
   stroke: var(--color-brand);
 }
 
-.net-node[data-health="bad"] circle {
+.net-card[data-health="bad"] .net-tab,
+.net-card[data-health="bad"] .net-body {
   stroke: var(--color-danger);
+}
+
+.net-title {
+  fill: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-strong);
+}
+
+.net-strong {
+  fill: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+.net-text {
+  fill: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.net-small {
+  fill: var(--color-text-dim);
+  font-size: var(--font-size-xs);
+}
+
+.net-mono {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+}
+
+.net-label {
+  fill: var(--color-text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.08em;
+}
+
+.net-dim,
+.net-mono.net-dim {
+  fill: var(--color-text-dim);
+}
+
+.net-faint,
+.net-mono.net-faint {
+  fill: var(--color-text-faint);
+}
+
+.net-brand {
+  fill: var(--color-brand-text);
+}
+
+.net-danger {
+  fill: var(--color-danger-text);
+}
+
+.net-dot {
+  fill: var(--color-brand);
+}
+
+.net-dot[data-tone="danger"] {
   fill: var(--color-danger);
 }
 
-.net-node text {
-  fill: var(--color-text-dim);
-  font: var(--font-size-sm) var(--font-ui);
+.net-dot[data-tone="warning"] {
+  fill: var(--color-warning);
+}
+
+.net-dot[data-tone="off"] {
+  fill: none;
+  stroke: var(--color-text-faint);
+}
+
+/* Only cables are solid; Wi-Fi is round dots, a VPN dashes. */
+.net-wire polyline,
+.net-wire line {
+  fill: none;
+  stroke: var(--color-text-faint);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.net-wire[data-medium="wifi"] polyline,
+.net-wire[data-medium="wifi"] line {
+  stroke-dasharray: 0.5 5;
+}
+
+.net-wire[data-medium="vpn"] polyline,
+.net-wire[data-medium="vpn"] line {
+  stroke-dasharray: 7 5;
+  stroke-linecap: butt;
+}
+
+.net-wire[data-health="bad"] polyline {
+  stroke: var(--color-danger);
+}
+
+.net-wire-label {
+  fill: var(--color-text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+}
+
+.net-cloud path,
+.net-panel {
+  fill: var(--color-solid-raised);
+  stroke: var(--color-hairline-strong);
+}
+
+.net-cloud text {
+  fill: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-strong);
   text-anchor: middle;
+}
+
+.net-band rect {
+  fill: none;
+  stroke: var(--color-hairline-strong);
+  stroke-dasharray: 4 4;
+}
+
+.net-key {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-dim);
+}
+
+.net-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.net-sample {
+  flex-shrink: 0;
+}
+
+.net-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.net-table th {
+  text-align: left;
+  font: var(--font-weight-medium) var(--font-size-xs) / var(--font-line-xs) var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.net-table th,
+.net-table td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: 1px solid var(--color-hairline);
 }
 
 /* One login of a device, and the fields that edit it. */
@@ -591,6 +740,56 @@ a {
 .split.tight {
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
   gap: var(--space-3);
+}
+
+/* A part of the device form that folds away, and one row of a list inside it. */
+.device-section {
+  padding: var(--space-3);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+}
+
+.device-section > summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.device-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.device-section > summary::before {
+  content: "+";
+  width: 1ch;
+  font-family: var(--font-mono);
+  color: var(--color-text-faint);
+}
+
+.device-section[open] > summary::before {
+  content: "-";
+}
+
+.device-section[open] > summary {
+  margin-bottom: var(--space-3);
+}
+
+.device-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.device-fields {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
 }
 
 /* ── alarms and to-dos ──────────────────────────────────────────────────── */

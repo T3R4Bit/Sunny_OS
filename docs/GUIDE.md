@@ -101,6 +101,22 @@ login" for the ones Sunny may sign in with; the key must be on the machine Herme
 told the other logins exist and not to use them. That is an instruction, not a lock: what a key can
 do is set on the device. The model Sunny runs on sees the list.
 
+## The network diagram
+
+The top of the Network page draws your lab: the internet, then each device under what it connects
+to. In a device's form, "Connects to" is the device it is plugged into, or the internet for your
+router. "By" says cable, Wi-Fi or VPN, and "Speed" is a cable's negotiated speed: thicker lines are
+faster. Wi-Fi is dotted and a VPN dashed. Devices that list no connection sit in a band at the
+bottom, with anything core calls that is not in your list.
+
+A card shows the model, addresses, network, system, hardware, what runs on it, and what core calls
+there and whether it answered. "online" and "offline" come from system metrics, so only machines
+that report metrics have them. Tick "Sunny OS runs on this device" on the machine core runs on; its
+card is outlined in orange and holds core's folders.
+
+Networks, in the devices panel, lists your LAN and VLANs with their subnets; each device can sit on
+one. Nothing is scanned: the diagram shows what you typed and what core's settings say.
+
 ## Hermes notes in Obsidian
 
 About once an hour Sunny OS copies each Hermes profile's SOUL, memory, notes about you and skills

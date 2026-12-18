@@ -1,6 +1,6 @@
 # Handoff
 
-Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-12.
+Start here on a new device, whether you are a person or a coding agent. Last updated 2026-12-13.
 
 ## Where things stand
 
@@ -91,6 +91,19 @@ Built on `feat/sunny-workspace`, on top of `feat/ui-refresh` (pull request 30). 
   in `workspace/model.ts` with tests.
 - Core gained `GET /api/facts` for the Memory tab, and allows the microphone for its own pages.
 - Next: try voice with a speech server set up, and the workspace on a phone.
+
+## Network diagram (2026-12-13)
+
+Built on `feat/network-diagram`, which starts from `feat/device-map` (pull request 33). Run on
+fixtures and tests only.
+
+- `schemas.py` gained networks, a device's uplink, hardware and items, and `core`. `machines.py`
+  checks them and keeps the networks; `network.py` puts core's folders on the device marked `core`.
+- `apps/web/src/pages/diagram.ts` lays the diagram out (tests in `diagram.test.ts`);
+  `NetworkDiagram.tsx` draws it; `Devices.tsx` edits the new fields and the networks.
+- Next: type in the real lab once deployed. Then stage 2: a read-only TrueNAS key (pools, disks,
+  apps; HTTPS only, since TrueNAS revokes a key sent over HTTP) and a Tailscale `devices:core:read`
+  credential, and the change log. See "Network map" in [DECISIONS.md](DECISIONS.md).
 
 ## Devices and logins (2026-12-12)
 
@@ -206,6 +219,7 @@ because missed days of air pressure cannot be backfilled.
 | 2026-12-08 | UI refresh: neutral tokens, shared states, shortcuts, Settings sections, phone menu |
 | 2026-12-10 | Sunny workspace: Chats rebuilt around the conversation, with a drawer and a side pane |
 | 2026-12-12 | Devices and logins on the Network page, sent to Hermes as the `my-devices` skill |
+| 2026-12-13 | Network diagram drawn from the device list |
 
 | 2026-12-07 | Live test against Hermes: prompt and events worked, no approval was asked for |
 

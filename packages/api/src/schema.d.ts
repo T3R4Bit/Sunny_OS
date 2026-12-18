@@ -725,6 +725,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machines/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Networks
+         * @description Replaces the whole list. Devices on a network that is taken out are left on none.
+         */
+        put: operations["set_networks_api_machines_networks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/machines/share": {
         parameters: {
             query?: never;
@@ -2672,6 +2692,60 @@ export interface components {
              */
             tool_started_at: string | null;
         };
+        /** LocalNetwork */
+        LocalNetwork: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Subnet
+             * @default
+             */
+            subnet: string;
+            /** Vlan */
+            vlan?: number | null;
+        };
+        /**
+         * LocalNetworkIn
+         * @description One of the owner's networks: the LAN, or a VLAN. Empty ``id`` for a new one.
+         */
+        LocalNetworkIn: {
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Subnet
+             * @default
+             */
+            subnet: string;
+            /** Vlan */
+            vlan?: number | null;
+        };
+        /** LocalNetworks */
+        LocalNetworks: {
+            /** Networks */
+            networks: components["schemas"]["LocalNetwork"][];
+        };
+        /** LocalNetworksIn */
+        LocalNetworksIn: {
+            /** Networks */
+            networks?: components["schemas"]["LocalNetworkIn"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -2710,23 +2784,48 @@ export interface components {
         Machine: {
             /** Addresses */
             addresses: string[];
+            /**
+             * Core
+             * @default false
+             */
+            core: boolean;
+            /** Hardware */
+            hardware?: components["schemas"]["MachinePart"][];
             /** Id */
             id: string;
+            /** Items */
+            items?: components["schemas"]["MachineItem"][];
             /**
              * Kind
              * @default computer
              * @enum {string}
              */
-            kind: "server" | "computer" | "phone" | "tablet" | "tv" | "display" | "other";
+            kind: "router" | "switch" | "access_point" | "server" | "computer" | "phone" | "tablet" | "tv" | "display" | "other";
             /** Logins */
             logins?: components["schemas"]["MachineLogin"][];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
             /** Name */
             name: string;
+            /**
+             * Network
+             * @default
+             */
+            network: string;
             /**
              * Note
              * @default
              */
             note: string;
+            /**
+             * Os
+             * @default
+             */
+            os: string;
+            uplink?: components["schemas"]["MachineUplink"] | null;
         };
         /** MachineImport */
         MachineImport: {
@@ -2745,13 +2844,62 @@ export interface components {
             /** Addresses */
             addresses: string[];
             /**
+             * Core
+             * @default false
+             */
+            core: boolean;
+            /** Hardware */
+            hardware?: components["schemas"]["MachinePart"][];
+            /** Items */
+            items?: components["schemas"]["MachineItem"][];
+            /**
              * Kind
              * @default computer
              * @enum {string}
              */
-            kind: "server" | "computer" | "phone" | "tablet" | "tv" | "display" | "other";
+            kind: "router" | "switch" | "access_point" | "server" | "computer" | "phone" | "tablet" | "tv" | "display" | "other";
             /** Logins */
             logins?: components["schemas"]["MachineLogin"][];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /** Name */
+            name: string;
+            /**
+             * Network
+             * @default
+             */
+            network: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Os
+             * @default
+             */
+            os: string;
+            uplink?: components["schemas"]["MachineUplink"] | null;
+        };
+        /**
+         * MachineItem
+         * @description Something that runs or is kept on a device.
+         */
+        MachineItem: {
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * Kind
+             * @default app
+             * @enum {string}
+             */
+            kind: "app" | "vm" | "container" | "pool" | "share";
             /** Name */
             name: string;
             /**
@@ -2764,6 +2912,8 @@ export interface components {
         MachineList: {
             /** Machines */
             machines: components["schemas"]["Machine"][];
+            /** Networks */
+            networks?: components["schemas"]["LocalNetwork"][];
             share: components["schemas"]["MachineShare"];
         };
         /**
@@ -2801,6 +2951,25 @@ export interface components {
             user: string;
         };
         /**
+         * MachinePart
+         * @description A piece of a device's hardware: ``64 GB DDR4``, with ``ECC`` as its note.
+         */
+        MachinePart: {
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind: "cpu" | "memory" | "gpu" | "network" | "storage" | "other";
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
          * MachineShare
          * @description Whether Sunny has the list as it is now.
          */
@@ -2817,6 +2986,26 @@ export interface components {
              * @enum {string}
              */
             state: "empty" | "waiting" | "sent" | "failed";
+        };
+        /**
+         * MachineUplink
+         * @description What a device is plugged into, or reaches over Wi-Fi or a VPN.
+         */
+        MachineUplink: {
+            /**
+             * Medium
+             * @default cable
+             * @enum {string}
+             */
+            medium: "cable" | "wifi" | "vpn";
+            /**
+             * Speed
+             * @default
+             * @enum {string}
+             */
+            speed: "" | "100M" | "1G" | "2.5G" | "5G" | "10G" | "25G";
+            /** To */
+            to: string;
         };
         /** MailData */
         MailData: {
@@ -5470,6 +5659,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineImport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_networks_api_machines_networks_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalNetworksIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalNetworks"];
                 };
             };
             /** @description Validation Error */

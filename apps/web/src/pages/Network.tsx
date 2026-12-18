@@ -1,73 +1,22 @@
-/** The network drawn around core, the owner's devices and logins, and how busy machines are. */
-import { type Schemas, unwrap, type WidgetData } from "@sunny-os/api";
-import { Button, Empty, ErrorState, loadTone, Meter, Panel, Skeleton, Status } from "@sunny-os/ui";
+/** The homelab drawn as one picture, the owner's devices and logins, and how busy machines are. */
+import { unwrap, type WidgetData } from "@sunny-os/api";
+import {
+  Button,
+  Empty,
+  ErrorState,
+  loadTone,
+  Meter,
+  Panel,
+  Skeleton,
+  Status,
+  Tag,
+} from "@sunny-os/ui";
 import { useEffect, useState } from "react";
 import { api, report, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import Devices from "./Devices";
+import NetworkDiagram from "./NetworkDiagram";
 import NetworkPanel from "./NetworkPanel";
-
-type Host = Schemas["NetworkHost"];
-
-const WIDTH = 720;
-const HEIGHT = 380;
-const RADIUS = { x: 270, y: 145 };
-
-function health(host: Host): "good" | "bad" | "unknown" {
-  if (host.online === false || host.services.some((s) => s.status === "failing")) return "bad";
-  if (host.online || host.services.some((s) => s.status === "connected")) return "good";
-  return "unknown";
-}
-
-const short = (text: string) => (text.length > 22 ? `${text.slice(0, 21)}…` : text);
-
-/** Core in the middle, everything it talks to around it. */
-function Diagram({ hosts }: { hosts: Host[] }) {
-  const core = hosts.find((h) => h.scope === "core");
-  const others = hosts.filter((h) => h !== core);
-  const centre = { x: WIDTH / 2, y: HEIGHT / 2 };
-  const placed = others.map((host, i) => {
-    const angle = (2 * Math.PI * i) / others.length - Math.PI / 2;
-    return {
-      host,
-      x: centre.x + RADIUS.x * Math.cos(angle),
-      y: centre.y + RADIUS.y * Math.sin(angle),
-    };
-  });
-  const label = placed.map((p) => `${p.host.name} ${health(p.host)}`).join(", ");
-  return (
-    <svg
-      className="net-diagram"
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      role="img"
-      aria-label={`Core connected to ${label || "nothing yet"}`}
-    >
-      {placed.map(({ host, x, y }) => (
-        <line
-          key={host.address}
-          className="net-link"
-          data-health={health(host)}
-          data-scope={host.scope}
-          x1={centre.x}
-          y1={centre.y}
-          x2={x}
-          y2={y}
-        />
-      ))}
-      {[...placed, ...(core ? [{ host: core, ...centre }] : [])].map(({ host, x, y }) => (
-        <g key={host.address || "core"} className="net-node" data-health={health(host)}>
-          <title>
-            {`${host.name}: ${host.services.map((s) => s.name).join(", ") || "nothing core calls"}`}
-          </title>
-          <circle cx={x} cy={y} r={host.scope === "core" ? 16 : 9} />
-          <text x={x} y={y + (host.scope === "core" ? 32 : 24)}>
-            {short(host.scope === "core" ? "Sunny core" : host.name)}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 function Machines() {
   const state = useApp((s) => s.widgets.system);
@@ -116,6 +65,8 @@ export default function Network() {
   const [busy, setBusy] = useState(false);
   const admin = useScope("admin");
   const map = useResource(() => unwrap(api.GET("/api/network")), "network-diagram");
+  // Shared with the device list, so the picture changes with every edit there.
+  const list = useResource(() => unwrap(api.GET("/api/machines")), "machines");
   const { reload } = map;
   useEffect(() => {
     if (checks) reload();
@@ -144,16 +95,28 @@ export default function Network() {
         )}
       </header>
       <div className="columns">
-        <Panel title="Connections" className="span-all">
+        <Panel
+          title="Diagram"
+          className="span-all"
+          actions={
+            map.data?.hosts.some((h) => h.services.some((s) => s.fixture)) && <Tag>fixture</Tag>
+          }
+        >
           {map.error && (
             <ErrorState title="Could not draw the network." onRetry={reload}>
               {map.error}
             </ErrorState>
           )}
-          {!map.data && !map.error && <Skeleton lines={8} />}
-          {map.data && <Diagram hosts={map.data.hosts} />}
+          {!map.error && (!map.data || (!list.data && !list.error)) && <Skeleton lines={8} />}
+          {map.data && (list.data || list.error) && (
+            <NetworkDiagram
+              machines={list.data?.machines ?? []}
+              networks={list.data?.networks ?? []}
+              hosts={map.data.hosts}
+            />
+          )}
         </Panel>
-        <Devices onChanged={() => setChecks((n) => n + 1)} />
+        <Devices list={list} onChanged={() => setChecks((n) => n + 1)} />
         <Machines />
         <NetworkPanel checks={checks} />
       </div>

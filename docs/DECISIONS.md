@@ -427,6 +427,33 @@ channels and fills the thread) or an MCP server (more to run and sign in to).
 **Each login is "Sunny may use" or "yours only",** and an imported one starts as yours only. This is
 an instruction to the model, not enforcement: the key on the device decides what is possible.
 
+**The diagram is drawn from the device list** (2026-12-13). Each device says what it connects to
+(another device, or the internet for the router), by cable, Wi-Fi or a VPN, and a cable's speed.
+The diagram is a tree from the internet down; devices that list no connection, and hosts core calls
+that are not listed, sit in a band below. Model, system, hardware and what runs on a device are
+typed in. Nothing is scanned, as before. Alternative: an editor where cards are dragged into place,
+like homelab-diagram, whose picture is kept by hand and goes stale when the lab changes.
+
+**Colour says health, not network.** The r/homelab style colours each VLAN; Sunny OS's accents are
+semantic. Networks are named on each card and in a table, lines are neutral, offline is red and the
+device Sunny OS runs on is outlined in orange. Line width is a cable's speed; Wi-Fi is dotted and a
+VPN dashed.
+
+**One device is where core runs.** Ticking it on a device takes it off any other. Core's own folders
+then show on that device, in the diagram and the map, instead of on "This machine".
+
+**Devices with nothing under them wrap into rows of three**, reached down a line beside the rows, so
+the diagram stays about one panel wide. It shrinks to fit down to three quarters of its size, then
+scrolls. Sizes come from line heights and a text width estimate, not from the page, so the layout
+is a pure function with tests.
+
+**Networks are one list, replaced whole.** A device sits on one network; removing a network leaves
+its devices on none. Deleting a device leaves those that connected through it with no connection.
+Connections that would loop are refused.
+
+**Sunny's copy says more**: model and system, network, what a device connects to and what runs on
+it, so it knows where things are. Hardware is left out.
+
 ## Speech
 
 **Speech services are separate local servers** with OpenAI-style endpoints, so core runs no audio

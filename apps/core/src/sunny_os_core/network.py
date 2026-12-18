@@ -194,7 +194,8 @@ def build(
 def _place(machine: Machine, hosts: dict[str, NetworkHost]) -> None:
     """Put a listed device on the map, joined with what core already calls on it.
 
-    Core may know one machine by several addresses; the owner's list says they are the same.
+    Core may know one machine by several addresses; the owner's list says they are the same. The
+    device marked as core's own is drawn where core runs.
     """
     names = {machine.name.lower(), *(a.lower() for a in machine.addresses)}
 
@@ -206,6 +207,9 @@ def _place(machine: Machine, hosts: dict[str, NetworkHost]) -> None:
         return near and (key.split(".")[0] in names or host.name.lower() in names)
 
     found = [k for k, h in hosts.items() if k and not h.machine_id and same(k, h)]
+    # Core's own folders join the device the owner says core runs on, which keeps its own name.
+    if machine.core and "" in hosts and not hosts[""].machine_id:
+        found.append("")
     if not found:
         scope = host_scope(machine.addresses[0])
         key = "" if scope == "core" else machine.addresses[0].lower()
@@ -220,6 +224,9 @@ def _place(machine: Machine, hosts: dict[str, NetworkHost]) -> None:
         if other.online is not None:
             host.online = bool(host.online or other.online)
         del hosts[key]
-    if found[0]:
+    if found[0] or machine.core:
         host.name = machine.name
+    if machine.core:
+        host.scope = "core"
+        host.address = host.address or machine.addresses[0]
     host.machine_id = machine.id
