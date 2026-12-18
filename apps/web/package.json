@@ -19,7 +19,6 @@
     "@codemirror/view": "^6.44.3",
     "@fontsource-variable/geist": "^5.2.0",
     "@fontsource-variable/geist-mono": "^5.2.0",
-    "@lezer/highlight": "^1.2.5",
     "@sunny-os/api": "workspace:*",
     "@sunny-os/ui": "workspace:*",
     "@tauri-apps/api": "^2.12.5",

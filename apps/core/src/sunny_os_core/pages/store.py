@@ -118,6 +118,9 @@ class PageStore:
         #: Counts changes to the index, so what is built from it knows when to build again.
         self.revision = 0
         self._changed: set[str] = set()
+        self._moved: dict[str, str] = {}
+        #: Where pages went, so a save from a device that has not heard yet still arrives.
+        self._forwards: dict[str, str] = {}
 
     # ── files ─────────────────────────────────────────────────────────────────
 
@@ -250,11 +253,13 @@ class PageStore:
                     log.warning("only the first %d pages were read", PAGE_LIMIT)
                     return
 
-    def take_changed(self) -> set[str]:
-        """Pages changed since this was last asked, for telling open clients."""
+    def take_news(self) -> tuple[set[str], dict[str, str], set[str]]:
+        """Pages changed, moved and gone since this was last asked."""
         with self._lock:
             changed, self._changed = self._changed, set()
-            return changed
+            moved, self._moved = self._moved, {}
+            here = {p for p in changed if self.exists(p)}
+            return here, moved, changed - here - moved.keys()
 
     def find(self, path: str) -> str:
         """The page a client or an agent means, whatever its capitals."""
@@ -264,6 +269,8 @@ class PageStore:
         for found in self._paths():
             if found.casefold() == wanted:
                 return found
+        if moved := self._forwards.get(path):
+            return self.find(moved)
         raise PageMissing(path)
 
     def exists(self, path: str) -> bool:
@@ -624,6 +631,10 @@ class PageStore:
             self.db.run("UPDATE tasks SET project = ? WHERE project = ?", (at, path))
             self._forget(path)
             self._changed.add(path)
+            self._moved[path] = at
+            self._forwards[path] = at
+            # A page moved back is found where it is, not sent around in a circle.
+            self._forwards.pop(at, None)
             self._index(at, self._read(at), kept["updated_at"] if kept else None)
 
         names = self._names()

@@ -19,6 +19,8 @@ const Health = lazy(() => import("../pages/Health"));
 const Chats = lazy(() => import("../pages/Chats"));
 const Alarms = lazy(() => import("../pages/Alarms"));
 const Todos = lazy(() => import("../pages/Todos"));
+const Workspace = lazy(() => import("../pages/Workspace"));
+const Calendar = lazy(() => import("../pages/Calendar"));
 const Shopping = lazy(() => import("../pages/Shopping"));
 const Mail = lazy(() => import("../pages/Mail"));
 const Network = lazy(() => import("../pages/Network"));
@@ -49,6 +51,8 @@ const GROUPS: { label?: string; entries: Entry[] }[] = [
   {
     label: "Personal",
     entries: [
+      { path: "/workspace", title: "Workspace", page: Workspace },
+      { path: "/calendar", title: "Calendar", page: Calendar },
       { path: "/todos", title: "To-dos", page: Todos },
       { path: "/shopping", title: "Shopping", page: Shopping },
       { path: "/mail", title: "Mail", page: Mail, scope: "chat" },

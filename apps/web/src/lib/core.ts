@@ -6,6 +6,7 @@ import {
   CoreSocket,
   createClient,
   type LinkStatus,
+  type Schemas,
   type ServerMessage,
   type SessionInfo,
   type SleepState,
@@ -40,6 +41,8 @@ export interface AppState {
   queueRevision: number;
   /** The same for updates to the Pi screen. */
   piRevision: number;
+  /** The same for workspace pages, with which ones changed last, or null when any may have. */
+  pages: { revision: number; news: Schemas["PagesChanged"] | null };
   /** A question typed into the command palette, waiting for the Ask page. */
   question: string | null;
   notice: Notice | null;
@@ -57,6 +60,7 @@ export const store = createStore<AppState>({
   reminderRevision: 0,
   queueRevision: 0,
   piRevision: 0,
+  pages: { revision: 0, news: null },
   question: null,
   notice: null,
   confirmUrl: null,
@@ -128,6 +132,7 @@ function receive(message: ServerMessage) {
         reminderRevision: s.reminderRevision + 1,
         queueRevision: s.queueRevision + 1,
         piRevision: s.piRevision + 1,
+        pages: { revision: s.pages.revision + 1, news: null },
       }));
       persist();
       break;
@@ -156,6 +161,11 @@ function receive(message: ServerMessage) {
       break;
     case "pi":
       store.set((s) => ({ piRevision: s.piRevision + 1 }));
+      break;
+    case "pages":
+      store.set((s) => ({
+        pages: { revision: s.pages.revision + 1, news: message.data },
+      }));
       break;
     case "alert": {
       const id = ++alertId;

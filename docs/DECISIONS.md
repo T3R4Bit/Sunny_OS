@@ -577,6 +577,29 @@ per source address. A phone key sends only what the shortcuts send; a
 Pi screen is sent only the widgets it shows, and its taps are limited. A key is not tied to an
 address, since a device may reach core over IPv4 or IPv6; Settings shows the last one instead.
 
+**Pages are markdown files, and the database is only an index** (2026-12-18, owner's choice). The
+vault folder holds the truth. `pages/store.py` keeps a search index, the links between pages and
+earlier versions in SQLite. The index can be rebuilt from the files; the versions cannot, so a lost
+database loses undo history but no text. Versions are in the database rather than in Git because the
+container has no Git and the vault may be a share that other programs write to.
+
+**A save says which version it was written from** (2026-12-18). When the page changed meanwhile,
+changes to different lines are merged and changes to the same lines keep the second text as a page
+of its own. Alternative: the last save wins, which loses text without saying so.
+
+**The editor edits the markdown itself** (2026-12-18). CodeMirror shows bold as bold and hides the
+marks, but what is saved is exactly what was typed. A block editor such as ProseMirror would turn
+the file into its own model and back, and rewrite parts of notes made in Obsidian. The editor sits in
+a shadow root, where its styles are allowed by the content security policy.
+
+**Sunny has its own calendar, and it is the one that counts** (2026-12-18, owner's choice). Events
+are pages with a `start` property. Linked calendars are shown beside them, read only. Blocks approved
+in a debrief now go there as well. Adding events to Google Calendar comes later.
+
+**The calendar feed's address is its key** (2026-12-18). Calendar apps cannot sign in, so the address
+holds a random secret. It is off until made, can be replaced or turned off, and works on the tailnet
+only.
+
 **The empty dashboard space shows the compute queue** (2026-11-30, owner's choice). The widget
 reads `/api/queue` itself rather than being a polled source, so the kiosk, which core does not let
 read the queue, is not sent it.

@@ -1104,7 +1104,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Set Props */
+        patch: operations["set_props_api_pages_item_patch"];
         trace?: never;
     };
     "/api/pages/link": {
@@ -3781,6 +3782,14 @@ export interface components {
             hits: components["schemas"]["PageHit"][];
         };
         /**
+         * PageLink
+         * @description What a link means: a page, or nothing yet.
+         */
+        PageLink: {
+            /** Path */
+            path?: string | null;
+        };
+        /**
          * PageList
          * @description Every page, parents before what is inside them, in the order to show.
          */
@@ -3813,6 +3822,18 @@ export interface components {
             text: string;
             /** Title */
             title: string;
+        };
+        /**
+         * PageProps
+         * @description Properties to set at the top of a page, or to take away when null.
+         */
+        PageProps: {
+            /** Path */
+            path: string;
+            /** Props */
+            props: {
+                [key: string]: string | null;
+            };
         };
         /**
          * PageRow
@@ -3910,6 +3931,12 @@ export interface components {
          * @description Pushed when pages change, so open clients read them again.
          */
         PagesChanged: {
+            /** Gone */
+            gone?: string[];
+            /** Moved */
+            moved?: {
+                [key: string]: string;
+            };
             /** Paths */
             paths: string[];
         };
@@ -7082,6 +7109,39 @@ export interface operations {
             };
         };
     };
+    set_props_api_pages_item_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageProps"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageSaved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     link_api_pages_link_get: {
         parameters: {
             query: {
@@ -7100,7 +7160,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PageAt"];
+                    "application/json": components["schemas"]["PageLink"];
                 };
             };
             /** @description Validation Error */

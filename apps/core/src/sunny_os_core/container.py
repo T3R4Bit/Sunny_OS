@@ -60,6 +60,7 @@ from .schemas import (
     ComputeQueueData,
     EventsData,
     NetworkMap,
+    PagesChanged,
     SystemData,
     Tier,
     WeatherData,
@@ -629,10 +630,15 @@ class Core:
 
     def announce_pages(self) -> None:
         """Tells open clients which pages changed. Events are pages, so their widget reads again."""
-        changed = self.pages.take_changed()
-        if not changed:
+        changed, moved, gone = self.pages.take_news()
+        if not (changed or moved or gone):
             return
-        self.bus.publish("pages", {"paths": sorted(changed)[:200]}, kiosk=False)
+        news = PagesChanged(
+            paths=sorted(changed)[:200],
+            moved=dict(sorted(moved.items())[:200]),
+            gone=sorted(gone)[:200],
+        )
+        self.bus.publish("pages", news.model_dump(), kiosk=False)
         self.refresh_soon("events")
 
     async def scan_pages(self) -> None:

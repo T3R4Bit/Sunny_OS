@@ -11,6 +11,8 @@ export const GO_KEYS: Record<string, string> = {
   "/debrief": "b",
   "/observer": "o",
   "/ask": "q",
+  "/workspace": "w",
+  "/calendar": "k",
   "/todos": "t",
   "/shopping": "l",
   "/mail": "e",
@@ -57,9 +59,19 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
   {
     group: "On a page",
     items: [
-      { keys: ["N"], label: "New chat, to-do, shopping item, alarm or project" },
+      { keys: ["N"], label: "New page, event, chat, to-do, shopping item, alarm or project" },
       { keys: ["E"], label: "Edit the dashboard layout" },
       { keys: ["[", "]"], label: "Debrief: earlier or later day" },
+    ],
+  },
+  {
+    group: "Writing a page",
+    items: [
+      { keys: ["/"], label: "Headings, lists, tables and other blocks" },
+      { keys: ["[", "["], label: "Link to a page" },
+      { keys: [MOD, "Enter"], label: "Open the link or tick the to-do at the cursor" },
+      { keys: [MOD, "B"], label: "Bold" },
+      { keys: [MOD, "I"], label: "Italic" },
     ],
   },
   {
@@ -77,7 +89,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
 export function isTyping(target: EventTarget | null): boolean {
   const node = target as { closest?: (selector: string) => unknown } | null;
   return !!node?.closest?.(
-    'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="combobox"]',
+    'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="combobox"], [data-editor]',
   );
 }
 

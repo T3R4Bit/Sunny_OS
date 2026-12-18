@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, report, resolvePending, setSleep, store, useApp } from "../lib/core";
 import { goKeys } from "../lib/hotkeys";
 import { navigate } from "../lib/router";
+import { pageHref, shownTitle } from "../notes/model";
 import { CommandList, stepThrough } from "../workspace/CommandList";
 
 export interface Command {
@@ -47,6 +48,11 @@ export function baseCommands(): Command[] {
     page("Debrief", "/debrief"),
     page("Observer", "/observer"),
     page("Ask", "/ask", "chat"),
+    page("Workspace", "/workspace"),
+    page("New page", "/workspace?new", "chat"),
+    page("New workspace project", "/workspace?new=project", "chat"),
+    page("Calendar", "/calendar"),
+    page("New event", "/calendar?new", "chat"),
     page("To-dos", "/todos"),
     page("Shopping", "/shopping"),
     page("Mail", "/mail", "chat"),
@@ -115,7 +121,8 @@ export default function Palette({ onClose }: { onClose: () => void }) {
     void Promise.allSettled([
       unwrap(api.GET("/api/projects")),
       unwrap(api.GET("/api/chats", { params: { query: { limit: 30 } } })),
-    ]).then(([projects, chats]) => {
+      unwrap(api.GET("/api/pages")),
+    ]).then(([projects, chats, pages]) => {
       if (!live) return;
       const out: Command[] = [];
       if (projects.status === "fulfilled") {
@@ -159,6 +166,17 @@ export default function Palette({ onClose }: { onClose: () => void }) {
             group: "Chat",
             title: c.title,
             run: go(`/chats/${encodeURIComponent(c.id)}?profile=${c.profile}`),
+          });
+        }
+      }
+      if (pages.status === "fulfilled") {
+        for (const row of pages.value.pages) {
+          if (row.folder_only) continue;
+          out.push({
+            id: `note:${row.path}`,
+            group: row.event ? "Event" : "Note",
+            title: row.parent ? `${shownTitle(row)} · ${row.parent}` : shownTitle(row),
+            run: go(pageHref(row.path)),
           });
         }
       }

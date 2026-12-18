@@ -4580,6 +4580,24 @@
         "title": "PageHits",
         "type": "object"
       },
+      "PageLink": {
+        "description": "What a link means: a page, or nothing yet.",
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "title": "PageLink",
+        "type": "object"
+      },
       "PageList": {
         "description": "Every page, parents before what is inside them, in the order to show.",
         "properties": {
@@ -4673,6 +4691,41 @@
           "title"
         ],
         "title": "PageNew",
+        "type": "object"
+      },
+      "PageProps": {
+        "description": "Properties to set at the top of a page, or to take away when null.",
+        "properties": {
+          "path": {
+            "maxLength": 1200,
+            "title": "Path",
+            "type": "string"
+          },
+          "props": {
+            "maxProperties": 20,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[A-Za-z][A-Za-z0-9 _-]{0,39}$": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "title": "Props",
+            "type": "object"
+          }
+        },
+        "required": [
+          "path",
+          "props"
+        ],
+        "title": "PageProps",
         "type": "object"
       },
       "PageRow": {
@@ -4848,6 +4901,20 @@
       "PagesChanged": {
         "description": "Pushed when pages change, so open clients read them again.",
         "properties": {
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gone",
+            "type": "array"
+          },
+          "moved": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Moved",
+            "type": "object"
+          },
           "paths": {
             "items": {
               "type": "string"
@@ -10464,6 +10531,45 @@
           "workspace pages"
         ]
       },
+      "patch": {
+        "operationId": "set_props_api_pages_item_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageProps"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Props",
+        "tags": [
+          "workspace pages"
+        ]
+      },
       "put": {
         "operationId": "save_api_pages_item_put",
         "requestBody": {
@@ -10536,7 +10642,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageAt"
+                  "$ref": "#/components/schemas/PageLink"
                 }
               }
             },

@@ -1,8 +1,8 @@
 # Sunny OS
 
-A self-hosted command center for one person and their AI assistant. Dashboard, chats, to-dos,
-alarms, health and a homelab map in one app, on the web, as a Windows desktop app, on a phone and on
-a Raspberry Pi screen. The assistant, Sunny, runs on
+A self-hosted command center for one person and their AI assistant. Notes, projects,
+calendar, to-dos, chats, alarms, health and a homelab map in one app, on the web, as a Windows
+desktop app, on a phone and on a Raspberry Pi screen. The assistant, Sunny, runs on
 [Hermes Agent](https://github.com/NousResearch/hermes-agent).
 
 - **One user.** There are no accounts, teams or sharing.
@@ -47,8 +47,8 @@ For front-end work run `uv run core` and, in a second terminal, `pnpm dev`, then
 
 ## Pages
 
-Dashboard (`E` edits the layout, scroll down for Deep Stats), Debrief, Observer, Ask, Alarms,
-Projects, Money, Health, Chats and Settings. [docs/GUIDE.md](docs/GUIDE.md) says what each does. `Ctrl K` reaches every page and action.
+Dashboard (`E` edits the layout, scroll down for Deep Stats), Workspace, Calendar, To-dos, Debrief,
+Observer, Ask, Alarms, Projects, Money, Health, Chats and Settings. [docs/GUIDE.md](docs/GUIDE.md) says what each does. `Ctrl K` reaches every page and action.
 
 ## Real use
 

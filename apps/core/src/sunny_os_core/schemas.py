@@ -357,8 +357,24 @@ class PageMove(Model):
     before: str | None = Field(default=None, max_length=200)
 
 
+class PageProps(Model):
+    """Properties to set at the top of a page, or to take away when null."""
+
+    path: PagePath
+    props: dict[
+        Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9 _-]{0,39}$")],
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None,
+    ] = Field(min_length=1, max_length=20)
+
+
 class PageAt(Model):
     path: PagePath
+
+
+class PageLink(Model):
+    """What a link means: a page, or nothing yet."""
+
+    path: str | None = None
 
 
 class PageHit(Model):
@@ -407,6 +423,9 @@ class PagesChanged(Model):
     """Pushed when pages change, so open clients read them again."""
 
     paths: list[str]
+    #: Pages that are no longer where they were, and where they went.
+    moved: dict[str, str] = Field(default_factory=dict)
+    gone: list[str] = Field(default_factory=list)
 
 
 Repeat = Literal["", "daily", "weekdays", "weekly", "every 2 weeks", "monthly", "yearly"]

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 
 import pytest
@@ -433,4 +432,19 @@ def test_open_clients_hear_about_a_change(client, core, tokens):
             message = ws.receive_json()
             if message["type"] == "pages":
                 break
-        assert json.dumps(message["data"]) == '{"paths": ["Live"]}'
+        assert message["data"] == {"paths": ["Live"], "moved": {}, "gone": []}
+
+
+def test_news_tells_moved_pages_from_gone_ones_and_late_saves_arrive(store):
+    page = store.create("", "Old", "a\n", "You")
+    store.create("", "Other", "", "You")
+    store.take_news()
+    store.move("Old", None, "New", None, "You")
+    assert store.take_news() == ({"New"}, {"Old": "New"}, set())
+    # A phone that has not heard of the rename yet.
+    assert store.save("Old", "a\nb\n", page.version, "You").page.path == "New"
+    store.trash("Other")
+    changed, moved, gone = store.take_news()
+    assert (changed, moved, gone) == ({"New"}, {}, {"Other"})
+    store.move("New", None, "Old", None, "You")
+    assert store.page("New").path == "Old" and store.page("Old").path == "Old"

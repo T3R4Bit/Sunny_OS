@@ -26,9 +26,11 @@ from ..schemas import (
     PageAt,
     PageDetail,
     PageHits,
+    PageLink,
     PageList,
     PageMove,
     PageNew,
+    PageProps,
     PageSave,
     PageSaved,
     PageVersions,
@@ -88,6 +90,12 @@ async def save(body: PageSave, core: Core = Depends(get_core)) -> PageSaved:
     )
 
 
+@router.patch("/pages/item", response_model=PageSaved, dependencies=[Depends(write)])
+async def set_props(body: PageProps, core: Core = Depends(get_core)) -> PageSaved:
+    props: dict[str, str | list[str] | None] = {k: v or None for k, v in body.props.items()}
+    return await stored(core, lambda: core.pages.set_props(body.path, props, OWNER), changes=True)
+
+
 @router.post("/pages/move", response_model=PageAt, dependencies=[Depends(write)])
 async def move(body: PageMove, core: Core = Depends(get_core)) -> PageAt:
     path = await stored(
@@ -104,17 +112,14 @@ async def search(q: str = Query(max_length=200), core: Core = Depends(get_core))
     return PageHits(hits=await stored(core, lambda: core.pages.search(q)))
 
 
-@router.get("/pages/link", response_model=PageAt, dependencies=[Depends(read)])
+@router.get("/pages/link", response_model=PageLink, dependencies=[Depends(read)])
 async def link(
     target: str = Query(max_length=1200),
     source: str = Query("", max_length=1200),
     core: Core = Depends(get_core),
-) -> PageAt:
+) -> PageLink:
     """The page a ``[[link]]`` means when it is written on ``source``."""
-    found = await stored(core, lambda: core.pages.resolve(target, source))
-    if not found:
-        raise HTTPException(404, "There is no such page.")
-    return PageAt(path=found)
+    return PageLink(path=await stored(core, lambda: core.pages.resolve(target, source)))
 
 
 @router.get("/pages/versions", response_model=PageVersions, dependencies=[Depends(read)])

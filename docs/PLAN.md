@@ -174,6 +174,15 @@ The owner's answers, the same day:
 | 6 | All three readings: an agent that turns bad (off task, looping, overspending, tricked), one that turns off (Hermes, a model or a job stops answering), and a new model or tool that turns up and may be worth switching to |
 | 9 | A local model only may read mail, as decided before. The searchable index needs no model, so it comes first |
 
+Added later the same day:
+
+| # | Request | What it means here |
+| --- | --- | --- |
+| 10 | "for the notion page I would like it to be as close to a clone as possiable for all of the single player stuff I dont need any team tools or integrations yet" | Notion's blocks, databases and their views, page looks, templates and shortcuts. Left out: sharing, comments between people, guests, teamspaces and connections to other services |
+| 11 | "It should also be a module sunny interacts with so in case the ai model for whatever reason does go down I can stull make notes" | The workspace never calls a model. Core stores pages itself, and Sunny reaches them from outside through the MCP server, like any other assistant |
+| 12 | "I would also like to see sunnys edits live like how claude does when making a a doc" | An open page shows an assistant's edit as it is written, with its name at the cursor |
+| 13 | "I need you to also look into qol things people dont look into when making a program" | Research what people miss or complain about in programs like this, list it, and build what fits |
+
 Order of work:
 
 1. The workspace: pages, search, history and sync, then Sunny's own calendar (request 2).
