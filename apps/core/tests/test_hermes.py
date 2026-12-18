@@ -405,8 +405,8 @@ async def test_a_gateway_that_owns_sessions_is_spoken_to_in_its_own_wire(monkeyp
     assert ("session.interrupt", {"session_id": "s1", "execution_generation": 4}) in sent
 
 
-async def test_a_gateways_clarifying_questions_are_skipped_at_once(monkeypatch):
-    """Sunny shows no clarify card, so a turn must not sit out Hermes's clarify timeout."""
+async def test_a_gateways_questions_are_skipped_while_nobody_is_there(monkeypatch):
+    """Overnight work must not sit out Hermes's clarify timeout."""
     received: list[dict] = []
     skipped = asyncio.Event()
     question = {
@@ -467,6 +467,7 @@ async def test_a_gateways_clarifying_questions_are_skipped_at_once(monkeypatch):
         url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
         http = httpx.AsyncClient(base_url=url, transport=httpx.MockTransport(_no_rows))
         adapter = RealHermes(url, "token", ["default"], Clock(), http)
+        adapter.may_ask = lambda: False
         await adapter.start()
         try:
             await asyncio.wait_for(skipped.wait(), 5)

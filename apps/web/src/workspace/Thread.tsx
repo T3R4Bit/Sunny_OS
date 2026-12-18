@@ -1,9 +1,9 @@
 /** The conversation: turns, folded tool steps, the live reply, approvals and a way back down. */
-import type { ApprovalItem, ChatMessage, ToolCall } from "@sunny-os/api";
+import type { ApprovalItem, ChatMessage, Schemas, ToolCall } from "@sunny-os/api";
 import { Button, Empty, ErrorState, Skeleton, VirtualList } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
 import { memo, useCallback, useMemo, useState } from "react";
-import { confirmLink, decideApproval, useScope } from "../lib/core";
+import { answerQuestion, confirmLink, decideApproval, useScope } from "../lib/core";
 import { useNow } from "../lib/hooks";
 import { type Store, useStore } from "../lib/store";
 import type { Conversation, Live } from "./conversation";
@@ -52,6 +52,81 @@ export function Approval({ item }: { item: ApprovalItem }) {
         <div className="caption">This device cannot approve.</div>
       )}
     </div>
+  );
+}
+
+/** Something Sunny could not settle alone. One pick answers it, or the owner's own words. */
+export function Question({ item }: { item: Schemas["QuestionItem"] }) {
+  const allowed = useScope("chat");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [words, setWords] = useState("");
+  const choices = item.choices ?? [];
+  return (
+    <form
+      className="approval panel stack"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const own = words.trim();
+        void answerQuestion(item.id, own ? [...picked, own] : picked);
+      }}
+    >
+      <div className="row spread">
+        <span className="panel-title">Sunny asks</span>
+        <span className="caption truncate">{item.session_title}</span>
+      </div>
+      <p>{item.question}</p>
+      {allowed ? (
+        <>
+          {item.multi ? (
+            <div className="stack tight">
+              {choices.map((choice) => (
+                <label key={choice} className="check">
+                  <input
+                    type="checkbox"
+                    checked={picked.includes(choice)}
+                    onChange={(e) =>
+                      setPicked(
+                        e.target.checked ? [...picked, choice] : picked.filter((p) => p !== choice),
+                      )
+                    }
+                  />
+                  <span>{choice}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            choices.length > 0 && (
+              <div className="actions">
+                {choices.map((choice) => (
+                  <Button key={choice} onClick={() => void answerQuestion(item.id, [choice])}>
+                    {choice}
+                  </Button>
+                ))}
+              </div>
+            )
+          )}
+          <div className="row wrap">
+            <input
+              type="text"
+              className="grow"
+              aria-label="Your own answer"
+              placeholder={choices.length ? "Or say it yourself" : "Your answer"}
+              maxLength={4000}
+              value={words}
+              onChange={(e) => setWords(e.target.value)}
+            />
+            <Button type="submit" tone="primary" disabled={!words.trim() && !picked.length}>
+              Answer
+            </Button>
+            <Button tone="ghost" onClick={() => void answerQuestion(item.id, [])}>
+              Let Sunny decide
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="caption">This device cannot answer.</div>
+      )}
+    </form>
   );
 }
 
@@ -179,10 +254,12 @@ type Row = { kind: "block"; block: Block } | { kind: "live" };
 export function Thread({
   conversation,
   approvals,
+  questions,
   onOpen,
 }: {
   conversation: Conversation;
   approvals: ApprovalItem[];
+  questions: Schemas["QuestionItem"][];
   onOpen: Open;
 }) {
   const { thread, messages, live, running } = conversation;
@@ -247,6 +324,13 @@ export function Thread({
           </div>
         )}
       />
+      {questions.length > 0 && (
+        <div className="thread-approvals">
+          {questions.map((item) => (
+            <Question key={item.id} item={item} />
+          ))}
+        </div>
+      )}
       {approvals.length > 0 && (
         <div className="thread-approvals">
           {approvals.map((item) => (

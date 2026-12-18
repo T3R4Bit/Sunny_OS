@@ -219,7 +219,8 @@ Order of work:
 2. The MCP server, for the tailnet and the Claude apps, with edits shown live (requests 3, 11
    and 12). Built 2026-12-18. Then Notion's blocks, looks and databases (request 10) and the small
    things above (request 13), built the same day.
-3. Clarifying questions in Chats (request 8).
+3. Clarifying questions in Chats (request 8). Built 2026-12-18. Sunny's half is the skill in
+   [deploy/hermes/figure-it-out](../deploy/hermes/figure-it-out/SKILL.md), not installed yet.
 4. Voice replies, then Siri (requests 7 and 5). Ringing the phone needs a paid number or a $99 a year
    Apple developer account, which is the owner's to choose.
 5. The watchdog (request 6).

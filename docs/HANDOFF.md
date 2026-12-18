@@ -36,6 +36,12 @@ screens were not exercised.
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
 
+## Sunny's questions (2026-12-18)
+
+Built on `feat/ask-back`, on top of `feat/notion-blocks`. `hermes/real.py` turns `clarify` prompts of
+both wires into cards (`Question` in `workspace/Thread.tsx`); `may_ask` is off while the owner sleeps.
+Next: ask a live Hermes something unclear, and install the skill once the owner agrees.
+
 ## Notion's blocks, looks and databases (2026-12-18)
 
 Built on `feat/notion-blocks`, on top of `feat/assistants`. Run on fixtures only.

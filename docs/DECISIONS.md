@@ -596,6 +596,11 @@ a shadow root, where its styles are allowed by the content security policy.
 are pages with a `start` property. Linked calendars are shown beside them, read only. Blocks approved
 in a debrief now go there as well. Adding events to Google Calendar comes later.
 
+**Sunny's questions are shown instead of skipped** (2026-12-18, owner's request). Core used to answer
+every clarifying question with a skip, because it had no card for them. They are skipped only while
+the owner sleeps. The rule "look first, then ask one question" is a skill for Hermes
+(`deploy/hermes/figure-it-out`), because how Sunny thinks belongs to Hermes and not to core.
+
 **A database is a page, and its rows are the pages inside it** (2026-12-18). Cells are the rows'
 properties, and the columns and views are one `database` property of the page. Nothing is kept
 anywhere else, so Obsidian, assistants and a moved file all agree. It answers the open question from

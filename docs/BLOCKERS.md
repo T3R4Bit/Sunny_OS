@@ -43,6 +43,7 @@ Then restart core and use **Send test** in Settings.
 | What | Exactly what to provide |
 | --- | --- |
 | Sunny in the workspace | An Assistant key, and four lines in Hermes's `config.yaml` ([deploy/assistants.md](../deploy/assistants.md)) |
+| Sunny looking first and asking one question | Your go-ahead to add the skill in [deploy/hermes/figure-it-out](../deploy/hermes/figure-it-out/SKILL.md) to the live Hermes |
 | Claude on your computers | An Assistant key and one `claude mcp add` command, in the same file |
 | Claude on the web and phone | Opening one port to the internet with Tailscale Funnel, after checking that nothing else is on it. Steps in the same file |
 

@@ -644,6 +644,32 @@ class ApprovalsData(Model):
     pending: list[ApprovalItem]
 
 
+class QuestionItem(Model):
+    """Something an agent asked the owner. Its turn waits for the answer, for a minute or so."""
+
+    id: str
+    session_id: str
+    session_title: str
+    project: str | None = None
+    question: str
+    #: Suggested answers. The owner may always use other words.
+    choices: list[str] = Field(default_factory=list)
+    #: Whether more than one of them may be picked.
+    multi: bool = False
+    created_at: str
+
+
+class QuestionsData(Model):
+    pending: list[QuestionItem]
+
+
+class QuestionAnswer(Model):
+    #: What was picked or typed. None of it skips the question.
+    answers: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]] = (
+        Field(default_factory=list, max_length=20)
+    )
+
+
 class LiveSession(Model):
     id: str
     title: str
@@ -1747,6 +1773,7 @@ WS_MODELS: list[type[BaseModel]] = [
     TasksData,
     ShoppingData,
     ApprovalsData,
+    QuestionsData,
     AgentData,
     ReadinessData,
     WeatherData,

@@ -6237,6 +6237,95 @@
         "title": "Question",
         "type": "object"
       },
+      "QuestionAnswer": {
+        "properties": {
+          "answers": {
+            "items": {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Answers",
+            "type": "array"
+          }
+        },
+        "title": "QuestionAnswer",
+        "type": "object"
+      },
+      "QuestionItem": {
+        "description": "Something an agent asked the owner. Its turn waits for the answer, for a minute or so.",
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "multi": {
+            "default": false,
+            "title": "Multi",
+            "type": "boolean"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "session_title": {
+            "title": "Session Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "session_title",
+          "question",
+          "created_at"
+        ],
+        "title": "QuestionItem",
+        "type": "object"
+      },
+      "QuestionsData": {
+        "properties": {
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionItem"
+            },
+            "title": "Pending",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pending"
+        ],
+        "title": "QuestionsData",
+        "type": "object"
+      },
       "QueueItem": {
         "properties": {
           "kind": {
@@ -12068,6 +12157,59 @@
           }
         },
         "summary": "Project",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/questions/{question_id}": {
+      "post": {
+        "description": "Answers what an agent asked, or skips it with no answers.",
+        "operationId": "answer_api_questions__question_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer",
         "tags": [
           "workspace"
         ]

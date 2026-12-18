@@ -227,3 +227,18 @@ test("pi screen: check for update asks, and says it is waiting", async ({ page }
   await expect(dialog.getByRole("button", { name: "Check for update" })).toBeDisabled();
   await page.screenshot({ path: "docs/screenshots/kiosk-update.png" });
 });
+
+test("sunny asks back, and an uncovered question goes to a chat", async ({ page }) => {
+  await open(page, "/ask");
+  await page.getByLabel("Question about Sunny OS").fill("Which zebra or giraffe paints the fence lilac? Ask me first");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByRole("button", { name: "Let Sunny work it out" }).click();
+  await expect(page).toHaveURL(/\/chats\//);
+  const card = page.locator("form.approval").filter({ hasText: "Sunny asks" });
+  await expect(card).toContainText("Which one do you mean?");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "docs/screenshots/sunny-asks.png" });
+  await card.getByRole("button", { name: "The notes folder" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText("Using The notes folder.")).toBeVisible();
+});
