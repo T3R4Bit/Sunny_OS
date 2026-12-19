@@ -505,12 +505,23 @@ rather than read or silently skipped. Square brackets are removed, because Kokor
 as instructions (a pause, another voice) and a reply is untrusted text.
 
 **Audio travels as base64 in JSON,** because the desktop app passes text between its window and core.
-Before this, dictation could not have worked there. Speech is asked for as MP3, about a tenth of WAV.
+Before this, dictation could not have worked there. Speech is asked for as MP3, about a third of WAV.
 
 **Played with Web Audio, not an audio element:** no change to the content policy, no gap between
 sentences, and the loudness moves the dot in Sunny's mark. The sound device is let go a second after
 the last word, so it does not keep a computer awake or a headset busy. On an iPhone the page asks to
 play like music does, or the silent switch would silence it.
+
+**Core writes short forms out before they are spoken** (2026-12-18). Kokoro reads times, money and
+plain numbers well, but said "fifty-two b p m", "fifteen k m slash h", and a phone number as a range.
+Units, dates, phone numbers, amounts such as $1.5M, file names and "e.g." are now words
+(`speaking.py`). Alternative: Kokoro's own option for units, which covers part of this and which
+another speech server would not know.
+
+**Every piece of speech is played at one level** (2026-12-18). Kokoro's English voices were measured
+from -34 to -22 LUFS, so the choice of a voice was partly a choice of loudness, and all were quieter
+than music. The player brings each piece to the same level, at most 12 dB up, and a limiter catches
+the peaks (`lib/level.ts`). What comes out is now within 2 dB for the quietest and the loudest voice.
 
 **Speech made lately is kept in memory,** up to 16 MB, so hearing a reply again is instant. It is
 never written to disk.

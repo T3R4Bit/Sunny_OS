@@ -143,16 +143,19 @@ See "Compute queue" in [DECISIONS.md](DECISIONS.md).
 
 ## Sunny's voice (2026-12-18)
 
-Built on `feat/voice`. Run on fixtures, and once against a stand-in speech server using Windows'
-own voice: real requests with a key, and real sound. Never against Kokoro or Speaches.
+Built on `feat/voice`. Run on fixtures, and in a browser with the real Kokoro-FastAPI 0.10.0 in Docker
+on a PC. Never against Speaches, so dictation is untried, and never on the NAS.
 
 - `speaking.py` has Sunny's voice, what is said of markdown, and the speech kept in memory.
   `adapters/voice.py` talks to the servers. Routes are in `routes/foundation.py`.
 - In the web app, `lib/speech.ts` plays, `workspace/sentences.ts` cuts a reply while it is written,
   `workspace/aloud.ts` follows a chat, and `pages/VoiceSettings.tsx` is the choice of voice.
 - Fixtures speak silence of about the right length, so the buttons and timing can be tested.
-- Next: install the servers, time the first sentence on the NAS, and listen for the pause between
-  sentences, which is whatever the server leaves at each end.
+- `lib/level.ts` plays every voice at the same loudness. Kokoro leaves about 0.1 s of silence before
+  and 0.4 s after each piece, which is the pause between sentences.
+- To hear what Kokoro makes of a text without listening, ask its `/dev/captioned_speech`: it answers
+  with the words it said.
+- Next: install the servers and time the first sentence on the NAS.
 
 ## Sunny workspace (2026-12-10)
 

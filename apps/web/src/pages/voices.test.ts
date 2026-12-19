@@ -5,6 +5,8 @@ describe("voices", () => {
   it("reads who speaks from Kokoro's names and leaves others alone", () => {
     expect(describeVoice("bf_emma")).toEqual({ name: "Emma", group: "British English, female" });
     expect(describeVoice("am_goodall_inno").name).toBe("Goodall Inno");
+    expect(describeVoice("af_v0bella").name).toBe("Bella (first version)");
+    expect(describeVoice("af_v0").name).toBe("Default (first version)");
     for (const id of ["alloy", "xf_odd", "en_US-amy"]) {
       expect(describeVoice(id)).toEqual({ name: id, group: "Other" });
     }

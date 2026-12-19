@@ -11,8 +11,18 @@ own network, and nothing said leaves it.
 Either works without the other. Both run on the processor, so no graphics card is needed. The voice
 is a 1.5 GB download with its model inside. The ears fetch theirs at the first start.
 
-Both addresses and settings here were read from each project's source at those versions. Neither
-server has been run with Sunny OS yet.
+The voice was tried with Sunny OS on a Windows PC on 2026-12-18, with the settings below: it refuses a
+wrong key, needs no internet, and logs nothing that is said. The ears have not been run yet; their
+settings were read from the project's source at that version.
+
+The voice uses about 1.4 GB of memory. A sentence of 4.5 seconds took this long to make on an
+i7-14700K, which is faster than most NAS processors:
+
+| Cores | Time |
+| --- | --- |
+| 2 | 1.4 s |
+| 4 | 1.0 s |
+| All 20 | 0.8 s |
 
 ## Install
 
@@ -86,7 +96,7 @@ server has been run with Sunny OS yet.
 | What you see | What to do |
 | --- | --- |
 | "refused the key" | `SUNNY_OS_SPEECH_KEY` differs from the key in the app |
-| The first words come late | Time a sentence with **Hear it**. The voice starts when the first sentence is made, so a slow processor shows there. A computer with an NVIDIA card can run the voice instead, with the image `kokoro-fastapi-gpu` |
+| The first words come late | Time a sentence with **Hear it**, and compare it with the table above. The voice starts when the first sentence is made, so a slow processor shows there. A computer with an NVIDIA card can run the voice instead, with the image `kokoro-fastapi-gpu` |
 | No **Voice** button in Chats on a phone | Browsers only give a page the microphone over HTTPS ([https.md](https.md)). Listening to replies works without it |
 | The voice changed after an update | It should not: the version is pinned, and with it the voices a mix is made of |
 

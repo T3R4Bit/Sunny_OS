@@ -73,7 +73,8 @@ System Monitor, Uptime Kuma, Garmin Connect (HACS).
 ## Voice
 
 Built 2026-12-18: replies read aloud a sentence at a time while they are written, a voice mixed from
-two, and dictation. The servers are not installed yet ([deploy/speech.md](../deploy/speech.md)).
+two, and dictation. Tried with the real Kokoro on a PC. The servers are not installed on the NAS yet
+([deploy/speech.md](../deploy/speech.md)).
 
 - Speech: Kokoro-FastAPI, CPU image, as a TrueNAS custom app with an OpenAI-compatible speech
   endpoint. Its version is pinned, so a mixed voice does not drift.

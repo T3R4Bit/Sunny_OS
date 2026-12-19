@@ -295,11 +295,11 @@ async def test_the_voice_list_is_asked_for_again_after_a_while(core, clock, monk
         ("- [x] Call Ana\n- [ ] Pay rent", "Done: Call Ana. Pay rent."),
         ("> [!note] Mind the gap", "Mind the gap."),
         ("See [the guide](https://example.com/a_(b)).", "See the guide."),
-        ("At https://www.example.com/a/b?c=d now", "At a link to example.com now."),
+        ("At https://www.example.com/a/b?c=d now", "At a link to example dot com now."),
         ("In [[projects/Garden plan|the plan]] and [[notes/Ideas]]", "In the plan and Ideas."),
         ("Run `pnpm gen` with my_file_name", "Run pnpm gen with my_file_name."),
         ("2 \\* 3 is 6", "2 * 3 is 6."),
-        ("Due 2026-12-18, 09:00–10:30", "Due 18 December 2026, 09:00 to 10:30."),
+        ("Due 2026-12-18, 09:00–10:30", "Due December 18th, 2026, 09:00 to 10:30."),
         ("2026-13-40 is no day", "2026-13-40 is no day."),
         ("Inbox → Done, ~5 left ≥ 2", "Inbox to Done, about 5 left at least 2."),
         ("Sunny 🌞 day ✅", "Sunny day."),
@@ -328,6 +328,35 @@ async def test_the_voice_list_is_asked_for_again_after_a_while(core, clock, monk
 )
 def test_what_is_said_of_markdown(markdown, said):
     assert spoken(markdown) == said
+
+
+@pytest.mark.parametrize(
+    ("written", "said"),
+    [
+        ("Slept 7–8 h at 52 bpm", "Slept 7 to 8 hours at 52 beats per minute."),
+        ("Slept 7h 1m", "Slept 7 hours 1 minute."),
+        ("1 h, 1.5 h, a 20-min walk", "1 hour, 1.5 hours, a 20-minute walk."),
+        ("72°F, 22 °C, turn 90°", "72 degrees Fahrenheit, 22 degrees Celsius, turn 90 degrees."),
+        ("15 km/h for 5 km", "15 kilometers per hour for 5 kilometers."),
+        ("A 6-ft desk, 6 ft wide", "A 6-foot desk, 6 feet wide."),
+        ("1.5 TB at 120 MB/s", "1.5 terabytes at 120 megabytes per second."),
+        ("Done in 30 s, like the 90s", "Done in 30 seconds, like the 90s."),
+        # Letters after a number that are no unit.
+        ("5G, B12 h, 10th, 3 hens, 4 high", "5G, B12 h, 10th, 3 hens, 4 high."),
+        ("About $1.5M or $3k, not $5", "About 1.5 million dollars or 3 thousand dollars, not $5."),
+        ("Call (212) 555-0134.", "Call 2 1 2, 5 5 5, 0 1 3 4."),
+        ("Call +1 212-555-0134 or 555-0134", "Call 1, 2 1 2, 5 5 5, 0 1 3 4 or 5 5 5, 0 1 3 4."),
+        ("Walk 500-1000 steps", "Walk 500-1000 steps."),
+        ("2026-12-01 and 2026-12-11", "December 1st, 2026 and December 11th, 2026."),
+        ("Fruit, e.g. figs", "Fruit, for example, figs."),
+        ("Soon, i.e., at 9 a.m. today", "Soon, that is, at 9 a.m. today."),
+        ("Read deploy/speech.md on TrueNAS", "Read deploy/speech dot md on True nass."),
+        ("Version 0.1.15 at 192.168.1.10", "Version 0.1.15 at 192.168.1.10."),
+        ("Go w/ Sam w/o Ana", "Go with Sam without Ana."),
+    ],
+)
+def test_short_forms_are_said_in_full(written, said):
+    assert spoken(written) == said
 
 
 def test_unconfigured_core_says_what_to_set(tmp_path, clock):

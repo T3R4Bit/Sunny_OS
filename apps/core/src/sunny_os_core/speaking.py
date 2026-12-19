@@ -62,13 +62,114 @@ _SYMBOLS = (
     (re.compile(r"(?<!\w)#(?=\d)"), "number "),
 )
 
+# What the speech server gets wrong when it is left as written, heard from Kokoro 0.10.
+
+
+def _each(unit: str, per: str = "") -> tuple[str, str]:
+    """One and several."""
+    return f"{unit}{per}", f"{unit}s{per}"
+
+
+_HOUR, _MINUTE, _SECOND, _POUND = map(_each, ("hour", "minute", "second", "pound"))
+_UNITS = {
+    "h": _HOUR,
+    "hr": _HOUR,
+    "hrs": _HOUR,
+    "min": _MINUTE,
+    "mins": _MINUTE,
+    "s": _SECOND,
+    "sec": _SECOND,
+    "secs": _SECOND,
+    "ms": _each("millisecond"),
+    "mm": _each("millimeter"),
+    "cm": _each("centimeter"),
+    "km": _each("kilometer"),
+    "mi": _each("mile"),
+    "ft": ("foot", "feet"),
+    "mg": _each("milligram"),
+    "g": _each("gram"),
+    "kg": _each("kilogram"),
+    "oz": _each("ounce"),
+    "lb": _POUND,
+    "lbs": _POUND,
+    "ml": _each("milliliter"),
+    "mL": _each("milliliter"),
+    "kcal": _each("kilocalorie"),
+    "bpm": _each("beat", " per minute"),
+    "mph": _each("mile", " per hour"),
+    "km/h": _each("kilometer", " per hour"),
+    "°": _each("degree"),
+    "°F": _each("degree", " Fahrenheit"),
+    "°C": _each("degree", " Celsius"),
+    "W": _each("watt"),
+    "kW": _each("kilowatt"),
+    "kWh": _each("kilowatt hour"),
+    "KB": _each("kilobyte"),
+    "kB": _each("kilobyte"),
+    "MB": _each("megabyte"),
+    "GB": _each("gigabyte"),
+    "TB": _each("terabyte"),
+    "MB/s": _each("megabyte", " per second"),
+    "GB/s": _each("gigabyte", " per second"),
+    "Mbps": _each("megabit", " per second"),
+    "Gbps": _each("gigabit", " per second"),
+}
+_NUMBERED = r"(?<![\w.,])(\d+(?:[.,]\d+)*)"
+# "90s" is a decade and "30 s" is not.
+_UNIT = re.compile(
+    rf"{_NUMBERED}(\s?|-)((?<=\s)s|"
+    + "|".join(re.escape(u) for u in sorted(_UNITS, key=len, reverse=True) if u != "s")
+    + r")(?![\w/])"
+)
+_HOURS = re.compile(r"(?<![\w.,:])(\d{1,2})\s?h\s?(\d{1,2})\s?m(?:in)?\b")
+_MONEY = {"$": "dollars", "€": "euros", "£": "pounds"}
+_MANY = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion"}
+_AMOUNT = re.compile(r"([$€£])(\d+(?:[.,]\d+)*)\s?(bn|[kmb])\b", re.IGNORECASE)
+# Without an area code only a leading zero tells a phone number from a range such as 500-1000.
+_PHONE = re.compile(
+    r"(?<![\w.+-])(?:(?:\+?1[ .-]?)?(?:\(\d{3}\)\s?|\d{3}[ .-])\d{3}[ .-]\d{4}|\d{3}-0\d{3})"
+    r"(?![\w-])"
+)
+_WORDS = (
+    (re.compile(r"\be\.g\.,?", re.IGNORECASE), "for example,"),
+    (re.compile(r"\bi\.e\.,?", re.IGNORECASE), "that is,"),
+    (re.compile(r"\bapprox\.", re.IGNORECASE), "approximately"),
+    (re.compile(r"\bw/o\b"), "without"),
+    (re.compile(r"\bw/(?=\s)"), "with"),
+    (re.compile(r"\band/or\b"), "and or"),
+    (re.compile(r"\b24/7\b"), "24 7"),
+    (re.compile(r"\bTODO\b"), "to do"),
+    (re.compile(r"(?<![A-Z])NAS\b"), " nass"),
+    # speech.md and example.com, but not a.m. or 1.5.
+    (re.compile(r"(?<=\w\w)\.(?=[a-z][a-z0-9]{0,5}\b)"), " dot "),
+)
+
 
 def _day(match: re.Match[str]) -> str:
     try:
         day = date(*(int(part) for part in match.groups()))
     except ValueError:
         return match[0]
-    return f"{day.day} {day:%B %Y}"
+    end = "th" if 11 <= day.day <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(day.day % 10, "th")
+    return f"{day:%B} {day.day}{end}, {day.year}"
+
+
+def _unit(match: re.Match[str]) -> str:
+    number, between, unit = match.groups()
+    one, many = _UNITS[unit]
+    # "a 20-min walk" is a 20-minute one.
+    return f"{number}{between or ' '}{one if number == '1' or between == '-' else many}"
+
+
+def _hours(match: re.Match[str]) -> str:
+    return " ".join(
+        f"{int(n)} {names[int(n) != 1]}"
+        for n, names in zip(match.groups(), (_HOUR, _MINUTE), strict=True)
+    )
+
+
+def _phone(match: re.Match[str]) -> str:
+    return ", ".join(" ".join(part) for part in re.findall(r"\d+", match[0]))
 
 
 def _inline(text: str) -> str:
@@ -87,7 +188,11 @@ def _inline(text: str) -> str:
     text = _EMOJI.sub("", text)
     text = _DAY.sub(_day, text)
     text = _SPAN.sub(" to ", text)
-    for found, said in _SYMBOLS:
+    text = _PHONE.sub(_phone, text)
+    text = _HOURS.sub(_hours, text)
+    text = _UNIT.sub(_unit, text)
+    text = _AMOUNT.sub(lambda m: f"{m[2]} {_MANY[m[3].lower()]} {_MONEY[m[1]]}", text)
+    for found, said in (*_SYMBOLS, *_WORDS):
         text = found.sub(said, text)
     # Square brackets can hold instructions for the speech server, such as a pause.
     text = re.sub(r"[\[\]{}<>\\]", " ", text)

@@ -276,7 +276,7 @@ class HttpTts(TextToSpeech):
                 "input": text,
                 "voice": voice,
                 "speed": speed,
-                # A tenth of the size of wav, which matters on a phone away from home.
+                # A third of the size of wav, which matters on a phone away from home.
                 "response_format": "mp3",
                 # The whole sentence at once. Streamed audio comes without its length.
                 "stream": False,

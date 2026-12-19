@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { cut } from "../workspace/sentences";
 import { fromBase64 } from "./base64";
 import { api, report, unwrap, useScope } from "./core";
+import { gainFor } from "./level";
 import { createStore, useStore } from "./store";
 
 /** Pieces made before they are needed, so there is no pause between sentences. */
@@ -48,7 +49,14 @@ function player(): AudioContext {
     meter = context.createAnalyser();
     meter.fftSize = 512;
     wave = new Uint8Array(meter.fftSize);
-    meter.connect(context.destination);
+    // Catches the peaks of a voice that was turned up, which would crackle otherwise.
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = -4;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.1;
+    meter.connect(limiter).connect(context.destination);
   }
   return context;
 }
@@ -195,7 +203,9 @@ export class Reading {
     const node = audio.createBufferSource();
     this.node = node;
     node.buffer = made;
-    node.connect(meter!);
+    const level = audio.createGain();
+    level.gain.value = gainFor(made.getChannelData(0));
+    node.connect(level).connect(meter!);
     const played = new Promise<void>((resolve) => {
       node.onended = () => resolve();
     });

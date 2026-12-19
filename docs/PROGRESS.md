@@ -105,15 +105,19 @@ the budget race, night time limits and waking. Not tried against a real Hermes o
 | One voice for Sunny, mixed from two, with speed and a trial | Done |
 | When replies are read, per device | Done |
 | Dictation that also works in the desktop app | Done, the desktop app itself not run |
-| The speech servers | Not installed. Not tried: Kokoro, Whisper, an iPhone |
+| Units, dates, phone numbers and short forms said as words | Done |
+| The same loudness for every voice | Done |
+| The speech servers | Kokoro tried on a PC, not installed on the NAS. Not tried: Whisper, an iPhone |
 
 | Check | Result |
 | --- | --- |
 | Lint (Biome, Ruff), typecheck (tsc, mypy) | Clean |
-| Python tests | 745 pass, 44 more than before |
-| TypeScript tests | Web 108, UI kit 21, API 2 |
+| Python tests | 764 pass, 63 more than before |
+| TypeScript tests | Web 111, UI kit 21, API 2 |
 | Playwright, installed Chrome | All 96 pass: `voice` 7 (new), `assistant` 15, `flows` 24, `pages` 23, `notion` 11, `workspace` 13, `desktop` 3 |
-| A chat reply through a stand-in speech server with Windows' own voice | First sound 1.3 s after sending; at most 7 ms between sentences |
+| A chat reply in Chrome through Kokoro 0.10.0 on the same PC | First sound 1.1 to 1.2 s after sending; 137 ms added after the first, short sentence and at most 2 ms after the others |
+| What reaches the speakers, five voices from the quietest to the loudest | -18.2 to -16.2 dB, peaks below -0.5 dB |
+| `voice` and `workspace` again after those two changes | All 20 pass |
 | Initial web JS | 101 KB gzipped |
 
 ## Sunny workspace (2026-12-10, fixtures only)

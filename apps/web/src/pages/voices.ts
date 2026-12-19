@@ -13,13 +13,20 @@ const LANGUAGES: Record<string, string> = {
   z: "Mandarin",
 };
 
+/** Kokoro keeps the voices of its first version under names such as "af_v0bella". */
+const FIRST = /^v0(?=[a-z]|$)/;
+
 /** "bf_emma" is Emma, under British English. A name in another style is shown as it is. */
 export function describeVoice(id: string): { name: string; group: string } {
   const match = /^([a-z])([fm])_(\w+)$/.exec(id);
   const language = match && LANGUAGES[match[1]!];
   if (!match || !language) return { name: id, group: "Other" };
-  const words = match[3]!.split("_").map((word) => word[0]!.toUpperCase() + word.slice(1));
-  return { name: words.join(" "), group: `${language}, ${match[2] === "f" ? "female" : "male"}` };
+  const group = `${language}, ${match[2] === "f" ? "female" : "male"}`;
+  const first = FIRST.test(match[3]!);
+  const words = (match[3]!.replace(FIRST, "") || "default")
+    .split("_")
+    .map((word) => word[0]!.toUpperCase() + word.slice(1));
+  return { name: words.join(" ") + (first ? " (first version)" : ""), group };
 }
 
 /** Voices under their groups, in the order the languages are listed. */
