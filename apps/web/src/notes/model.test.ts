@@ -6,6 +6,7 @@ import {
   difference,
   likely,
   linkTo,
+  openProjects,
   type PageRow,
   pageFromUrl,
   pageHref,
@@ -108,5 +109,26 @@ describe("quick add", () => {
     expect(likely({ start: null })).toBe("note");
     expect(likely({ start: "2026-12-20" })).toBe("todo");
     expect(likely({ start: "2026-12-20T13:00" })).toBe("event");
+  });
+});
+
+describe("projects", () => {
+  it("puts what is under way first and leaves out what is finished, in Notion's words too", () => {
+    const project = (path: string, status = "") => row(path, { project: true, status });
+    const rows = [
+      project("projects/a", "someday"),
+      project("projects/b", "Done"),
+      project("projects/c", "In progress"),
+      project("projects/d"),
+      project("projects/e", "archived"),
+      project("projects/f", "active"),
+      row("notes/g"),
+    ];
+    expect(openProjects(rows).map((r) => r.path)).toEqual([
+      "projects/c",
+      "projects/f",
+      "projects/a",
+      "projects/d",
+    ]);
   });
 });

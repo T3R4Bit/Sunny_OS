@@ -3092,6 +3092,61 @@
         "title": "HostStat",
         "type": "object"
       },
+      "ImportResult": {
+        "description": "What a Notion export brought in.",
+        "properties": {
+          "databases": {
+            "title": "Databases",
+            "type": "integer"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "more": {
+            "default": 0,
+            "title": "More",
+            "type": "integer"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "projects": {
+            "title": "Projects",
+            "type": "integer"
+          },
+          "roots": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roots",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pages",
+          "databases",
+          "projects",
+          "files",
+          "kept",
+          "roots",
+          "skipped"
+        ],
+        "title": "ImportResult",
+        "type": "object"
+      },
       "KeyRequest": {
         "properties": {
           "key": {
@@ -11653,6 +11708,61 @@
           }
         },
         "summary": "Add File",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/import": {
+      "post": {
+        "description": "Takes a Notion export, sent as the zip itself. Pages it brought before are left alone.",
+        "operationId": "bring_in_api_pages_import_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "into",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Into",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projects",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Projects",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bring In",
         "tags": [
           "workspace pages"
         ]

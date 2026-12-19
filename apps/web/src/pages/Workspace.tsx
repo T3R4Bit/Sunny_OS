@@ -1,30 +1,54 @@
-/** Notes, projects and events as pages: a tree on the left, one page or the front page beside it. */
+/**
+ * The Workspace tab: pages, the calendar, to-dos, shopping and projects. The list of them and the
+ * page tree are on the left; what was picked is beside it.
+ */
 import { unwrap, type WidgetData } from "@sunny-os/api";
 import { ago, Button, Empty, ErrorState, Keys, Panel, Skeleton, Tag } from "@sunny-os/ui";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ShoppingRow } from "../components/ShoppingRow";
 import { api, report, toggleTask, useApp, useScope } from "../lib/core";
-import { useResource } from "../lib/hooks";
+import { useMedia, useResource } from "../lib/hooks";
 import { useHotkeys } from "../lib/hotkeys";
 import { isDesktop } from "../lib/platform";
 import { Link, navigate, useLocation } from "../lib/router";
 import { dayOf, eventClock, eventDay, longDay } from "../notes/calendar";
 import { NewPage, Trash } from "../notes/dialogs";
 import { drafts, readPages, sendDrafts } from "../notes/drafts";
-import { nameOf, type PageRow, pageFromUrl, pageHref, parentOf, recent } from "../notes/model";
+import { ImportDialog } from "../notes/ImportDialog";
+import {
+  isActive,
+  nameOf,
+  openProjects,
+  type PageRow,
+  pageFromUrl,
+  pageHref,
+  parentOf,
+  recent,
+} from "../notes/model";
 import { type Move, Tree } from "../notes/Tree";
+import { HOME, VIEWS, type ViewPath, viewOf } from "../notes/views";
 
 // The editor is by far the largest part, and the front page does without it.
 const PageView = lazy(() => import("../notes/PageView"));
+const Projects = lazy(() => import("./Projects"));
+const SHOWN = {
+  "/calendar": lazy(() => import("./Calendar")),
+  "/todos": lazy(() => import("./Todos")),
+  "/shopping": lazy(() => import("./Shopping")),
+} satisfies Partial<Record<ViewPath, unknown>>;
 
 export default function Workspace() {
   const { path: address, query } = useLocation();
   const path = pageFromUrl(address);
+  const view = viewOf(address);
+  const narrow = useMedia("(max-width: 760px)");
   const writable = useScope("chat");
   const revision = useApp((s) => s.pages.revision);
   const link = useApp((s) => s.link);
   const pages = useResource(readPages, "pages");
   const [adding, setAdding] = useState<{ parent: string; project?: boolean } | null>(null);
   const [trash, setTrash] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [stuck, setStuck] = useState<string[]>([]);
 
   // One read for a burst of changes, such as a page being typed in.
@@ -43,14 +67,17 @@ export default function Workspace() {
     if (link === "open") void sendDrafts(opened.current).then(setStuck);
   }, [link]);
 
-  // The command palette opens the dialog through the address.
-  const asked = query.get("new");
+  // The command palette opens the dialogs through the address. The views have their own.
+  const asked = view ? null : query.get("new");
+  const bringIn = !view && query.has("import");
   useEffect(() => {
-    if (asked === null) return;
+    if (asked === null && !bringIn) return;
     navigate(address, true);
-    if (writable) setAdding({ parent: path, project: asked === "project" });
-  }, [asked, address, path, writable]);
-  useHotkeys({ n: () => setAdding({ parent: path }) }, writable);
+    if (!writable) return;
+    if (bringIn) setImporting(true);
+    else setAdding({ parent: path, project: asked === "project" });
+  }, [asked, bringIn, address, path, writable]);
+  useHotkeys({ n: () => setAdding({ parent: path }) }, writable && !view);
 
   const rows = pages.data ?? [];
   const here = rows.find((r) => r.path === path);
@@ -70,9 +97,10 @@ export default function Workspace() {
   };
 
   return (
-    <div className="page full pages" data-open={path ? true : undefined}>
+    <div className="page full pages" data-open={path || view ? true : undefined}>
       <aside className="pages-side">
         <Search />
+        {!narrow && <Views current={path ? "" : (view?.path ?? HOME.path)} />}
         <div className="scroll grow">
           {rows.some((r) => r.favorite) && (
             <>
@@ -96,9 +124,9 @@ export default function Workspace() {
                     </li>
                   ))}
               </ul>
-              <h2 className="label tree-label">Pages</h2>
             </>
           )}
+          <h2 className="label tree-label">Pages</h2>
           {pages.data ? (
             <Tree
               rows={rows}
@@ -122,6 +150,11 @@ export default function Workspace() {
           <Button size="sm" tone="ghost" onClick={() => setTrash(true)}>
             Trash
           </Button>
+          {writable && !isDesktop && (
+            <Button size="sm" tone="ghost" onClick={() => setImporting(true)}>
+              Import
+            </Button>
+          )}
           {!isDesktop && (
             <a className="btn btn-ghost btn-sm" href="/api/pages/export" download>
               Export
@@ -129,8 +162,17 @@ export default function Workspace() {
           )}
         </div>
       </aside>
-      <section className="pages-main">
-        {!path ? (
+      <section key={view?.path ?? "pages"} className="pages-main">
+        {narrow && !path && <Views current={view?.path ?? HOME.path} strip />}
+        {view ? (
+          <Suspense fallback={<Skeleton lines={8} />}>
+            <Shown
+              view={view.path}
+              rows={pages.data}
+              onNew={() => setAdding({ parent: "", project: true })}
+            />
+          </Suspense>
+        ) : !path ? (
           <Front
             rows={pages.data}
             stuck={stuck}
@@ -148,7 +190,50 @@ export default function Workspace() {
       </section>
       {adding && <NewPage {...adding} onClose={() => setAdding(null)} />}
       {trash && <Trash writable={writable} onClose={() => setTrash(false)} />}
+      {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </div>
+  );
+}
+
+function Shown({
+  view,
+  rows,
+  onNew,
+}: {
+  view: ViewPath;
+  rows: PageRow[] | null;
+  onNew: () => void;
+}) {
+  if (view === "/projects") return <Projects rows={rows} onNew={onNew} />;
+  const View = SHOWN[view];
+  return <View />;
+}
+
+/** Home, the calendar, the lists and projects, with how much is open in each list. */
+function Views({ current, strip }: { current: string; strip?: boolean }) {
+  const tasks = useApp((s) => s.widgets.tasks?.data) as WidgetData["tasks"] | null | undefined;
+  const shopping = useApp((s) => s.widgets.shopping?.data) as
+    | WidgetData["shopping"]
+    | null
+    | undefined;
+  const open: Record<string, number | undefined> = {
+    "/todos": tasks?.open.length,
+    "/shopping": shopping?.items.length,
+  };
+  return (
+    <nav className="views" aria-label="Workspace" data-strip={strip}>
+      {[HOME, ...VIEWS].map(({ path, title }) => (
+        <Link
+          key={path}
+          to={path}
+          className="nav-item"
+          aria-current={path === current ? "page" : undefined}
+        >
+          <span className="truncate">{title}</span>
+          {!!open[path] && <span className="caption">{open[path]}</span>}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -267,7 +352,9 @@ function Front({
 }) {
   const events = (useApp((s) => s.widgets.events?.data) as WidgetData["events"] | null)?.events;
   const tasks = (useApp((s) => s.widgets.tasks?.data) as WidgetData["tasks"] | null)?.open;
-  const projects = rows?.filter((r) => r.project && r.status !== "done") ?? [];
+  const shopping = (useApp((s) => s.widgets.shopping?.data) as WidgetData["shopping"] | null)
+    ?.items;
+  const projects = openProjects(rows ?? []);
   const latest = rows ? recent(rows, 8) : [];
   const today = dayOf(new Date());
   return (
@@ -287,12 +374,19 @@ function Front({
         <Unsent key={path} path={path} onDone={() => onStuck(stuck.filter((p) => p !== path))} />
       ))}
       <div className="columns">
-        <Panel title="Projects">
+        <Panel
+          title="Projects"
+          actions={
+            <Link to="/projects" className="link">
+              All projects
+            </Link>
+          }
+        >
           {!rows ? (
             <Skeleton />
           ) : projects.length ? (
             <ul className="list rows">
-              {projects.map((row) => {
+              {projects.slice(0, 8).map((row) => {
                 const open = tasks?.filter((t) => t.project === row.path).length ?? 0;
                 return (
                   <li key={row.path} className="spread">
@@ -302,7 +396,7 @@ function Front({
                     </Link>
                     {open > 0 && <span className="caption">{open} to-do</span>}
                     {row.status && (
-                      <Tag tone={row.status === "active" ? "brand" : "neutral"}>{row.status}</Tag>
+                      <Tag tone={isActive(row) ? "brand" : "neutral"}>{row.status}</Tag>
                     )}
                   </li>
                 );
@@ -345,9 +439,6 @@ function Front({
             <Empty>No events in the next three days.</Empty>
           )}
         </Panel>
-        <Panel title="Recent pages">
-          {latest.length ? <PageLinks rows={latest} /> : <Empty>No pages yet.</Empty>}
-        </Panel>
         <Panel
           title="To-dos"
           actions={
@@ -380,6 +471,27 @@ function Front({
           ) : (
             <Empty>No open to-dos.</Empty>
           )}
+        </Panel>
+        <Panel
+          title="Shopping"
+          actions={
+            <Link to="/shopping" className="link">
+              The whole list
+            </Link>
+          }
+        >
+          {shopping?.length ? (
+            <ul className="list rows">
+              {shopping.slice(0, 8).map((item) => (
+                <ShoppingRow key={item.id} item={item} writable={writable} />
+              ))}
+            </ul>
+          ) : (
+            <Empty>The list is empty.</Empty>
+          )}
+        </Panel>
+        <Panel title="Recent pages" className="span-all">
+          {latest.length ? <PageLinks rows={latest} /> : <Empty>No pages yet.</Empty>}
         </Panel>
       </div>
     </div>

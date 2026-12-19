@@ -15,16 +15,16 @@ core.
 | --- | --- |
 | Dashboard | Widgets for sleep, readiness, weather, events, tasks, agents, approvals, money and system load. Press E to edit the layout |
 | Debrief | Morning and night debriefs, check-ins and the brain dump |
-| Workspace | Notes and projects as pages inside pages, with search, links, versions and a trash. See below |
-| Calendar | Sunny's own events by week, month or list, with linked calendars and due to-dos beside them |
-| To-dos | Add, edit and finish to-dos, or let the brain dump find them in free text |
-| Shopping | A shared shopping list: add several items at once, tick what you got |
+| Workspace | One tab for your own things: notes and projects as pages inside pages, with search, links, versions and a trash, and the four below. See "Workspace and notes" |
+| Calendar (in Workspace) | Sunny's own events by week, month or list, with linked calendars and due to-dos beside them |
+| To-dos (in Workspace) | Add, edit and finish to-dos, or let the brain dump find them in free text |
+| Shopping (in Workspace) | A shared shopping list: add several items at once, tick what you got |
+| Projects (in Workspace) | Your projects, and below them the code projects of Hermes with their chats, board and git state |
 | Mail | Short summaries of outside messages, with suspicious ones marked. Only a sample mailbox so far: reading a real one is not built |
 | Observer | A live picture of agent activity |
 | Ask | Questions about Sunny OS |
 | Network | Your devices and their logins, a drawing of them and what core talks to, and how busy each reporting machine is |
 | Alarms | One-time alarms and reminders with typed times |
-| Projects | Hermes projects and sessions |
 | Money | Balances and spending, read only |
 | Health | Readiness, sleep and check-in history |
 | Chats | The Sunny workspace: the conversation in the middle, folded tool steps, approvals inline, a side pane for long code, tables and tool output, and a drawer with context, agents, memory and past chats |
@@ -59,6 +59,10 @@ Every page is a markdown file in the vault, so Obsidian and any other editor can
 change made there shows in Sunny OS within about ten seconds. Pages hold other pages to any depth.
 Writing, search and the calendar use no model, so they work when Hermes or the model is down.
 
+The Workspace tab has its own list on the left: Home, Calendar, To-dos, Shopping and Projects, then
+your favorites and the page tree. On a phone the first five are a row at the top. Home shows a little
+of each.
+
 - **Write.** Type `/` for headings, to-dos, lists, toggles, callouts, code, a table, a picture, a
   page or a database inside this one, or a date, and `[[` to link a page. Bold, headings and links
   show as they will look; their marks return where the cursor is. Clicking a link to a page that does
@@ -85,6 +89,14 @@ Writing, search and the calendar use no model, so they work when Hermes or the m
   page (`__m.md`) that Sunny reads first.
 - **Versions and Trash.** Versions shows earlier texts of a page and can bring one back. Move to
   trash keeps the files in the vault's `.trash` folder. Nothing is deleted by itself.
+- **Import from Notion.** Import, under the page tree. In Notion on a computer: Settings, General,
+  Export all workspace content, as Markdown & CSV, with **Include private pages** turned on (it is
+  off at first). Notion emails a link to a zip; pick that file here. Pages keep their order inside
+  each other, databases keep their columns and rows, and links, pictures, callouts and files come
+  along. A database called Projects joins your projects. Nothing is overwritten, a second import only
+  adds pages that are new, and **Take it back** puts everything it brought in the trash. Not in
+  Notion's export, so not here: icons, covers, comments, colors, and the filters of a view. Columns
+  side by side come as one column. It works in a browser, not yet in the desktop app.
 - **Order.** Drag a page onto another to move it inside, or to the top edge of one to put it in
   front. Renaming or moving a page updates every link to it.
 

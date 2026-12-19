@@ -14,12 +14,12 @@ from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
 from ..adapters import SourceError, Unconfigured
-from ..pages import database
+from ..pages import database, notion
 from ..pages import text as t
 from ..pages.paths import PathRefused
 from ..pages.store import OWNER, PageMissing, PageRefused
@@ -37,6 +37,7 @@ from ..schemas import (
     EventSkip,
     FileData,
     FileNew,
+    ImportResult,
     Line,
     LineRead,
     Ok,
@@ -64,6 +65,8 @@ write = require("chat")
 #: The longest stretch of calendar one request may ask for.
 MAX_DAYS = 100
 MAX_FILE = 20_000_000
+#: The largest export that is taken in. Notion splits larger ones itself.
+MAX_IMPORT = 5_000_000_000
 
 
 async def stored[T](core: Core, work: Callable[[], T], *, changes: bool = False) -> T:
@@ -237,6 +240,38 @@ async def export(core: Core = Depends(get_core)) -> FileResponse:
         media_type="application/zip",
         background=BackgroundTask(Path(out.name).unlink, missing_ok=True),
     )
+
+
+@router.post("/pages/import", response_model=ImportResult, dependencies=[Depends(write)])
+async def bring_in(
+    request: Request,
+    into: str = Query("", max_length=200),
+    projects: bool = True,
+    core: Core = Depends(get_core),
+) -> ImportResult:
+    """Takes a Notion export, sent as the zip itself. Pages it brought before are left alone."""
+    with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as out:
+        size = 0
+        try:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_IMPORT:
+                    raise HTTPException(413, "That file is over 5 GB.")
+                await asyncio.to_thread(out.write, chunk)
+        except BaseException:
+            out.close()
+            Path(out.name).unlink(missing_ok=True)
+            raise
+    try:
+        return await stored(
+            core,
+            lambda: notion.bring_in(
+                core.pages, Path(out.name), OWNER, into=into, projects=projects
+            ),
+            changes=True,
+        )
+    finally:
+        Path(out.name).unlink(missing_ok=True)
 
 
 # ── databases ─────────────────────────────────────────────────────────────────

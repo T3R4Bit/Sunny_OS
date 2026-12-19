@@ -25,6 +25,8 @@ const OWN = new Set([
   "repeat",
   "until",
   "skip",
+  // The number an imported page had in Notion.
+  "notion",
 ]);
 
 export const COVERS = ["ember", "dusk", "paper", "line"];
@@ -261,7 +263,9 @@ export function Properties({
   const columns = database.data?.info.columns ?? [];
   const known = new Set(columns.map((c) => c.name));
   const others = Object.keys(props).filter((name) => !known.has(name) && !OWN.has(name));
-  if (page.project && !others.includes("status")) others.unshift("status");
+  if (page.project && ![...known, ...others].some((name) => name.toLowerCase() === "status")) {
+    others.unshift("status");
+  }
   const set = (name: string, value: string | string[] | null) =>
     void setProps({ [name]: value }).catch(report);
   const all: Column[] = [

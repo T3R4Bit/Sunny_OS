@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/core", () => ({ api: {}, store: {}, useApp: () => undefined }));
+vi.mock("../lib/platform", () => ({ isDesktop: false }));
 vi.mock("../lib/router", () => ({ navigate: () => {} }));
 
 const { askCommand, baseCommands, matches } = await import("./Palette");
