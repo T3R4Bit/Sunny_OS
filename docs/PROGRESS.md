@@ -97,6 +97,29 @@ Model and speech calls wait in one queue by class, with starvation protection, b
 each call starts, and a view in Settings. Python tests cover ordering, starvation, cancellation,
 the budget race, night time limits and waking. Not tried against a real Hermes or speech server.
 
+## Sunny's voice (2026-12-18)
+
+| Piece | Status |
+| --- | --- |
+| Reading replies, answers and debriefs aloud, while they are written | Done |
+| One voice for Sunny, mixed from two, with speed and a trial | Done |
+| When replies are read, per device | Done |
+| Dictation that also works in the desktop app | Done, the desktop app itself not run |
+| Units, dates, phone numbers and short forms said as words | Done |
+| The same loudness for every voice | Done |
+| The speech servers | Kokoro tried on a PC, not installed on the NAS. Not tried: Whisper, an iPhone |
+
+| Check | Result |
+| --- | --- |
+| Lint (Biome, Ruff), typecheck (tsc, mypy) | Clean |
+| Python tests | 764 pass, 63 more than before |
+| TypeScript tests | Web 111, UI kit 21, API 2 |
+| Playwright, installed Chrome | All 96 pass: `voice` 7 (new), `assistant` 15, `flows` 24, `pages` 23, `notion` 11, `workspace` 13, `desktop` 3 |
+| A chat reply in Chrome through Kokoro 0.10.0 on the same PC | First sound 1.1 to 1.2 s after sending; 137 ms added after the first, short sentence and at most 2 ms after the others |
+| What reaches the speakers, five voices from the quietest to the loudest | -18.2 to -16.2 dB, peaks below -0.5 dB |
+| `voice` and `workspace` again after those two changes | All 20 pass |
+| Initial web JS | 101 KB gzipped |
+
 ## Sunny workspace (2026-12-10, fixtures only)
 
 Chats became the Sunny workspace on `feat/sunny-workspace`, on top of the UI refresh: canvas,
@@ -262,4 +285,4 @@ because its runners render in software. Cold start is not checked in CI.
 - Project commit counts include only commits made in agent sessions core observed.
 - Night spend is estimated, because `llm.oneshot` reports no usage.
 - The compute queue does not order chat prompts or Hermes's own cron and subagent work.
-- No microphone capture, light mode or mobile packaging. Plugin sandboxing is not started.
+- No hands-free listening, light mode or mobile packaging. Plugin sandboxing is not started.

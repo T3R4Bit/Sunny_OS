@@ -1,10 +1,12 @@
 /** Things that sit above every page: the sleep banner, notices, link confirmation, dim veil. */
 import { Button, Dialog } from "@sunny-os/ui";
 import { useEffect } from "react";
+import { VoiceControl } from "../components/Listen";
 import { resolvePending, store, useApp } from "../lib/core";
 import { useNow } from "../lib/hooks";
 import { openExternal } from "../lib/platform";
-import { navigate } from "../lib/router";
+import { navigate, useLocation } from "../lib/router";
+import { useSpeaking } from "../lib/speech";
 
 function SleepBanner() {
   const pending = useApp((s) => s.sleep?.pending);
@@ -33,6 +35,26 @@ function SleepBanner() {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** The voice goes on when you leave the chat, so stopping it goes with you. Chats has its own. */
+function VoiceNote() {
+  const on = useSpeaking((s) => s.key !== null);
+  const label = useSpeaking((s) =>
+    s.blocked
+      ? "Sunny has something to say"
+      : s.sounding
+        ? "Sunny is speaking"
+        : "Sunny is about to speak",
+  );
+  const { path } = useLocation();
+  if (!on || path.startsWith("/chats")) return null;
+  return (
+    <section className="notice voice-note tone-brand" aria-label="Voice">
+      <span className="grow">{label}</span>
+      <VoiceControl />
+    </section>
   );
 }
 
@@ -69,6 +91,7 @@ function Notices() {
   // errors are read out at once; the rest waits its turn.
   return (
     <div className="notices">
+      <VoiceNote />
       <div role="alert" className="stack tight">
         {notice?.tone === "error" && (
           <button

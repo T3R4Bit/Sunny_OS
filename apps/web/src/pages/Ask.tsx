@@ -3,8 +3,10 @@ import { type Schemas, unwrap } from "@sunny-os/api";
 import { Button, Empty, type Health, Panel, Skeleton, Status, Tag } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
 import { useCallback, useEffect, useState } from "react";
+import { Listen } from "../components/Listen";
 import { api, confirmLink, report, store, useApp, useScope } from "../lib/core";
 import { navigate } from "../lib/router";
+import { useVoiceInfo } from "../lib/speech";
 import { handOver } from "../workspace/conversation";
 
 type Answer = Schemas["AskAnswer"];
@@ -49,7 +51,17 @@ function HandOver({ question }: { question: string }) {
   );
 }
 
-function Result({ question, answer }: { question: string; answer: Answer }) {
+function Result({
+  id,
+  question,
+  answer,
+  speaks,
+}: {
+  id: string;
+  question: string;
+  answer: Answer;
+  speaks: boolean;
+}) {
   return (
     <Panel
       title={question}
@@ -58,6 +70,9 @@ function Result({ question, answer }: { question: string; answer: Answer }) {
           {!answer.covered && <Tag>not covered</Tag>}
           {answer.by === "model" && <Tag tone="warning">written by a model</Tag>}
           {answer.fixture && <Tag tone="warning">fixture</Tag>}
+          {speaks && (
+            <Listen id={`ask:${id}`} text={answer.answer} label="Read this answer aloud" />
+          )}
         </>
       }
     >
@@ -96,6 +111,7 @@ function Result({ question, answer }: { question: string; answer: Answer }) {
 
 export default function Ask() {
   const allowed = useScope("chat");
+  const { speaks } = useVoiceInfo();
   const pending = useApp((s) => s.question);
   const [text, setText] = useState("");
   const [asking, setAsking] = useState(false);
@@ -167,7 +183,7 @@ export default function Ask() {
         </Panel>
       )}
       {answers.map((item) => (
-        <Result key={item.id} question={item.question} answer={item.answer} />
+        <Result key={item.id} speaks={speaks} {...item} />
       ))}
       {allowed && !asking && answers.length === 0 && <Empty>Nothing asked yet.</Empty>}
     </div>

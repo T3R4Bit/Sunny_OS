@@ -6,6 +6,7 @@ import { useMedia } from "../lib/hooks";
 import { focusSearch, GO_KEYS, goKeys, MOD, useHotkeys } from "../lib/hotkeys";
 import { isDesktop } from "../lib/platform";
 import { Link, navigate, useLocation } from "../lib/router";
+import { stopSpeaking } from "../lib/speech";
 import Dashboard from "../pages/Dashboard";
 import { Avatar } from "./Avatar";
 import Overlays from "./Overlays";
@@ -178,6 +179,9 @@ function Shell({ path }: { path: string }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
+
+  // Signing out leaves this shell, and Sunny with it.
+  useEffect(() => stopSpeaking, []);
 
   const go: Record<string, () => void> = {};
   for (const page of pages) {

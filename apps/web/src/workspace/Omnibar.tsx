@@ -7,6 +7,7 @@ import { Button, ErrorState, Keys, Skeleton } from "@sunny-os/ui";
 import { type Ref, useEffect, useRef, useState } from "react";
 import { api, report } from "../lib/core";
 import { useResource } from "../lib/hooks";
+import { unlock, willRead } from "../lib/speech";
 import { CommandList, type ListItem, stepThrough } from "./CommandList";
 import { matchSlash, parseSlash } from "./model";
 import { useVoice } from "./voice";
@@ -23,7 +24,8 @@ export interface OmnibarProps {
   /** Text and attachments to put back, such as a first message that could not be sent. */
   draft?: { text: string; attachments: string[] } | null;
   onListening?: (listening: boolean) => void;
-  onSend: (text: string, attachments: string[]) => Promise<boolean>;
+  /** `spoken` says the message was dictated, so the reply may be read out. */
+  onSend: (text: string, attachments: string[], spoken: boolean) => Promise<boolean>;
   onCommand: (name: string, rest: string) => void;
 }
 
@@ -99,7 +101,11 @@ export function Omnibar({
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState("");
   const [entries, setEntries] = useState<{ path: string; directory: boolean }[]>([]);
-  const mic = useVoice((heard) => setText((current) => (current ? `${current} ${heard}` : heard)));
+  const [spoken, setSpoken] = useState(false);
+  const mic = useVoice((heard) => {
+    setText((current) => (current ? `${current} ${heard}` : heard));
+    setSpoken(true);
+  });
   const local = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => onListening?.(mic.listening), [mic.listening, onListening]);
@@ -118,6 +124,7 @@ export function Omnibar({
 
   const reset = () => {
     setText("");
+    setSpoken(false);
     setAttachments([]);
     setMenu(null);
     setActive(0);
@@ -149,9 +156,12 @@ export function Omnibar({
     const command = parseSlash(message);
     if (command) return runSlash(command[0], command[1]);
     const sent = attachments;
+    // Here, because a browser only starts sound from the press itself.
+    if (willRead(spoken)) unlock();
     reset();
-    if (!(await onSend(message, sent))) {
+    if (!(await onSend(message, sent, spoken))) {
       setText(message);
+      setSpoken(spoken);
       setAttachments(sent);
     }
   };
@@ -221,6 +231,7 @@ export function Omnibar({
         value={text}
         onChange={(e) => {
           setText(e.target.value);
+          if (!e.target.value) setSpoken(false);
           setActive(0);
         }}
         onKeyDown={(event) => {

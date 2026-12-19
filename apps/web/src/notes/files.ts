@@ -1,5 +1,6 @@
 /** Files of the vault in this window, and links to pages for elsewhere. */
 import { unwrap } from "@sunny-os/api";
+import { fromBase64, toBase64 } from "../lib/base64";
 import { api, notify, report } from "../lib/core";
 import { desktopCredentials, isDesktop } from "../lib/platform";
 import { pageHref } from "./model";
@@ -8,21 +9,11 @@ import type { Files } from "./rich";
 
 export const MAX_FILE = 20_000_000;
 
-/** A file as text, which the desktop app can also pass on. */
-async function encoded(file: File): Promise<string> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let out = "";
-  for (let i = 0; i < bytes.length; i += 32_768) {
-    out += String.fromCharCode(...bytes.subarray(i, i + 32_768));
-  }
-  return btoa(out);
-}
-
 /** Keeps a file in the vault and returns its path there. */
 export async function keepFile(file: File): Promise<string> {
   if (file.size > MAX_FILE)
     throw new Error(`${file.name} is over 20 MB, the most a page can hold.`);
-  const body = { name: named(file), data: await encoded(file) };
+  const body = { name: named(file), data: await toBase64(file) };
   return (await unwrap(api.POST("/api/pages/file", { body }))).path;
 }
 
@@ -35,7 +26,7 @@ async function fetchFile(target: string, source: string): Promise<Found> {
   const { name, type, data } = await unwrap(
     api.GET("/api/pages/file", { params: { query: { target, source } } }),
   );
-  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const bytes = fromBase64(data);
   // Only pictures keep their type: anything else is there to download, never to open here.
   const shown = type.startsWith("image/") ? type : "application/octet-stream";
   return { url: URL.createObjectURL(new Blob([bytes], { type: shown })), name, type };

@@ -6,7 +6,9 @@ import type { ChatMessage, ChatThread, ToolCall } from "@sunny-os/api";
 import { useEffect, useRef, useState } from "react";
 import { api, report, unwrap, watchChat } from "../lib/core";
 import { type Resource, useResource } from "../lib/hooks";
+import { stopSpeaking, willRead } from "../lib/speech";
 import { createStore, type Store, useStore } from "../lib/store";
+import { readReply } from "./aloud";
 
 export interface Live {
   active: boolean;
@@ -19,10 +21,10 @@ export interface Live {
 export const IDLE: Live = { active: false, text: "", tools: [], started: {} };
 
 /** A message typed before its chat existed, sent once the chat is open and listening. */
-let handover: { id: string; text: string; attachments: string[] } | null = null;
+let handover: { id: string; text: string; attachments: string[]; spoken: boolean } | null = null;
 
-export function handOver(id: string, text: string, attachments: string[]) {
-  handover = { id, text, attachments };
+export function handOver(id: string, text: string, attachments: string[], spoken = false) {
+  handover = { id, text, attachments, spoken };
 }
 
 export interface Conversation {
@@ -34,7 +36,8 @@ export interface Conversation {
   failed: boolean;
   /** A handed-over message that could not be sent, to put back in the composer. */
   restore: { text: string; attachments: string[] } | null;
-  send: (text: string, attachments: string[]) => Promise<boolean>;
+  /** `spoken` says the message was dictated, so the reply may be read out. */
+  send: (text: string, attachments: string[], spoken?: boolean) => Promise<boolean>;
   stop: () => void;
 }
 
@@ -54,7 +57,9 @@ export function useConversation(id: string, profile: string): Conversation {
   const running = useStore(live, (s) => s.active);
   const counter = useRef(0);
 
-  const send = async (text: string, attachments: string[]) => {
+  const send = async (text: string, attachments: string[], spoken = false) => {
+    stopSpeaking();
+    if (willRead(spoken)) readReply(id);
     const optimistic: ChatMessage = {
       id: `local-${++counter.current}`,
       role: "user",
@@ -72,6 +77,7 @@ export function useConversation(id: string, profile: string): Conversation {
       return true;
     } catch (error) {
       live.set(IDLE);
+      stopSpeaking();
       setAdded((current) => current.filter((m) => m.id !== optimistic.id));
       report(error);
       return false;
@@ -129,15 +135,16 @@ export function useConversation(id: string, profile: string): Conversation {
   // biome-ignore lint/correctness/useExhaustiveDependencies: send reads the latest state itself
   useEffect(() => {
     if (!loaded || handover?.id !== id) return;
-    const { text, attachments } = handover;
+    const { text, attachments, spoken } = handover;
     handover = null;
-    void send(text, attachments).then((sent) => {
+    void send(text, attachments, spoken).then((sent) => {
       if (!sent) setRestore({ text, attachments });
     });
   }, [loaded, id]);
 
   const stop = () => {
     live.set(IDLE);
+    stopSpeaking();
     unwrap(
       api.POST("/api/chats/{chat_id}/interrupt", {
         params: { path: { chat_id: id }, query: { profile } },

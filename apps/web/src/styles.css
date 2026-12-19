@@ -1163,6 +1163,28 @@ a {
   color: var(--color-text-faint);
 }
 
+/* Who wrote it, with Listen beside it. The button takes no height of its own. */
+.turn-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--font-line-sm);
+}
+
+/* With a mouse it shows when it is wanted: on the newest reply, under the pointer or in focus. */
+@media (hover: hover) {
+  .turn-head .listen:not([aria-pressed="true"]) {
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+
+  .turn:hover .listen,
+  .turn-head .listen:focus-visible,
+  .thread-row[data-last] .listen:not([aria-pressed="true"]) {
+    opacity: 1;
+  }
+}
+
 .turn[data-role="user"] {
   padding: var(--space-3) var(--space-4);
   background: var(--color-solid-raised);
@@ -1734,6 +1756,29 @@ pre.wrapped {
 
 .notice.tone-danger {
   color: var(--color-text);
+}
+
+.voice-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: default;
+}
+
+.voice-fields input[type="range"] {
+  height: var(--control-md);
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-brand);
+  background: none;
+  border: 0;
+}
+
+.voice-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-items: end;
+  gap: var(--space-4);
 }
 
 .dim-veil {

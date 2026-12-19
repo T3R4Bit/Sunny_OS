@@ -83,6 +83,8 @@ class Settings(BaseSettings):
     tts_url: str = Field(default="", alias="SUNNY_OS_TTS_URL")
     tts_model: str = Field(default="kokoro", alias="SUNNY_OS_TTS_MODEL")
     tts_voice: str = Field(default="af_heart", alias="SUNNY_OS_TTS_VOICE")
+    #: Sent to both speech servers, when they ask for one.
+    speech_key: SecretStr = Field(default=SecretStr(""), alias="SUNNY_OS_SPEECH_KEY")
     key_expiry: str = Field(default="", alias="SUNNY_OS_KEY_EXPIRY")
 
     #: A second port that serves assistants and nothing else, for an address on the internet. Off

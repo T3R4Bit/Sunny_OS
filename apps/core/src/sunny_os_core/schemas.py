@@ -1509,12 +1509,52 @@ class NetworkMap(Model):
 # ── voice ─────────────────────────────────────────────────────────────────────
 
 
+class Recording(Model):
+    type: str = Field(max_length=100)
+    #: Base64, which the desktop app can also carry. At most 10 MB of audio.
+    data: str = Field(min_length=1, max_length=14_000_000)
+
+
 class Transcript(Model):
     text: str
 
 
+VoiceName = Annotated[str, Field(min_length=1, max_length=200)]
+VoiceSpeed = Annotated[float, Field(ge=0.7, le=1.5)]
+
+
 class SpeakIn(Model):
-    text: str = Field(min_length=1, max_length=1000)
+    """A piece of a reply, in markdown. Core decides how it is said."""
+
+    text: str = Field(min_length=1, max_length=4000)
+    #: Only to try a voice out. Without them it is the voice Sunny has.
+    voice: VoiceName | None = None
+    speed: VoiceSpeed | None = None
+
+
+class SpeechClip(Model):
+    type: str
+    #: Base64, and empty when there was nothing to say.
+    data: str
+
+
+class VoiceInfo(Model):
+    #: Whether Sunny can speak, and hear, going by the last check of each server.
+    speaks: bool
+    hears: bool
+    #: Why Sunny cannot speak.
+    detail: str = ""
+    voice: str
+    speed: float
+
+
+class VoiceIn(Model):
+    voice: VoiceName
+    speed: VoiceSpeed
+
+
+class VoiceList(Model):
+    voices: list[str]
 
 
 # ── project wizard ────────────────────────────────────────────────────────────

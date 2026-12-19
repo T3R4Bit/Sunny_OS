@@ -2021,6 +2021,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Voice */
+        get: operations["voice_api_voice_get"];
+        /**
+         * Choose Voice
+         * @description One voice for every device, since it is Sunny's.
+         */
+        put: operations["choose_voice_api_voice_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/voice/speak": {
         parameters: {
             query?: never;
@@ -2052,6 +2073,23 @@ export interface paths {
          * @description The recording is passed on and not kept.
          */
         post: operations["transcribe_api_voice_transcribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/voice/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Voices */
+        get: operations["voices_api_voice_voices_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4699,6 +4737,13 @@ export interface components {
             /** Trend */
             trend: (number | null)[];
         };
+        /** Recording */
+        Recording: {
+            /** Data */
+            data: string;
+            /** Type */
+            type: string;
+        };
         /** Recurring */
         Recurring: {
             /** Amount */
@@ -5056,10 +5101,24 @@ export interface components {
             /** Minutes */
             minutes: number;
         };
-        /** SpeakIn */
+        /**
+         * SpeakIn
+         * @description A piece of a reply, in markdown. Core decides how it is said.
+         */
         SpeakIn: {
+            /** Speed */
+            speed?: number | null;
             /** Text */
             text: string;
+            /** Voice */
+            voice?: string | null;
+        };
+        /** SpeechClip */
+        SpeechClip: {
+            /** Data */
+            data: string;
+            /** Type */
+            type: string;
         };
         /** Stats */
         Stats: {
@@ -5296,6 +5355,34 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VoiceIn */
+        VoiceIn: {
+            /** Speed */
+            speed: number;
+            /** Voice */
+            voice: string;
+        };
+        /** VoiceInfo */
+        VoiceInfo: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Hears */
+            hears: boolean;
+            /** Speaks */
+            speaks: boolean;
+            /** Speed */
+            speed: number;
+            /** Voice */
+            voice: string;
+        };
+        /** VoiceList */
+        VoiceList: {
+            /** Voices */
+            voices: string[];
         };
         /** WeatherData */
         WeatherData: {
@@ -9339,6 +9426,59 @@ export interface operations {
             };
         };
     };
+    voice_api_voice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceInfo"];
+                };
+            };
+        };
+    };
+    choose_voice_api_voice_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     speak_api_voice_speak_post: {
         parameters: {
             query?: never;
@@ -9358,7 +9498,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "audio/wav": unknown;
+                    "application/json": components["schemas"]["SpeechClip"];
                 };
             };
             /** @description Validation Error */
@@ -9381,7 +9521,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "audio/*": string;
+                "application/json": components["schemas"]["Recording"];
             };
         };
         responses: {
@@ -9392,6 +9532,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Transcript"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voices_api_voice_voices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceList"];
                 };
             };
         };
