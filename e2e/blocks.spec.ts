@@ -128,10 +128,10 @@ test("equations, comments, buttons and players", async ({ page }) => {
 });
 
 test("a formula, a rollup and a timeline", async ({ page }) => {
-  await make(page, "Parts", "", "");
-  await make(page, "Sail", "---\nCost: 40\n---\n", "Parts");
-  await make(page, "Rope", "---\nCost: 2.5\n---\n", "Parts");
-  const path = await make(page, "Boats", "", "");
+  await make(page, "Boat parts", "", "");
+  await make(page, "Sail", "---\nCost: 40\n---\n", "Boat parts");
+  await make(page, "Rope", "---\nCost: 2.5\n---\n", "Boat parts");
+  const path = await make(page, "Boat plans", "", "");
   const day = (from: number) => {
     const d = new Date(Date.now() + from * 86_400_000);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -150,8 +150,8 @@ test("a formula, a rollup and a timeline", async ({ page }) => {
     },
   });
   for (const [title, props] of [
-    ["One", { Needs: ["Parts/Sail", "Parts/Rope"], Start: day(1), End: day(6) }],
-    ["Two", { Needs: "Parts/Rope", Start: day(4) }],
+    ["One", { Needs: ["Boat parts/Sail", "Boat parts/Rope"], Start: day(1), End: day(6) }],
+    ["Two", { Needs: "Boat parts/Rope", Start: day(4) }],
     ["Three", {}],
   ] as const) {
     await page.request.post("/api/pages/database/row", { data: { path, title, props, text: "" } });
@@ -194,15 +194,21 @@ test("a formula, a rollup and a timeline", async ({ page }) => {
   await page.mouse.move(box.x + 32, box.y + 10, { steps: 3 });
   await page.mouse.move(box.x + 44, box.y + 10, { steps: 3 });
   await page.mouse.up();
-  await expect.poll(() => read(page, "Boats/One")).toContain(`Start: ${day(3)}\nEnd: ${day(8)}`);
+  await expect
+    .poll(() => read(page, "Boat plans/One"))
+    .toContain(`Start: ${day(3)}\nEnd: ${day(8)}`);
   const grip = (await bar.locator(".timeline-grip[data-end]").boundingBox())!;
   await page.mouse.move(grip.x + 4, grip.y + 10);
   await page.mouse.down();
   await page.mouse.move(grip.x + 40, grip.y + 10, { steps: 4 });
   await page.mouse.up();
-  await expect.poll(() => read(page, "Boats/One")).toContain(`Start: ${day(3)}\nEnd: ${day(11)}`);
+  await expect
+    .poll(() => read(page, "Boat plans/One"))
+    .toContain(`Start: ${day(3)}\nEnd: ${day(11)}`);
   await bar.getByRole("button").press("ArrowLeft");
-  await expect.poll(() => read(page, "Boats/One")).toContain(`Start: ${day(2)}\nEnd: ${day(10)}`);
+  await expect
+    .poll(() => read(page, "Boat plans/One"))
+    .toContain(`Start: ${day(2)}\nEnd: ${day(10)}`);
   await expect(page.getByRole("button", { name: "Three" })).toBeVisible();
   // The worked-out cells also stand on the row's own page.
   await bar.getByRole("button").press("Enter");
