@@ -1,6 +1,6 @@
 /** One value of a page, shown and edited the way its kind asks for. */
 import { ago, Button, Tag } from "@sunny-os/ui";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { confirmLink } from "../lib/core";
 import { Link } from "../lib/router";
 import { WRONG } from "./computed";
@@ -225,7 +225,10 @@ function Pages({
   );
 }
 
-/** Saves when it is left or Enter is pressed. Escape puts the old text back. */
+/**
+ * Saves when it is left, when Enter is pressed, and when it goes away while it is typed in, as when
+ * the page it is on gets its new name. Escape puts the old text back.
+ */
 function TextInput({
   label,
   value,
@@ -239,6 +242,12 @@ function TextInput({
 }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
+  const save = () => {
+    if (text.trim() !== value) onChange(text.trim() || null);
+  };
+  const latest = useRef(save);
+  latest.current = save;
+  useEffect(() => () => latest.current(), []);
   const wrong = number && text.trim() !== "" && asNumber(text) === null;
   return (
     <input
@@ -257,7 +266,7 @@ function TextInput({
           setText(value);
         }
       }}
-      onBlur={() => text.trim() !== value && onChange(text.trim() || null)}
+      onBlur={save}
     />
   );
 }

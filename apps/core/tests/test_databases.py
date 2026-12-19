@@ -251,6 +251,22 @@ def test_a_rollup_gets_what_the_named_pages_hold(store):
     assert database.read(store, "Boats").info.views[0].end == "Uses"
 
 
+@pytest.mark.parametrize(
+    ("formula", "renamed"),
+    [
+        ('prop("Price") * 2', 'prop("Cost") * 2'),
+        ("prop('Price') * 2", 'prop("Cost") * 2'),
+        ("prop( \"Price\" ).abs()+prop(\n'Price')", 'prop("Cost").abs()+prop("Cost")'),
+        # Words that only look like it stay as they are.
+        ("\"Write prop('Price') here\"", "\"Write prop('Price') here\""),
+        ("'a \\' prop(\"Price\")'", "'a \\' prop(\"Price\")'"),
+        ('prop("Price tag") + myprop("Price")', 'prop("Price tag") + myprop("Price")'),
+    ],
+)
+def test_a_new_column_name_reaches_formulas_however_they_are_written(formula, renamed):
+    assert database.rename_in_formula(formula, "Price", "Cost") == renamed
+
+
 def test_without_a_rollup_no_other_page_is_read(store, books):
     assert database.read(store, "Books").related == {}
 

@@ -1,9 +1,8 @@
 /** A page's rows as a table, a board, cards, a list or a month. */
-import { type Schemas, unwrap } from "@sunny-os/api";
+import { unwrap } from "@sunny-os/api";
 import { Button, Dialog, Empty, ErrorState, Skeleton, weekday } from "@sunny-os/ui";
-import { useEffect, useRef, useState } from "react";
-import { api, report, useApp } from "../lib/core";
-import { useResource } from "../lib/hooks";
+import { useRef, useState } from "react";
+import { api, report } from "../lib/core";
 import { Cell } from "./Cell";
 import { ColumnDialog } from "./ColumnDialog";
 import { addMonths, dayOf, daysFrom, monthName, range } from "./calendar";
@@ -27,8 +26,7 @@ import {
 } from "./database";
 import type { PageRow } from "./model";
 import { Timeline } from "./TimelineView";
-
-type Data = Schemas["DatabaseData"];
+import { useDatabase } from "./useDatabase";
 
 const VIEWS: { value: View["kind"]; label: string }[] = [
   { value: "table", label: "Table" },
@@ -70,32 +68,12 @@ export function DatabaseView({
   /** Opens a row beside the database. */
   onPeek: (path: string) => void;
 }) {
-  const data = useResource<Data>(
-    () => unwrap(api.GET("/api/pages/database", { params: { query: { path } } })),
-    path,
-  );
-  const news = useApp((s) => s.pages);
+  const data = useDatabase(path);
+  const { reload } = data;
   const key = `sunny.view:${path}`;
   const [chosen, setChosen] = useState(() => localStorage.getItem(key) ?? "");
   const [dialog, setDialog] = useState<"filter" | "view" | "new" | null>(null);
   const [column, setColumn] = useState<Column | "new" | null>(null);
-
-  // Rows changed elsewhere, or here in the page beside.
-  const { reload } = data;
-  const seen = useRef(news.revision);
-  useEffect(() => {
-    if (seen.current === news.revision) return;
-    seen.current = news.revision;
-    const changed = news.news;
-    const touched = [
-      ...(changed?.paths ?? []),
-      ...(changed?.gone ?? []),
-      ...Object.keys(changed?.moved ?? {}),
-    ];
-    if (changed && !touched.some((p) => p === path || p.startsWith(`${path}/`))) return;
-    const timer = setTimeout(reload, 150);
-    return () => clearTimeout(timer);
-  }, [news, path, reload]);
 
   if (data.error && !data.data) return <ErrorState onRetry={reload}>{data.error}</ErrorState>;
   if (!data.data) return <Skeleton lines={5} />;
@@ -112,7 +90,8 @@ export function DatabaseView({
     const before = data.data;
     data.set((now) => now && { ...now, info: next });
     try {
-      data.set(await unwrap(api.PUT("/api/pages/database", { body: { path, info: next } })));
+      const sent = unwrap(api.PUT("/api/pages/database", { body: { path, info: next } }));
+      data.set(await data.send(sent));
     } catch (error) {
       data.set(before);
       report(error);
@@ -143,7 +122,9 @@ export function DatabaseView({
         },
     );
     try {
-      await unwrap(api.PATCH("/api/pages/item", { body: { path: row.path, props: values } }));
+      await data.send(
+        unwrap(api.PATCH("/api/pages/item", { body: { path: row.path, props: values } })),
+      );
     } catch (error) {
       data.set(before);
       report(error);
@@ -232,16 +213,18 @@ export function DatabaseView({
           onClose={() => setColumn(null)}
           onSave={async (next, renamed) => {
             setColumn(null);
+            let now = info;
             if (renamed) {
               try {
-                await unwrap(
+                const done = await unwrap(
                   api.POST("/api/pages/database/rename", { body: { path, ...renamed } }),
                 );
+                now = done.info;
               } catch (error) {
                 return report(error);
               }
             }
-            await save(next(renamed ? swapName(info, renamed.old, renamed.new) : info));
+            await save(next(now));
           }}
         />
       )}
@@ -279,29 +262,6 @@ export function DatabaseView({
       )}
     </section>
   );
-}
-
-/** The columns and views with one column renamed, as core has just done on every row. */
-function swapName(info: Info, old: string, name: string): Info {
-  const swap = (n: string | undefined) => (n === old ? name : (n ?? ""));
-  return {
-    columns: info.columns?.map((c) => ({
-      ...c,
-      name: swap(c.name),
-      relation: swap(c.relation),
-      formula: (c.formula ?? "").replaceAll(`prop("${old}")`, () => `prop("${name}")`),
-    })),
-    views: info.views?.map((v) => ({
-      ...v,
-      group: swap(v.group),
-      date: swap(v.date),
-      end: swap(v.end),
-      sort: swap(v.sort),
-      hidden: v.hidden?.map(swap),
-      filters: v.filters?.map((f) => ({ ...f, column: swap(f.column) })),
-      totals: Object.fromEntries(Object.entries(v.totals ?? {}).map(([k, t]) => [swap(k), t])),
-    })),
-  };
 }
 
 interface Parts {

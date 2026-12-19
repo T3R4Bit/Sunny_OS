@@ -1,14 +1,13 @@
 /** What stands above a page's text: its cover, icon, name and properties. */
-import { unwrap } from "@sunny-os/api";
 import { Button, Dialog, Segmented } from "@sunny-os/ui";
 import { useEffect, useRef, useState } from "react";
-import { api, report } from "../lib/core";
-import { useResource } from "../lib/hooks";
+import { report } from "../lib/core";
 import { Cell } from "./Cell";
 import { filled } from "./computed";
 import { asText, type Column } from "./database";
 import { nameOf, type PageRow, parentOf } from "./model";
 import type { Files } from "./rich";
+import { useDatabase } from "./useDatabase";
 import type { Detail } from "./usePage";
 
 /** Properties with a place of their own, which the list leaves out. */
@@ -252,13 +251,7 @@ export function Properties({
 }) {
   const parent = parentOf(page.path);
   const row = rows.find((r) => r.path === parent)?.database ?? false;
-  const database = useResource(
-    async () =>
-      row
-        ? await unwrap(api.GET("/api/pages/database", { params: { query: { path: parent } } }))
-        : null,
-    row ? `columns:${parent}` : "none",
-  );
+  const database = useDatabase(row ? parent : null, "columns");
   const [adding, setAdding] = useState(false);
   const props = page.props ?? {};
   const columns = database.data?.info.columns ?? [];

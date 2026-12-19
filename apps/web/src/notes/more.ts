@@ -487,7 +487,7 @@ function build(state: EditorState): DecorationSet {
     const line = doc.line(n);
     const { text, from, to } = line;
     if (from < front || !/[$%!]/.test(text)) continue;
-    if (text.startsWith("!")) {
+    if (text.startsWith("!") && !inCode(state, from)) {
       const page = EMBED.exec(text);
       const site = page ? null : ADDRESS.exec(text);
       if (page && !FILE.test(page[1]!.trim())) {

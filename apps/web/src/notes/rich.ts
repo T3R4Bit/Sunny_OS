@@ -13,7 +13,7 @@ import {
 } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { readTable, writeTable } from "./blocks";
-import { propsEnd } from "./live";
+import { inCode, propsEnd } from "./live";
 
 export interface Files {
   /** A file of the vault as an address this page can show, or an error. */
@@ -430,7 +430,7 @@ function build(state: EditorState, files: Files): DecorationSet {
     const at = doc.line(n);
     if (at.from < front || !at.text.trimStart().startsWith("!")) continue;
     const found = PICTURE.exec(at.text);
-    if (!found) continue;
+    if (!found || inCode(state, at.from)) continue;
     const [, linked, more = "", alt = "", path] = found;
     const size = /^\d{2,4}$/.test(more) ? Number(more) : 0;
     const widget = new PictureWidget(

@@ -72,6 +72,7 @@ export function Timeline({
     if (Object.keys(values).length) void set(bar.row, values);
   };
 
+  const moved = (event: PointerEvent, from: number) => Math.round((event.clientX - from) / width);
   const grips = (bar: Bar, grip: Grip) => {
     const mine = drag?.path === bar.row.path && drag.grip === grip ? drag : null;
     return {
@@ -82,13 +83,15 @@ export function Timeline({
       },
       onPointerMove: (event: PointerEvent<HTMLElement>) => {
         if (!mine) return;
-        const by = Math.round((event.clientX - mine.from) / width);
+        const by = moved(event, mine.from);
         if (by !== mine.by) setDrag({ ...mine, by });
       },
-      onPointerUp: () => {
+      onPointerUp: (event: PointerEvent<HTMLElement>) => {
         if (!mine) return;
         setDrag(null);
-        if (mine.by) finish(bar, dragged(bar, mine.by, grip));
+        // From where it was let go: after a quick drag the last move may not have been drawn yet.
+        const by = moved(event, mine.from);
+        if (by) finish(bar, dragged(bar, by, grip));
         else if (grip === "move") onPeek(bar.row.path);
       },
       onPointerCancel: () => setDrag(null),

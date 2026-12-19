@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Any
 
 from pydantic import ValidationError
@@ -129,6 +130,21 @@ def begin(store: PageStore, path: str, info: DatabaseInfo, author: str) -> None:
         save(store, path, info, author)
 
 
+_WORDS = r'"(?:[^"\\]|\\.)*"' + "|" + r"'(?:[^'\\]|\\.)*'"
+#: A column a formula names, or else a text, which is passed over whole.
+_NAMED = re.compile(rf"(?<!\w)prop\s*\(\s*({_WORDS})\s*\)|{_WORDS}", re.DOTALL)
+
+
+def rename_in_formula(formula: str, old: str, new: str) -> str:
+    """The formula with a column's new name. What only looks like one, inside a text, stays."""
+
+    def swap(found: re.Match[str]) -> str:
+        named = found[1] and re.sub(r"\\(.)", r"\1", found[1][1:-1])
+        return f'prop("{new}")' if named == old else found[0]
+
+    return _NAMED.sub(swap, formula)
+
+
 def rename_column(store: PageStore, path: str, old: str, new: str, author: str) -> None:
     """Gives a column another name, in its views and on every row."""
     found = read(store, path)
@@ -146,7 +162,7 @@ def rename_column(store: PageStore, path: str, old: str, new: str, author: str) 
     for column in info.columns:
         column.name = swap(column.name)
         column.relation = swap(column.relation)
-        column.formula = column.formula.replace(f'prop("{old}")', f'prop("{new}")')
+        column.formula = rename_in_formula(column.formula, old, new)
     for view in info.views:
         view.group, view.date, view.sort = swap(view.group), swap(view.date), swap(view.sort)
         view.end = swap(view.end)

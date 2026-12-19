@@ -59,6 +59,14 @@ export default function PageView({
     counting.current = setTimeout(() => setText(open.text()), 400);
   };
   useEffect(() => () => clearTimeout(counting.current), []);
+  /** Whether this page is still the one shown, for what comes back after a while. */
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   useScroll(root, path, !!page && !peek);
 
   if (open.error) {
@@ -98,7 +106,8 @@ export default function PageView({
           },
         });
       }
-      onMoved(moved.path);
+      // The owner may have closed this page or gone on to another meanwhile.
+      if (here.current) onMoved(moved.path);
     } catch (reason) {
       report(reason);
     }

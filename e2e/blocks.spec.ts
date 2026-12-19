@@ -89,6 +89,12 @@ test("equations, comments, buttons and players", async ({ page }) => {
       "",
       "![](https://www.youtube.com/watch?v=dQw4w9WgXcQ)",
       "",
+      "```",
+      "![[Source]]",
+      "![](https://www.youtube.com/watch?v=abc)",
+      "![[photo.png]]",
+      "```",
+      "",
       "```button",
       "label: Add a to-do",
       "add: - [ ] Next",
@@ -108,6 +114,12 @@ test("equations, comments, buttons and players", async ({ page }) => {
   await expect(editor(page)).toContainText("for $5 or $10.");
   await expect(page.locator(".cm-math-wrong")).toHaveText("\\frac{1");
   await expect(page.locator(".cm-comment")).toHaveText("check this");
+
+  // In a block of code they are only text.
+  await expect(editor(page)).toContainText("![[Source]]");
+  await expect(editor(page)).toContainText("![[photo.png]]");
+  await expect(page.locator(".cm-embed, .cm-picture")).toHaveCount(0);
+  await expect(page.locator(".cm-site")).toHaveCount(1);
 
   // The other site is not asked for anything until the button is pressed.
   const asked: string[] = [];
@@ -180,6 +192,23 @@ test("a formula, a rollup and a timeline", async ({ page }) => {
   await expect(row("One").getByRole("cell", { name: "46.75", exact: true })).toBeVisible();
   await expect(row("Two").getByRole("cell", { name: "2.75", exact: true })).toBeVisible();
 
+  // A page the rollup reads lives elsewhere, and is changed there.
+  const cost = (value: string) =>
+    page.request.patch("/api/pages/item", {
+      data: { path: "Boat parts/Rope", props: { Cost: value } },
+    });
+  await cost("5");
+  await expect(row("Two").getByRole("cell", { name: "5.5", exact: true })).toBeVisible();
+  await cost("2.5");
+  await expect(row("Two").getByRole("cell", { name: "2.75", exact: true })).toBeVisible();
+
+  // A column's new name reaches the formulas that use it.
+  await page.getByRole("button", { name: "Price", exact: true }).click();
+  await dialog.getByRole("textbox", { name: "Name" }).fill("Parts price");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("columnheader", { name: "Parts price" })).toBeVisible();
+  await expect(row("One").getByRole("cell", { name: "46.75", exact: true })).toBeVisible();
+
   await page.getByRole("button", { name: "New view" }).click();
   await dialog.getByRole("combobox", { name: "Shown as" }).selectOption("timeline");
   await expect(dialog.getByRole("combobox", { name: "Ends on" })).toHaveValue("End");
@@ -200,7 +229,8 @@ test("a formula, a rollup and a timeline", async ({ page }) => {
   const grip = (await bar.locator(".timeline-grip[data-end]").boundingBox())!;
   await page.mouse.move(grip.x + 4, grip.y + 10);
   await page.mouse.down();
-  await page.mouse.move(grip.x + 40, grip.y + 10, { steps: 4 });
+  // In one go, as with a quick hand.
+  await page.mouse.move(grip.x + 40, grip.y + 10);
   await page.mouse.up();
   await expect
     .poll(() => read(page, "Boat plans/One"))
@@ -215,6 +245,112 @@ test("a formula, a rollup and a timeline", async ({ page }) => {
   await expect(
     page.getByRole("dialog").locator(".property").filter({ hasText: "With tax" }),
   ).toContainText("46.75");
+});
+
+test("a value typed while the row is still being named is kept", async ({ page }) => {
+  const path = await make(page, "Slow names", "", "");
+  await page.request.put("/api/pages/database", {
+    data: { path, info: { columns: [{ name: "Cost", kind: "number" }], views: [] } },
+  });
+  await open(page, at(path));
+  // The new name takes a while to arrive, as over a phone connection.
+  await page.route("**/api/pages/move", async (route) => {
+    const reply = await route.fetch();
+    await new Promise((done) => setTimeout(done, 700));
+    await route.fulfill({ response: reply });
+  });
+  await page.getByRole("button", { name: "New row" }).click();
+  const beside = page.locator("dialog.peek");
+  const name = beside.getByRole("textbox", { name: "Page name" });
+  await expect(name).toHaveValue("Untitled");
+  await name.fill("Wheel");
+  const answered = page.waitForResponse("**/api/pages/move");
+  await name.press("Enter");
+  await beside.getByRole("textbox", { name: "Cost" }).fill("80");
+  // Nothing is pressed: the page beside starts over under its new name while this is typed.
+  await answered;
+  await expect.poll(() => read(page, "Slow names/Wheel")).toContain("Cost: 80");
+  await expect(beside.getByRole("textbox", { name: "Cost" })).toHaveValue("80");
+});
+
+test("a page that was left does not come back when its new name arrives", async ({ page }) => {
+  const path = await make(page, "Left early", "", "");
+  await page.request.put("/api/pages/database", {
+    data: { path, info: { columns: [{ name: "Cost", kind: "number" }], views: [] } },
+  });
+  const plain = await make(page, "Old name", "Words\n");
+  await open(page, at(path));
+  let answered = 0;
+  await page.route("**/api/pages/move", async (route) => {
+    const reply = await route.fetch();
+    await new Promise((done) => setTimeout(done, 500));
+    await route.fulfill({ response: reply });
+    answered++;
+  });
+  await page.getByRole("button", { name: "New row" }).click();
+  const beside = page.locator("dialog.peek");
+  await beside.getByRole("textbox", { name: "Page name" }).fill("Closed");
+  await beside.getByRole("textbox", { name: "Page name" }).press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(beside).toHaveCount(0);
+  await expect.poll(() => answered).toBe(1);
+  await page.waitForTimeout(200);
+  await expect(beside).toHaveCount(0);
+
+  await open(page, at(plain));
+  await page.getByRole("textbox", { name: "Page name" }).fill("Newer name");
+  await page.getByRole("textbox", { name: "Page name" }).press("Enter");
+  await page
+    .getByRole("navigation", { name: "Workspace" })
+    .getByRole("link", { name: "To-dos" })
+    .click();
+  await expect.poll(() => answered).toBe(2);
+  await page.waitForTimeout(200);
+  await expect(page).toHaveURL(/\/todos$/);
+});
+
+test("a cell just changed is not put back by an older reading", async ({ page }) => {
+  const path = await make(page, "Slow reads", "", "");
+  await page.request.put("/api/pages/database", {
+    data: { path, info: { columns: [{ name: "Cost", kind: "number" }], views: [] } },
+  });
+  for (const title of ["One", "Two"]) {
+    const props = { Cost: "1" };
+    await page.request.post("/api/pages/database/row", { data: { path, title, props, text: "" } });
+  }
+  await open(page, at(path));
+  const cost = page
+    .getByRole("row")
+    .filter({ hasText: "One" })
+    .getByRole("textbox", { name: "Cost" });
+  await expect(cost).toHaveValue("1");
+  // Each reading says how things were when it was asked for. The first arrives when it is let go,
+  // and later ones take long enough to see what the first one did.
+  let read = 0;
+  let letGo = () => {};
+  const held = new Promise<void>((done) => {
+    letGo = done;
+  });
+  await page.route("**/api/pages/database?*", async (route) => {
+    const reply = await route.fetch();
+    await (read++ ? new Promise((done) => setTimeout(done, 1000)) : held);
+    await route.fulfill({ response: reply });
+  });
+  const older = page.waitForResponse("**/api/pages/database?*");
+  await page.request.patch("/api/pages/item", {
+    data: { path: "Slow reads/Two", props: { Cost: "2" } },
+  });
+  await expect.poll(() => read).toBe(1);
+  await cost.fill("7");
+  await cost.press("Enter");
+  letGo();
+  await older;
+  await page.waitForTimeout(300);
+  expect(await cost.inputValue()).toBe("7");
+  // What the other device changed still arrives.
+  const other = page.getByRole("row").filter({ hasText: "Two" });
+  await expect(other.getByRole("textbox", { name: "Cost" })).toHaveValue("2");
+  await expect(cost).toHaveValue("7");
 });
 
 test.describe("phone", () => {
