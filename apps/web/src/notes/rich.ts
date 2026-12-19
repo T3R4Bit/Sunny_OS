@@ -212,7 +212,7 @@ class TableWidget extends WidgetType {
 
 /** A line that is one picture or file: ``![[photo.png|300]]`` or ``![words](files/photo.png)``. */
 const PICTURE =
-  /^!(?:\[\[([^\]|#\n]+\.[A-Za-z0-9]{1,8})(?:\|([^\]\n]*))?\]\]|\[([^\]\n]*)\]\((?!https?:)([^)\s]+\.[A-Za-z0-9]{1,8})\))\s*$/;
+  /^\s*!(?:\[\[([^\]|#\n]+\.[A-Za-z0-9]{1,8})(?:\|([^\]\n]*))?\]\]|\[([^\]\n]*)\]\((?!https?:)([^)\s]+\.[A-Za-z0-9]{1,8})\))\s*$/;
 
 class PictureWidget extends WidgetType {
   constructor(
@@ -279,7 +279,8 @@ class PictureWidget extends WidgetType {
         const width = Math.round(image.getBoundingClientRect().width);
         const found = PICTURE.exec(line.text);
         if (!found) return;
-        const insert = `![[${found[1] ?? found[4]}|${width}]]`;
+        const indent = /^\s*/.exec(line.text)![0];
+        const insert = `${indent}![[${found[1] ?? found[4]}|${width}]]`;
         view.dispatch({ changes: { from: line.from, to: line.to, insert }, userEvent: "input" });
       };
       grip.addEventListener("pointermove", move);
@@ -423,7 +424,7 @@ function build(state: EditorState, files: Files): DecorationSet {
   });
   for (let n = 1; n <= doc.lines; n++) {
     const at = doc.line(n);
-    if (at.from < front || !at.text.startsWith("!")) continue;
+    if (at.from < front || !at.text.trimStart().startsWith("!")) continue;
     const found = PICTURE.exec(at.text);
     if (!found) continue;
     const [, linked, more = "", alt = "", path] = found;

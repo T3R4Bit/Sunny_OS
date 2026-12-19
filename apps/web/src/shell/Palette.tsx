@@ -4,6 +4,7 @@ import { Dialog } from "@sunny-os/ui";
 import { useEffect, useMemo, useState } from "react";
 import { api, report, resolvePending, setSleep, store, useApp } from "../lib/core";
 import { goKeys } from "../lib/hotkeys";
+import { isDesktop } from "../lib/platform";
 import { navigate } from "../lib/router";
 import { pageHref, shownTitle } from "../notes/model";
 import { CommandList, stepThrough } from "../workspace/CommandList";
@@ -50,7 +51,8 @@ export function baseCommands(): Command[] {
     page("Ask", "/ask", "chat"),
     page("Workspace", "/workspace"),
     page("New page", "/workspace?new", "chat"),
-    page("New workspace project", "/workspace?new=project", "chat"),
+    page("New project", "/workspace?new=project", "chat"),
+    ...(isDesktop ? [] : [page("Import from Notion", "/workspace?import", "chat")]),
     page("Calendar", "/calendar"),
     page("New event", "/calendar?new", "chat"),
     page("To-dos", "/todos"),
@@ -58,7 +60,7 @@ export function baseCommands(): Command[] {
     page("Mail", "/mail", "chat"),
     page("Alarms", "/alarms"),
     page("Projects", "/projects"),
-    page("New project", "/projects?new", "chat"),
+    page("New code project", "/projects?new", "chat"),
     page("Money", "/money", "finance:read"),
     page("Health", "/health"),
     page("Chats", "/chats"),

@@ -1,10 +1,9 @@
 import { unwrap, type WidgetData } from "@sunny-os/api";
 import { Button, Empty, ErrorState, Keys, Panel, Skeleton } from "@sunny-os/ui";
 import { useRef, useState } from "react";
+import { ShoppingRow } from "../components/ShoppingRow";
 import { api, report, useApp } from "../lib/core";
 import { useHotkeys } from "../lib/hotkeys";
-
-type Item = WidgetData["shopping"]["items"][number];
 
 const send = (request: Parameters<typeof unwrap>[0]) => unwrap(request).catch(report);
 
@@ -65,7 +64,7 @@ export default function Shopping() {
         ) : data.items.length ? (
           <ul className="list rows">
             {data.items.map((item) => (
-              <Row key={item.id} item={item} writable={writable} />
+              <ShoppingRow key={item.id} item={item} writable={writable} removable />
             ))}
           </ul>
         ) : (
@@ -89,38 +88,11 @@ export default function Shopping() {
         >
           <ul className="list rows">
             {data.got.map((item) => (
-              <Row key={item.id} item={item} writable={writable} />
+              <ShoppingRow key={item.id} item={item} writable={writable} removable />
             ))}
           </ul>
         </Panel>
       )}
     </div>
-  );
-}
-
-function Row({ item, writable }: { item: Item; writable: boolean }) {
-  const params = { path: { item_id: item.id } };
-  return (
-    <li className="todo">
-      <label className="check grow">
-        <input
-          type="checkbox"
-          checked={item.done}
-          disabled={!writable}
-          onChange={() => void send(api.POST("/api/shopping/{item_id}/toggle", { params }))}
-        />
-        <span className={item.done ? "done" : ""}>{item.name}</span>
-      </label>
-      {writable && (
-        <Button
-          tone="ghost"
-          size="sm"
-          aria-label={`Remove ${item.name}`}
-          onClick={() => void send(api.DELETE("/api/shopping/{item_id}", { params }))}
-        >
-          Remove
-        </Button>
-      )}
-    </li>
   );
 }

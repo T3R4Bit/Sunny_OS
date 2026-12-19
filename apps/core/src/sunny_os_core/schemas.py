@@ -398,6 +398,23 @@ class PageAt(Model):
     path: PagePath
 
 
+class ImportResult(Model):
+    """What a Notion export brought in."""
+
+    pages: int
+    databases: int
+    #: How many of the pages became projects.
+    projects: int
+    files: int
+    #: Pages that were here from an earlier import, and were left as they are.
+    kept: int
+    #: The pages to put in the trash to take the import back.
+    roots: list[str]
+    #: What could not be brought in, and how many more there are than these.
+    skipped: list[str]
+    more: int = 0
+
+
 class FileNew(Model):
     """A picture or other file for a page. It is kept in the vault's ``files`` folder."""
 

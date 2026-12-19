@@ -19,7 +19,7 @@ NAME_LIMIT = 100
 DEPTH_LIMIT = 10
 #: Characters Windows, Obsidian or a link cannot hold in a name.
 _BAD = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*\[\]#^]')
-_RESERVED = re.compile(r"(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?", re.IGNORECASE)
+RESERVED = re.compile(r"(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?", re.IGNORECASE)
 
 
 class PathRefused(Exception):
@@ -35,7 +35,7 @@ def clean_name(name: str) -> str:
         raise PathRefused(f"A name can be at most {NAME_LIMIT} characters.")
     if found := _BAD.search(name):
         raise PathRefused(f"A name cannot contain {found[0]!r}.")
-    if name.startswith((".", "__")) or name.endswith(".") or _RESERVED.fullmatch(name):
+    if name.startswith((".", "__")) or name.endswith(".") or RESERVED.fullmatch(name):
         raise PathRefused(f"{name} cannot be used as a name.")
     return name
 
