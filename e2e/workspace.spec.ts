@@ -292,11 +292,11 @@ test("events are added, changed and put in the trash", async ({ page }) => {
   await page.getByRole("button", { name: "Move to trash" }).click();
   await expect(event).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Month" }).click();
+  await page.getByRole("button", { name: "Month", exact: true }).click();
   await expect(page.locator(".month-day").first()).toBeVisible();
   const overflow = await page.evaluate(() => document.body.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await page.getByRole("button", { name: "Week" }).click();
+  await page.getByRole("button", { name: "Week", exact: true }).click();
 });
 
 test("the address for a phone's own calendar", async ({ page }) => {
