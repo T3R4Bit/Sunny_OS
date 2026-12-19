@@ -463,6 +463,12 @@ class PageStore:
     def resolve(self, target: str, source: str = "") -> str | None:
         return self._resolve(target, source, self._names())
 
+    def resolve_many(self, targets: list[str], source: str) -> dict[str, str]:
+        """The pages several links mean, reading the list of names once."""
+        names = self._names()
+        found = {target: self._resolve(target, source, names) for target in targets}
+        return {target: path for target, path in found.items() if path}
+
     def backlinks(self, path: str) -> list[str]:
         """Pages that link here."""
         names = self._names()

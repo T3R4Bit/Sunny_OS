@@ -3,6 +3,7 @@ import { ago, Button, Tag } from "@sunny-os/ui";
 import { useEffect, useId, useState } from "react";
 import { confirmLink } from "../lib/core";
 import { Link } from "../lib/router";
+import { WRONG } from "./computed";
 import { asNumber, asText, type Column, type Value } from "./database";
 import { nameOf, type PageRow, pageHref } from "./model";
 
@@ -26,6 +27,9 @@ export function Cell({
     case "created":
     case "edited":
       return <span className="caption">{text && ago(text)}</span>;
+    case "formula":
+    case "rollup":
+      return <Worked value={value} label={label} />;
     case "checkbox":
       return (
         <input
@@ -126,6 +130,32 @@ export function Cell({
         />
       );
   }
+}
+
+/** A cell that was worked out. It is changed through what it is worked out from. */
+function Worked({ value, label }: { value: Value | undefined; label: string }) {
+  if (Array.isArray(value)) {
+    return (
+      <span className="row wrap">
+        {value.map((v) => (
+          <Tag key={v}>{v}</Tag>
+        ))}
+      </span>
+    );
+  }
+  if (value === "true" || value === "false") {
+    return <input type="checkbox" aria-label={label} checked={value === "true"} disabled />;
+  }
+  const share = /^(\d{1,3})%$/.exec(value ?? "");
+  if (share) {
+    return (
+      <span className="row">
+        <progress max={100} value={Number(share[1])} aria-label={label} />
+        <span className="mono">{value}</span>
+      </span>
+    );
+  }
+  return <span className={value === WRONG ? "tone-danger tinted" : ""}>{value}</span>;
 }
 
 /** The pages a cell names: one, or several in a list. */

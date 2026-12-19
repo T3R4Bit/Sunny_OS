@@ -26,6 +26,7 @@ import { Handles, shiftBlock } from "./Handles";
 import { type Follow, followHere, linkClicks, livePreview, look, propsLength } from "./live";
 import { type BlockActions, blockMenu, pageMenu } from "./menus";
 import type { Change, PageRow } from "./model";
+import { type Around, moreBlocks } from "./more";
 import { insertFiles, pasting } from "./paste";
 import { type Files, richBlocks } from "./rich";
 import { showWriting, writing } from "./writing";
@@ -194,70 +195,87 @@ export function Editor({
       stopPropagation: true,
       preventDefault: true,
     });
+    const around: Around = {
+      inner: (depth, locked) => parts(depth, locked),
+      read: (target) => latest.current.actions.read(target),
+      watch: (path, run) => latest.current.actions.watch(path, run),
+      make: (button) => latest.current.actions.make(button),
+      openPage: (path) => latest.current.actions.openPage(path),
+      openUrl: (address) => links.url(address),
+      report: (error) => latest.current.actions.report(error),
+    };
+    /** What the page's editor and the small ones inside its blocks have in common. */
+    const parts = (depth: number, locked: boolean): Extension => [
+      markdown({
+        base: markdownLanguage,
+        codeLanguages: languages,
+        addKeymap: false,
+        completeHTMLTags: false,
+      }),
+      syntaxHighlighting(code),
+      EditorView.lineWrapping,
+      indentUnit.of("  "),
+      EditorState.readOnly.of(locked),
+      EditorView.editable.of(!locked),
+      EditorView.contentAttributes.of({
+        spellcheck: "true",
+        autocapitalize: "sentences",
+        autocorrect: "on",
+      }),
+      autocompletion({
+        override: [
+          blockMenu(
+            () => latest.current.actions,
+            () => picker.current?.click(),
+          ),
+          pageMenu(() => latest.current.pages()),
+        ],
+        icons: false,
+      }),
+      keymap.of([
+        key("Mod-b", wrap("**")),
+        key("Mod-i", wrap("*")),
+        key("Mod-e", wrap("`")),
+        key("Mod-Shift-s", wrap("~~")),
+        key("Mod-Shift-h", wrap("==")),
+        key("Mod-Shift-m", wrap("%%")),
+        key("Mod-Enter", (v) => followHere(v, links)),
+        ...markdownKeymap,
+        indentWithTab,
+        ...defaultKeymap,
+      ]),
+      richBlocks({ open: (target) => latest.current.files.open(target) }),
+      moreBlocks(around, depth),
+      livePreview,
+      pasting((file) => latest.current.upload(file), report),
+      linkClicks(links),
+      look,
+    ];
     const editor = new EditorView({
       root,
       parent: root,
       state: EditorState.create({
         doc: initial,
         extensions: [
-          markdown({
-            base: markdownLanguage,
-            codeLanguages: languages,
-            addKeymap: false,
-            completeHTMLTags: false,
-          }),
-          syntaxHighlighting(code),
           history(),
           drawSelection(),
           search({ top: true }),
           searchLook,
-          EditorView.lineWrapping,
-          indentUnit.of("  "),
-          EditorState.readOnly.of(readOnly),
-          EditorView.editable.of(!readOnly),
-          EditorView.contentAttributes.of({
-            "aria-label": label,
-            spellcheck: "true",
-            autocapitalize: "sentences",
-            autocorrect: "on",
-          }),
+          EditorView.contentAttributes.of({ "aria-label": label }),
           placeholder(readOnly ? "This page is empty." : "Write, or press / for blocks"),
           guarded,
-          autocompletion({
-            override: [
-              blockMenu(
-                () => latest.current.actions,
-                () => picker.current?.click(),
-              ),
-              pageMenu(() => latest.current.pages()),
-            ],
-            icons: false,
-          }),
           keymap.of([
-            key("Mod-b", wrap("**")),
-            key("Mod-i", wrap("*")),
-            key("Mod-e", wrap("`")),
-            key("Mod-Shift-s", wrap("~~")),
-            key("Mod-Shift-h", wrap("==")),
-            key("Mod-Enter", (v) => followHere(v, links)),
             key("Mod-Shift-ArrowUp", (v) => shiftBlock(v, -1)),
             key("Mod-Shift-ArrowDown", (v) => shiftBlock(v, 1)),
             key("Mod-/", () => {
               setMenu(true);
               return true;
             }),
-            ...markdownKeymap,
             ...searchKeymap.map((binding) => ({ ...binding, stopPropagation: true })),
             ...historyKeymap,
-            indentWithTab,
-            ...defaultKeymap,
           ]),
-          richBlocks({ open: (target) => latest.current.files.open(target) }),
-          livePreview,
+          parts(0, readOnly),
           writing,
-          pasting((file) => latest.current.upload(file), report),
-          linkClicks(links),
-          look,
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return;
             latest.current.onText(update.state.doc);

@@ -116,7 +116,7 @@ export const propsEnd = (state: EditorState) => propsLength(state.doc);
 
 const IN_CODE = new Set(["InlineCode", "FencedCode", "CodeBlock", "CodeText"]);
 
-function inCode(state: EditorState, pos: number): boolean {
+export function inCode(state: EditorState, pos: number): boolean {
   for (let node = syntaxTree(state).resolveInner(pos, 1); node.parent; node = node.parent) {
     if (IN_CODE.has(node.name)) return true;
   }

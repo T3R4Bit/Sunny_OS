@@ -735,3 +735,20 @@ icons, covers, colors and view filters, at the price of a token and one request 
 blocks. Each page keeps its Notion number as a property, so an import can be repeated. Column kinds
 are told from the values, because the CSV does not name them: a wrong guess is changed in the column's
 settings and loses nothing.
+
+**Formulas are worked out in the client, by a reader of their own** (2026-12-18). It knows Notion's
+way of writing them and nothing else: no `eval`, no access to the page. Core keeps the text. The price
+is that assistants see a formula, not its answer.
+
+**Everything in a page stays markdown that other editors can open** (2026-12-18). Columns are a quote
+with `[!columns]`, synced sections are Obsidian's `![[Page#Heading]]`, comments its `%%words%%`,
+equations `$`. In Obsidian, columns read as one quote and buttons as a code block; nothing is lost.
+
+**Frames of other sites: six named sites, and only after a press** (2026-12-18). Until now no page
+could open a frame at all. The content security policy names the hosts, the frame is sandboxed, and
+nothing loads before the owner presses Show. Players refuse to start without a referrer, so they get
+the address of Sunny OS without the page's path.
+
+**A synced section is read in its copies and edited at its source** (2026-12-18). Notion lets every copy
+be edited. Here two pages would then save one text, with each page's own versions, offline drafts and
+locks in the way. One click on its name opens the source.

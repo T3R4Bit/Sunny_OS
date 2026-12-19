@@ -377,7 +377,9 @@ function build(state: EditorState, files: Files): DecorationSet {
   const { doc } = state;
   const front = propsEnd(state);
   const cursor = state.selection.ranges;
-  const on = (from: number, to: number) => cursor.some((r) => r.from <= to && r.to >= from);
+  // A reader has no cursor, so no marks show on a page that cannot be changed.
+  const on = (from: number, to: number) =>
+    !state.readOnly && cursor.some((r) => r.from <= to && r.to >= from);
   if (front) {
     // The properties are shown above the page instead.
     out.push(gone.range(0, Math.min(front, doc.length)));
@@ -398,6 +400,8 @@ function build(state: EditorState, files: Files): DecorationSet {
         const found = CALLOUT.exec(first.text);
         if (!found) return false;
         const kind = found[2]!.trim().toLowerCase();
+        // Drawn by the blocks in more.ts.
+        if (kind === "columns") return false;
         const toggle = kind === "toggle" || found[3] !== "";
         const last = doc.lineAt(node.to);
         const style =

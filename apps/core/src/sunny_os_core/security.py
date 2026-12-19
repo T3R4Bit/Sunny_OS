@@ -9,6 +9,17 @@ from typing import Any
 
 from .config import Network
 
+#: Players and boards a page may show, once the owner presses "Show". The web app's `notes/sites.ts`
+#: makes their addresses, and the desktop app's `tauri.conf.json` repeats this list.
+FRAMES = (
+    "https://www.youtube-nocookie.com",
+    "https://player.vimeo.com",
+    "https://open.spotify.com",
+    "https://www.figma.com",
+    "https://www.loom.com",
+    "https://www.google.com",
+)
+
 CSP = "; ".join(
     [
         "default-src 'self'",
@@ -19,6 +30,7 @@ CSP = "; ".join(
         "connect-src 'self'",
         "worker-src 'self' blob:",
         "object-src 'none'",
+        f"frame-src {' '.join(FRAMES)}",
         "base-uri 'none'",
         "form-action 'self'",
         "frame-ancestors 'none'",
