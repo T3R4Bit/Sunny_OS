@@ -134,7 +134,8 @@ def test_a_database_called_projects_joins_the_owners_own(store, bring):
         ("Paid", "checkbox"),
         ("Notes", "text"),
     ]
-    assert data.info.columns[0].options == ["Not started", "In progress", "Done"]
+    # With the word the owner's own project used.
+    assert data.info.columns[0].options == ["Not started", "In progress", "active", "Done"]
     assert [v.kind for v in data.info.views] == ["table", "board", "calendar"]
     rows = {r.title: r for r in data.rows}
     assert set(rows) == {"Wing", "Wing 2", "Boat - Sails", "Bare row"}
