@@ -121,11 +121,12 @@ def test_a_whole_export(store, bring):
 
 
 def test_a_database_called_projects_joins_the_owners_own(store, bring):
-    store.create("projects", "Wing", "Mine, from before.", "You")
+    mine = "---\nstatus: active\n---\nMine, from before."
+    store.create("projects", "Wing", mine, "You")
     bring(EXPORT)
     data = database.read(store, "projects")
     assert [(c.name, c.kind) for c in data.info.columns] == [
-        ("Status", "select"),
+        ("status", "select"),
         ("type", "multi"),
         ("Due", "date"),
         ("Due end", "date"),
@@ -138,7 +139,7 @@ def test_a_database_called_projects_joins_the_owners_own(store, bring):
     rows = {r.title: r for r in data.rows}
     assert set(rows) == {"Wing", "Wing 2", "Boat - Sails", "Bare row"}
     assert {k: v for k, v in rows["Wing 2"].props.items() if k != "notion"} == {
-        "Status": "In progress",
+        "status": "In progress",
         "type": ["Build", "AI"],
         "Due": "2026-03-03",
         "Due end": "2026-03-09",
@@ -150,7 +151,8 @@ def test_a_database_called_projects_joins_the_owners_own(store, bring):
     # Only the cells are taken off the top of a row's page.
     wing = t.split(store.page("projects/Wing 2").text)[1]
     assert wing == "Status: this line is text.\n\n[[Boat - Sails|Sails]]\n"
-    assert store.page("projects/Wing").text == "Mine, from before."
+    assert store.page("projects/Wing").text == mine
+    assert rows["Wing"].props["status"] == "active", "both kinds of project share one column"
     page = next(r for r in store.rows() if r.path == "projects/Wing 2")
     assert (page.project, page.status) == (True, "In progress")
     assert store.exists("projects/Wing 2/__m"), "a project has a memory page"
