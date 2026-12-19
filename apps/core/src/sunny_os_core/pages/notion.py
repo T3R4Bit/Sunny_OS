@@ -262,6 +262,8 @@ class _Import:
         self.by_file: dict[str, _Node] = {}
         self.by_number: dict[str, _Node] = {}
         self.top: list[_Node] = []
+        #: The database whose rows join the owner's projects.
+        self.mine: _Node | None = None
         self.skipped: list[str] = []
         self.more = 0
         self.used: set[str] = set()
@@ -350,7 +352,7 @@ class _Import:
         rows = self.store.rows()
         taken = {r.path.casefold() for r in rows}
         pages = {r.path.casefold(): r.path for r in rows if not r.folder_only}
-        mine = self._projects() if projects else None
+        self.mine = mine = self._projects() if projects else None
         own = self.store.folder(PROJECTS)
 
         def free(parent: str, title: str) -> str:
@@ -581,6 +583,12 @@ class _Import:
     def database(self, node: _Node) -> DatabaseInfo:
         """A database's columns and views. The cells become properties of its rows' pages."""
         rows = [n for n in node.inside if n.page or n.cells]
+        if node is self.mine:
+            # The owner's projects have a status already, and one is enough.
+            for each in (node, *rows):
+                each.header = ["status" if h == "Status" else h for h in each.header]
+                if "Status" in each.cells:
+                    each.cells["status"] = each.cells.pop("Status")
         taken = {"name"}
         columns: list[DatabaseColumn] = []
         for header in node.header:
