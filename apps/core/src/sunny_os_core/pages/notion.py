@@ -598,6 +598,14 @@ class _Import:
             for row in rows:
                 if value := row.cells.get(header, "").strip():
                     row.text = f"**{header}**: {value}\n\n{row.text}"
+        if node is self.mine:
+            # The words the owner's projects use stay ones that can be picked.
+            used = {r.status for r in self.store.rows() if r.project and r.status}
+            for column in columns:
+                if column.name == "status" and column.kind == "select":
+                    have = {o.casefold() for o in column.options}
+                    more = sorted(u for u in used if u.casefold() not in have)
+                    column.options = _in_order([*column.options, *more])
         views = [DatabaseView(name="Table", kind="table")]
         choices = [c for c in columns if c.kind == "select"]
         choices.sort(key=lambda c: c.name.casefold() != "status")

@@ -114,6 +114,9 @@ test("a Notion export is brought in, and taken back", async ({ page }) => {
   await expect(mine.getByText("Finished: ")).toBeVisible();
   await mine.getByRole("link", { name: "As a table or board" }).click();
   await expect(page.locator(".database")).toContainText("Music");
+  await expect(
+    page.locator(".database").getByRole("row").filter({ hasText: "FSAE" }),
+  ).toContainText("active");
 
   // The same file again changes nothing, and what is new can be taken back.
   await page.getByRole("button", { name: "Import" }).click();
@@ -130,6 +133,23 @@ test("a Notion export is brought in, and taken back", async ({ page }) => {
   await expect(
     page.locator(".pages-side .tree").getByRole("link", { name: "Passing" }),
   ).toHaveCount(0);
+});
+
+// Other specs share this core, and expect the sample projects as they were.
+test.afterAll(async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.request.post("/api/auth/fixture-login", { data: { profile: "web" } });
+  for (const path of ["Lab book", "projects/Guitar build", "projects/Old robot"]) {
+    await page.request.post("/api/pages/trash", { data: { path } });
+  }
+  const projects = await page.request.get("/api/pages/item", { params: { path: "projects" } });
+  if (projects.ok()) {
+    const { version } = await projects.json();
+    await page.request.put("/api/pages/item", {
+      data: { path: "projects", base: version, text: "" },
+    });
+  }
+  await page.close();
 });
 
 test.describe("phone", () => {
