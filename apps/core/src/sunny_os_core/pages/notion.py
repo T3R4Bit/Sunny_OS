@@ -518,9 +518,13 @@ class _Import:
     def rows(self, node: _Node) -> None:
         """Gives each row of a database its cells, and a page where it has none."""
         text = self._text(node.table)
-        table: list[list[str]] = []
-        with contextlib.suppress(csv.Error):
+        # A cell may hold a whole essay, which the reader's own limit would refuse.
+        csv.field_size_limit(TEXT_FILE_LIMIT)
+        try:
             table = [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+        except csv.Error as error:
+            self.skip(f"The columns of {node.table} cannot be read: {error}.")
+            return
         if not table:
             return
         pages = [n for n in node.inside if n.page]
@@ -642,9 +646,9 @@ class _Import:
         if all(_number(v) for v in values):
             put(_number)
             return [DatabaseColumn(name=name, kind="number")]
-        refs = [(row, self._refs(v, row)) for row, v in filled]
-        if sum(bool(found) for _, found in refs) * 2 > len(refs):
-            return [self._named(name, refs)]
+        refs = [(row, *self._refs(v, row)) for row, v in filled]
+        if sum(bool(found) for _, found, _ in refs) * 2 > len(refs):
+            return [self._named(name, header, refs)]
         if all(re.fullmatch(r"https?://\S+", v) for v in values):
             put(lambda v: v[:CELL_LIMIT])
             return [DatabaseColumn(name=name, kind="url")]
@@ -671,35 +675,62 @@ class _Import:
             if len(cell) > CELL_LIMIT or cell.count("\n") > 2:
                 # Too long for a cell, so it heads the page instead.
                 row.text = f"**{header}**\n\n{cell}\n\n{row.text}"
-            else:
+            elif not row.kept:
                 row.props[name] = self._line(" ".join(cell.split()), row.base)[:CELL_LIMIT]
         return [DatabaseColumn(name=name)]
 
-    def _refs(self, cell: str, row: _Node) -> list[_Node | str]:
-        """The pages and files a cell names, such as "Sails (../Parts/Sails 1a2b.md)"."""
+    def _refs(self, cell: str, row: _Node) -> tuple[list[_Node | str], str]:
+        """The pages and files a cell names, such as "Sails (../Parts/Sails 1a2b.md)", and the
+        rest of it: what leads nowhere in this export."""
         # Written from the row's page, from its database, or from the top of the export.
         places = (row.base, row.parent.folder if row.parent else "", "")
-        targets = [m[1] for m in _CELL_REF.finditer(cell)] or [x for x in _listed(cell) if "." in x]
-        found: list[_Node | str] = []
-        for target in targets:
-            for place in places:
-                if at := self._target(target, place):
-                    found.append(at)
-                    break
-        return found
 
-    def _named(self, name: str, refs: list[tuple[_Node, list[_Node | str]]]) -> DatabaseColumn:
+        def lead(target: str) -> _Node | str | None:
+            for place in places:
+                if goal := self._target(target, place):
+                    return goal
+            return None
+
+        found: list[_Node | str] = []
+        rest: list[str] = []
+        at = 0
+        for named in _CELL_REF.finditer(cell):
+            goal = lead(named[1])
+            if goal:
+                found.append(goal)
+            else:
+                rest.append(cell[at : named.end()])
+            at = named.end()
+        # Files are named by their path alone, with commas between them.
+        for piece in _listed(cell[at:]):
+            goal = lead(piece) if "." in piece else None
+            if goal:
+                found.append(goal)
+            else:
+                rest.append(piece)
+        return found, ", ".join(r.strip(" ,") for r in rest)
+
+    def _named(
+        self, name: str, header: str, refs: list[tuple[_Node, list[_Node | str], str]]
+    ) -> DatabaseColumn:
         """A column of pages or files. A file is shown on the row's page and named in the cell."""
         kind = "text"
-        for row, found in refs:
+        for row, found, rest in refs:
             pages = [at.path for at in found if isinstance(at, _Node)]
+            if pages:
+                kind = "page"
+            if row.kept:
+                # It has its files from the import that brought it.
+                continue
             files = [kept for at in found if isinstance(at, str) and (kept := self._keep_file(at))]
             row.after += [f"![[{kept}]]" for kept in files]
             if pages:
-                kind = "page"
                 row.props[name] = pages[0] if len(pages) == 1 else pages[:CHOICE_LIMIT]
             elif files:
                 row.props[name] = ", ".join(map(name_of, files))[:CELL_LIMIT]
+            if rest:
+                # Such as a page that was not exported. Its name stays on the row's page.
+                row.text = f"**{header}**: {rest}\n\n{row.text}"
         return DatabaseColumn.model_validate({"name": name, "kind": kind})
 
     # ── the whole page ────────────────────────────────────────────────────────
