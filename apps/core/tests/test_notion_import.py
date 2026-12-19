@@ -183,6 +183,60 @@ def test_again_only_brings_what_is_new(store, bring):
     assert store.page("projects/Wing").text.endswith("Changed here.")
 
 
+def test_again_does_not_copy_files_again(store, bring):
+    bring(EXPORT)
+    files = sorted(p.name for p in store.root.glob("files/**/*.*"))
+    extra = {f"Private & Shared/Vault/New {number(99)}.md": "# New\n\n![rack.png](rack.png)\n"}
+    assert bring(EXPORT).files == 0
+    assert sorted(p.name for p in store.root.glob("files/**/*.*")) == files == ["rack.png"]
+    assert bring({**EXPORT, **extra}).files == 1, "a new page still brings its own"
+
+
+def test_a_cell_as_long_as_an_essay_keeps_the_database(store, bring):
+    essay = "word " * 40_000
+    result = bring({f"Log {number(1)}_all.csv": f'Name,Mood,Text\nOne,Good,"{essay}"\nTwo,Bad,x\n'})
+    assert (result.pages, result.skipped) == (3, [])
+    rows = {r.title: r.props for r in database.read(store, "Log").rows}
+    assert (rows["One"]["Mood"], rows["Two"]["Text"]) == ("Good", "x")
+    assert essay.strip() in store.page("Log/One").text
+
+
+def test_columns_that_cannot_be_read_are_named(store, bring, monkeypatch):
+    monkeypatch.setattr(notion, "TEXT_FILE_LIMIT", 200_000)
+    result = bring({f"Log {number(1)}.csv": f"Name,Text\nOne,{'x' * 10}\n"})
+    assert result.skipped == []
+
+    def broken(*_):
+        raise notion.csv.Error("line contains NUL")
+
+    monkeypatch.setattr(notion.csv, "reader", broken)
+    result = bring({f"Diary {number(2)}.csv": "Name,Text\nOne,x\n"})
+    assert result.skipped == [
+        f"The columns of Diary {number(2)}.csv cannot be read: line contains NUL."
+    ]
+
+
+def test_a_relation_keeps_the_names_of_pages_that_were_not_exported(store, bring):
+    bring(
+        {
+            f"Parts/Sail {number(1)}.md": "# Sail\n",
+            f"Boats {number(2)}.csv": "Name,Needs\n"
+            f'One,"Sail (Parts/Sail%20{number(1)}.md), Rope, long (https://www.notion.so/{number(8)})"\n'
+            f"Two,Sail (Parts/Sail%20{number(1)}.md)\n"
+            f"Three,Anchor (https://www.notion.so/Anchor-{number(9)}?pvs=21)\n",
+        }
+    )
+    data = database.read(store, "Boats")
+    assert data.info.columns[0].kind == "page"
+    rows = {r.title: r.props.get("Needs") for r in data.rows}
+    assert rows == {"One": "Parts/Sail", "Two": "Parts/Sail", "Three": None}
+    assert (
+        f"**Needs**: Rope, long (https://www.notion.so/{number(8)})" in store.page("Boats/One").text
+    )
+    assert "**Needs**: Anchor (https://" in store.page("Boats/Three").text
+    assert "**Needs**" not in store.page("Boats/Two").text
+
+
 def test_taking_an_import_back_leaves_the_owners_pages(store, bring):
     store.create("projects", "Mine", "", "You")
     result = bring(EXPORT)
