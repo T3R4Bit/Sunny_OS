@@ -17,7 +17,9 @@ export const KINDS: { value: Kind; label: string }[] = [
   { value: "date", label: "Date" },
   { value: "checkbox", label: "Checkbox" },
   { value: "url", label: "Link" },
-  { value: "page", label: "Page" },
+  { value: "page", label: "Pages" },
+  { value: "formula", label: "Formula" },
+  { value: "rollup", label: "Rollup of other pages" },
   { value: "created", label: "Created" },
   { value: "edited", label: "Last edited" },
 ];
@@ -83,7 +85,11 @@ export function passes(row: Row, filter: Filter, info: Info): boolean {
 }
 
 function compare(a: Value | undefined, b: Value | undefined, column: Column | undefined): number {
-  if (column?.kind === "number") return (asNumber(a) ?? 0) - (asNumber(b) ?? 0);
+  const worked = column?.kind === "formula" || column?.kind === "rollup";
+  const plain = (v: Value | undefined) => /^-?[\d.,]+%?$/.test(asText(v).trim());
+  if (column?.kind === "number" || (worked && plain(a) && plain(b))) {
+    return (asNumber(a) ?? 0) - (asNumber(b) ?? 0);
+  }
   if (column?.kind === "checkbox") return Number(yes(a)) - Number(yes(b));
   if (column?.kind === "select") {
     const order = column.options ?? [];

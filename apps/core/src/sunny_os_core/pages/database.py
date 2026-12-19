@@ -17,6 +17,7 @@ from ..schemas import (
     DatabaseColumn,
     DatabaseData,
     DatabaseInfo,
+    DatabaseRelated,
     DatabaseRow,
     DatabaseView,
     PropValue,
@@ -26,6 +27,9 @@ from .paths import MEMORY, name_of
 from .store import ICON_LIMIT, PageRefused, PageStore
 
 log = logging.getLogger(__name__)
+
+#: How many pages the rollups of one database may read.
+RELATED_LIMIT = 5000
 
 #: What a page starts with when it becomes a database.
 STARTER = DatabaseInfo(
@@ -80,7 +84,29 @@ def read(store: PageStore, path: str) -> DatabaseData:
                 updated_at=row["updated_at"],
             )
         )
-    return DatabaseData(path=path, info=info, rows=rows)
+    return DatabaseData(path=path, info=info, rows=rows, related=_related(store, path, info, rows))
+
+
+def _related(
+    store: PageStore, path: str, info: DatabaseInfo, rows: list[DatabaseRow]
+) -> dict[str, DatabaseRelated]:
+    """What the pages named in the columns that rollups follow hold."""
+    columns = {c.relation for c in info.columns if c.kind == "rollup" and c.relation}
+    if not columns:
+        return {}
+    named: dict[str, None] = {}
+    for row in rows:
+        for column in columns:
+            value = row.props.get(column, [])
+            named |= dict.fromkeys(filter(None, value if isinstance(value, list) else [value]))
+    found = {}
+    for name, at in store.resolve_many(list(named)[:RELATED_LIMIT], path).items():
+        record = store.db.one("SELECT props FROM pages WHERE path = ?", (at,))
+        if record:
+            found[name] = DatabaseRelated(
+                title=name_of(at), props=t.simple(json.loads(record["props"]))
+            )
+    return found
 
 
 def save(store: PageStore, path: str, info: DatabaseInfo, author: str) -> str:
@@ -119,8 +145,11 @@ def rename_column(store: PageStore, path: str, old: str, new: str, author: str) 
 
     for column in info.columns:
         column.name = swap(column.name)
+        column.relation = swap(column.relation)
+        column.formula = column.formula.replace(f'prop("{old}")', f'prop("{new}")')
     for view in info.views:
         view.group, view.date, view.sort = swap(view.group), swap(view.date), swap(view.sort)
+        view.end = swap(view.end)
         view.hidden = [swap(n) for n in view.hidden]
         view.totals = {swap(n): total for n, total in view.totals.items()}
         for rule in view.filters:

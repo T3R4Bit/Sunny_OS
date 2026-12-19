@@ -23,6 +23,8 @@ _FRONT = re.compile(r"\A---[ \t]*\n(.*?)(?:^---[ \t]*(?:\n|\Z))", re.DOTALL | re
 _CODE = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`", re.DOTALL)
 #: ``[[target#heading|shown]]``, keeping what follows the target.
 LINK = re.compile(r"\[\[([^\]|#\n]+)((?:#[^\]|\n]*)?(?:\|[^\]\n]*)?)\]\]")
+#: A comment, which a page shows small and a summary leaves out.
+_COMMENT = re.compile(r"%%[^%\n]+%%")
 _PLAIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _./+()'-]*")
 
 Props = dict[str, Any]
@@ -127,7 +129,7 @@ def summary(body: str) -> str:
     """The first line of writing, without its markdown."""
     fenced = False
     for raw in body.splitlines():
-        line = raw.strip()
+        line = _COMMENT.sub("", raw).strip()
         if line.startswith("```"):
             fenced = not fenced
             continue

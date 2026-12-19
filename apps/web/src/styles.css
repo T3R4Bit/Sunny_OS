@@ -3143,6 +3143,107 @@ input.cell-input.blank:not(:hover, :focus) {
   margin-right: var(--space-1);
 }
 
+/* ── timelines ──────────────────────────────────────────────────────────── */
+
+.timeline {
+  overflow-x: auto;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+}
+
+.timeline-inside {
+  position: relative;
+  padding-bottom: var(--space-3);
+}
+
+.timeline-head {
+  position: relative;
+  height: 44px;
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.timeline-month,
+.timeline-day {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.timeline-month {
+  top: var(--space-1);
+  padding-left: var(--space-1);
+  border-left: 1px solid var(--color-hairline-strong);
+}
+
+.timeline-day {
+  bottom: 2px;
+  padding-left: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+}
+
+.timeline-now {
+  position: absolute;
+  top: 44px;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-brand);
+}
+
+.timeline-row {
+  position: relative;
+  height: 34px;
+}
+
+.timeline-bar {
+  position: absolute;
+  top: 3px;
+  display: flex;
+  height: 28px;
+  background: var(--color-highlight);
+  border-left: 2px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+}
+
+.timeline-bar[data-dragging] {
+  outline: 1px solid var(--color-brand);
+}
+
+/* A short bar's name runs on past its end. */
+.timeline-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  overflow: visible;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  text-align: left;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.timeline-grip {
+  flex: none;
+  width: 8px;
+  margin-left: -4px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.timeline-grip[data-end] {
+  margin-right: -4px;
+  margin-left: 0;
+}
+
+.timeline-away {
+  position: sticky;
+  left: var(--space-2);
+}
+
 /* ── databases ──────────────────────────────────────────────────────────── */
 
 .database {

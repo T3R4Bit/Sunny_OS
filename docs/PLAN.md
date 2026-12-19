@@ -208,7 +208,7 @@ Checked against the code and its tests on 2026-12-18.
 | 7 | Sunny's voice | Replies aloud, dictation, choice of voice | The speech server on the NAS (owner); hands-free talking |
 | 8 | Looks first, then asks | Questions as cards in Chats | The skill in Hermes (owner) |
 | 9 | Mail index | A sample mailbox | The index; which mailbox (owner) |
-| 10 | Close to Notion | Blocks, looks, databases, templates | The list under the next table |
+| 10 | Close to Notion | Blocks, looks, databases with formulas, rollups and timelines, templates, columns, synced sections, embeds, equations, buttons, comments | Editing a synced section from its copy, forms, charts |
 | 11 | Works without a model | Yes | |
 | 12 | Edits shown live | Yes | |
 | 13 | Small things | The table below | |
@@ -239,8 +239,8 @@ and from using this one:
 | Notices never cover the button you are reaching for | Built |
 | Accidental edits: a page can be locked | Built |
 
-Left of request 10: formulas and rollups, equations, side-by-side columns, synced blocks, embeds,
-timeline views, buttons and comments.
+The rest of request 10 (formulas and rollups, equations, side-by-side columns, synced sections, embeds,
+timeline views, buttons and comments) was built on 2026-12-18 as well.
 
 Order of work:
 

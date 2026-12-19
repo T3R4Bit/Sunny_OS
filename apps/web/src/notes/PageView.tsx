@@ -2,9 +2,9 @@
 import { unwrap, type WidgetData } from "@sunny-os/api";
 import { ago, Button, Confirm, Dialog, ErrorState, Panel, Skeleton } from "@sunny-os/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, confirmLink, notify, report, toggleTask, useApp } from "../lib/core";
+import { api, confirmLink, notify, report, store, toggleTask, useApp } from "../lib/core";
 import { Link, navigate } from "../lib/router";
-import { countWords, outline } from "./blocks";
+import { type ButtonBlock, countWords, outline } from "./blocks";
 import { DatabaseView } from "./DatabaseView";
 import { asText } from "./database";
 import { MovePage, NewPage, Versions } from "./dialogs";
@@ -126,6 +126,32 @@ export default function PageView({
       await unwrap(api.PUT("/api/pages/database", { body: { path: made.path, info: {} } }));
     }
     return made.path;
+  };
+
+  /** Another page for a block that shows it here. */
+  const read = async (target: string) => {
+    const query = { target, source: path };
+    const found = await unwrap(api.GET("/api/pages/link", { params: { query } }));
+    if (!found.path) return null;
+    const other = await unwrap(
+      api.GET("/api/pages/item", { params: { query: { path: found.path } } }),
+    );
+    return { path: other.path, title: shownTitle(other), text: other.text };
+  };
+  const openPage = (to: string) => navigate(pageHref(to));
+  const make = async (button: ButtonBlock) => {
+    const made = await unwrap(
+      api.POST("/api/pages", {
+        body: {
+          parent: button.page ?? "",
+          title: button.title || "Untitled",
+          text: "",
+          free: true,
+          template: button.template ?? null,
+        },
+      }),
+    );
+    openPage(made.path);
   };
 
   const menu = (
@@ -328,7 +354,7 @@ export default function PageView({
         pages={() => rows}
         follow={{ page: (target) => void openLink(target), url: confirmLink }}
         files={files}
-        actions={{ page: inside, report }}
+        actions={{ page: inside, read, watch, make, openPage, report }}
         upload={keepFile}
         onEdit={open.onEdit}
         onText={(doc) => {
@@ -460,6 +486,18 @@ export default function PageView({
       )}
     </article>
   );
+}
+
+/** Calls back when core says that a page changed. */
+function watch(path: string, run: () => void): () => void {
+  let seen = store.get().pages.revision;
+  return store.subscribe(() => {
+    const { revision, news } = store.get().pages;
+    if (revision === seen) return;
+    seen = revision;
+    // Without the list of what changed, as after being offline, everything may have.
+    if (!news || [...(news.paths ?? []), ...(news.gone ?? [])].includes(path)) run();
+  });
 }
 
 function Item({
