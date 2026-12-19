@@ -90,31 +90,8 @@ export function Cell({
         </details>
       );
     }
-    case "page": {
-      const page = rows.find((r) => r.path === text || (text && nameOf(r.path) === text));
-      return (
-        <span className="row">
-          {page && (
-            <Link to={pageHref(page.path)} className="link truncate">
-              {page.icon} {page.title}
-            </Link>
-          )}
-          {editable && page && (
-            <Button
-              size="sm"
-              tone="ghost"
-              aria-label={`Clear ${label}`}
-              onClick={() => onChange(null)}
-            >
-              Clear
-            </Button>
-          )}
-          {editable && !page && (
-            <PageInput label={label} value={text} rows={rows} onChange={onChange} />
-          )}
-        </span>
-      );
-    }
+    case "page":
+      return <Pages {...{ label, value, rows, editable, onChange }} />;
     case "url":
       return (
         <span className="row">
@@ -149,6 +126,73 @@ export function Cell({
         />
       );
   }
+}
+
+/** The pages a cell names: one, or several in a list. */
+function Pages({
+  label,
+  value,
+  rows,
+  editable,
+  onChange,
+}: {
+  label: string;
+  value: Value | undefined;
+  rows: PageRow[];
+  editable: boolean;
+  onChange: (value: Value | null) => void;
+}) {
+  const chosen = (Array.isArray(value) ? value : [value ?? ""]).filter(Boolean);
+  const [adding, setAdding] = useState(false);
+  const put = (next: string[]) => onChange(next.length > 1 ? next : (next[0] ?? null));
+  return (
+    <span className="row wrap">
+      {chosen.map((name) => {
+        const page = rows.find((r) => r.path === name) ?? rows.find((r) => nameOf(r.path) === name);
+        return (
+          <span key={name} className="row">
+            {page ? (
+              <Link to={pageHref(page.path)} className="link truncate">
+                {page.icon} {page.title}
+              </Link>
+            ) : (
+              <span className="caption truncate">{nameOf(name)}</span>
+            )}
+            {editable && (
+              <Button
+                size="sm"
+                tone="ghost"
+                aria-label={chosen.length > 1 ? `Clear ${nameOf(name)}` : `Clear ${label}`}
+                onClick={() => put(chosen.filter((c) => c !== name))}
+              >
+                Clear
+              </Button>
+            )}
+          </span>
+        );
+      })}
+      {editable && chosen.length > 0 && !adding && (
+        <Button
+          size="sm"
+          tone="ghost"
+          aria-label={`Add another to ${label}`}
+          onClick={() => setAdding(true)}
+        >
+          Add
+        </Button>
+      )}
+      {editable && (adding || !chosen.length) && (
+        <PageInput
+          label={label}
+          rows={rows.filter((r) => !chosen.includes(r.path))}
+          onPick={(path) => {
+            setAdding(false);
+            put([...chosen, path]);
+          }}
+        />
+      )}
+    </span>
+  );
 }
 
 /** Saves when it is left or Enter is pressed. Escape puts the old text back. */
@@ -190,18 +234,15 @@ function TextInput({
 
 function PageInput({
   label,
-  value,
   rows,
-  onChange,
+  onPick,
 }: {
   label: string;
-  value: string;
   rows: PageRow[];
-  onChange: (value: string | null) => void;
+  onPick: (path: string) => void;
 }) {
   const id = useId();
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  const [text, setText] = useState("");
   return (
     <>
       <input
@@ -213,9 +254,8 @@ function PageInput({
         value={text}
         onChange={(e) => {
           setText(e.target.value);
-          if (rows.some((r) => r.path === e.target.value)) onChange(e.target.value);
+          if (rows.some((r) => r.path === e.target.value)) onPick(e.target.value);
         }}
-        onBlur={() => !text.trim() && value && onChange(null)}
       />
       <datalist id={id}>
         {rows

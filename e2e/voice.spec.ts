@@ -55,7 +55,7 @@ test("voice: always on, a reply is read as it is written and goes on elsewhere",
   await expect.poll(() => said.length, { timeout: 15_000 }).toBeGreaterThan(0);
   await expect(page.locator(".state-badge")).toHaveText("Speaking", { timeout: 15_000 });
 
-  await page.getByRole("link", { name: /^To-dos/ }).click();
+  await page.getByRole("link", { name: /^Workspace/ }).click();
   const note = page.getByRole("region", { name: "Voice" });
   await expect(note).toContainText("Sunny is");
   await page.screenshot({ path: "docs/screenshots/voice-elsewhere.png" });

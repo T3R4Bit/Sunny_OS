@@ -7,6 +7,7 @@ import { focusSearch, GO_KEYS, goKeys, MOD, useHotkeys } from "../lib/hotkeys";
 import { isDesktop } from "../lib/platform";
 import { Link, navigate, useLocation } from "../lib/router";
 import { stopSpeaking } from "../lib/speech";
+import { HOME, VIEWS, viewOf } from "../notes/views";
 import Dashboard from "../pages/Dashboard";
 import { Avatar } from "./Avatar";
 import Overlays from "./Overlays";
@@ -14,15 +15,11 @@ import SignIn from "./SignIn";
 
 const Debrief = lazy(() => import("../pages/Debrief"));
 const Observer = lazy(() => import("../pages/Observer"));
-const Projects = lazy(() => import("../pages/Projects"));
 const Money = lazy(() => import("../pages/Money"));
 const Health = lazy(() => import("../pages/Health"));
 const Chats = lazy(() => import("../pages/Chats"));
 const Alarms = lazy(() => import("../pages/Alarms"));
-const Todos = lazy(() => import("../pages/Todos"));
 const Workspace = lazy(() => import("../pages/Workspace"));
-const Calendar = lazy(() => import("../pages/Calendar"));
-const Shopping = lazy(() => import("../pages/Shopping"));
 const Mail = lazy(() => import("../pages/Mail"));
 const Network = lazy(() => import("../pages/Network"));
 const Agents = lazy(() => import("../pages/Agents"));
@@ -54,9 +51,6 @@ const GROUPS: { label?: string; entries: Entry[] }[] = [
     label: "Personal",
     entries: [
       { path: "/workspace", title: "Workspace", page: Workspace },
-      { path: "/calendar", title: "Calendar", page: Calendar },
-      { path: "/todos", title: "To-dos", page: Todos },
-      { path: "/shopping", title: "Shopping", page: Shopping },
       { path: "/mail", title: "Mail", page: Mail, scope: "chat" },
       { path: "/alarms", title: "Alarms", page: Alarms },
       { path: "/health", title: "Health", page: Health },
@@ -67,7 +61,6 @@ const GROUPS: { label?: string; entries: Entry[] }[] = [
     label: "Agents",
     entries: [
       { path: "/chats", title: "Chats", page: Chats },
-      { path: "/projects", title: "Projects", page: Projects },
       { path: "/agents", title: "Subagents", page: Agents },
       { path: "/ask", title: "Ask", page: Ask, scope: "chat" },
     ],
@@ -78,7 +71,10 @@ const GROUPS: { label?: string; entries: Entry[] }[] = [
   },
 ];
 const SETTINGS: Entry = { path: "/settings", title: "Settings", page: Settings };
-const ALL = [...GROUPS.flatMap((g) => g.entries), SETTINGS];
+/** The calendar, lists and projects share the Workspace tab. Each is still a page of its own to the
+ * shortcuts, the title and the address. */
+const WITHIN: Entry[] = VIEWS.map((view) => ({ ...view, page: Workspace }));
+const ALL = [...GROUPS.flatMap((g) => g.entries), ...WITHIN, SETTINGS];
 
 const LINK: Record<LinkStatus, { label: string; tone: Tone }> = {
   open: { label: "Connected", tone: "ok" },
@@ -159,6 +155,8 @@ function Shell({ path }: { path: string }) {
     ALL.find((e) => e.path !== "/" && (path === e.path || path.startsWith(`${e.path}/`))) ??
     (path === "/" ? ALL[0] : undefined);
   const Page = current?.page;
+  // One tab stays in place while its views change, so the page tree keeps its folds and its scroll.
+  const tab = viewOf(path) ? HOME.path : current?.path;
   const pages = ALL.filter(allowed);
   const writable = scopes?.includes("chat") ?? false;
 
@@ -225,7 +223,7 @@ function Shell({ path }: { path: string }) {
         key={entry.path}
         to={entry.path}
         className="nav-item"
-        aria-current={current?.path === entry.path ? "page" : undefined}
+        aria-current={tab === entry.path ? "page" : undefined}
       >
         <span className="truncate">{entry.title}</span>
         {keys && <Keys keys={keys} />}
@@ -326,7 +324,7 @@ function Shell({ path }: { path: string }) {
         </div>
       </nav>
       <main className="content">
-        <Boundary key={current?.path ?? path} name={current?.title ?? "This page"}>
+        <Boundary key={tab ?? path} name={current?.title ?? "This page"}>
           <Suspense fallback={<Loading />}>
             {Page ? (
               <Page />

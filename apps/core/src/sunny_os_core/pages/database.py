@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -87,8 +88,19 @@ def save(store: PageStore, path: str, info: DatabaseInfo, author: str) -> str:
     names = [c.name.casefold() for c in info.columns]
     if len(set(names)) != len(names):
         raise PageRefused("Two columns cannot have the same name.")
-    kept = info.model_dump(exclude_defaults=True)
-    return store.set_props(path, {"database": kept or {"columns": []}}, author).page.path
+    return store.set_props(path, {"database": kept(info)}, author).page.path
+
+
+def kept(info: DatabaseInfo) -> dict[str, Any]:
+    """Columns and views as the page's property holds them."""
+    return info.model_dump(exclude_defaults=True) or {"columns": []}
+
+
+def begin(store: PageStore, path: str, info: DatabaseInfo, author: str) -> None:
+    """Makes a page a database with these columns, unless it is one already."""
+    record = store.db.one("SELECT props FROM pages WHERE path = ?", (store.find(path),))
+    if record and "database" not in json.loads(record["props"]):
+        save(store, path, info, author)
 
 
 def rename_column(store: PageStore, path: str, old: str, new: str, author: str) -> None:

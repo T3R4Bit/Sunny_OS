@@ -185,6 +185,34 @@ Added later the same day:
 | 12 | "I would also like to see sunnys edits live like how claude does when making a a doc" | An open page shows an assistant's edit as it is written, with its name at the cursor |
 | 13 | "I need you to also look into qol things people dont look into when making a program" | Research what people miss or complain about in programs like this, list it, and build what fits |
 
+Asked for that evening:
+
+| # | Request | State |
+| --- | --- | --- |
+| 14 | "import all my data into notion", read as: bring the owner's Notion into this workspace, as request 2 decided where it lives | Built: Import, under the page tree. Not yet tried on the owner's real export |
+| 15 | "combine shoping calendar to do and projects int o one side tab to create a notion like workspace" | Built: they are in the Workspace tab, above the page tree |
+| 16 | "make sure all the features got built out" | See "What is built", below |
+
+### What is built
+
+Checked against the code and its tests on 2026-12-18.
+
+| # | Request | Built | Missing |
+| --- | --- | --- | --- |
+| 1 | Public repository | Licence, README, example names | The image is still private (owner) |
+| 2 | Workspace on every device | Pages, sync, offline, projects, to-dos, own calendar | Google Calendar in both directions |
+| 3 | Claude MCP | The server and its keys | Connecting Sunny and the Claude apps (owner) |
+| 4 | Auto updates | Server script and desktop updater | Installing the script on the NAS (owner) |
+| 5 | Siri, texts and calls | Nothing | All of it |
+| 6 | Watchdog | Nothing | All of it |
+| 7 | Sunny's voice | Replies aloud, dictation, choice of voice | The speech server on the NAS (owner); hands-free talking |
+| 8 | Looks first, then asks | Questions as cards in Chats | The skill in Hermes (owner) |
+| 9 | Mail index | A sample mailbox | The index; which mailbox (owner) |
+| 10 | Close to Notion | Blocks, looks, databases, templates | The list under the next table |
+| 11 | Works without a model | Yes | |
+| 12 | Edits shown live | Yes | |
+| 13 | Small things | The table below | |
+
 Small things people miss in programs like this, from reviews and design writing read on
 2026-12-18 ([G2](https://www.g2.com/products/notion/reviews),
 [NN/g on scroll position](https://www.nngroup.com/articles/saving-scroll-position/),

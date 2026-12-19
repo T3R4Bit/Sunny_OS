@@ -379,7 +379,7 @@ class PageStore:
             updated_at=record["updated_at"],
             read_only=generated(path),
             project=parent_of(path).casefold() == PROJECTS,
-            status=t.words(props.get("status")),
+            status=t.words(props.get("status") or props.get("Status")),
             event="start" in props,
             icon=t.words(props.get("icon"))[:ICON_LIMIT],
             favorite=t.yes(props.get("favorite")),
@@ -510,7 +510,7 @@ class PageStore:
     def free_name(self, parent: str, title: str) -> str:
         """The title, or the first of "title 2", "title 3" that no page there has."""
         with self._lock:
-            name, folder = clean_name(title), self._folder(parent)
+            name, folder = clean_name(title), self.folder(parent)
             number = 1
             while self._occupied(join(folder, name if number == 1 else f"{name} {number}")):
                 number += 1
@@ -536,7 +536,7 @@ class PageStore:
         """A new page. A page in ``projects`` is a project, and gets a memory page."""
         with self._lock:
             name = clean_name(title)
-            path = check(join(self._folder(parent), name))
+            path = check(join(self.folder(parent), name))
             self._editable(path)
             if self.exists(path):
                 raise PageRefused(f"There is already a page called {name} here.")
@@ -549,7 +549,47 @@ class PageStore:
             self._contents(folders)
             return self.page(path)
 
-    def _folder(self, path: str) -> str:
+    def add_many(self, pages: Mapping[str, str], author: str) -> dict[str, str]:
+        """Writes many new pages, each at a path that is free. Returns those refused, and why.
+
+        One page at a time would list every folder again after each, which is slow for thousands.
+        """
+        refused: dict[str, str] = {}
+        with self._lock:
+            taken = {p.casefold() for p in self._paths()}
+            made = list(pages.items())
+            for path in pages:
+                memory = join(path, MEMORY)
+                if parent_of(path).casefold() == PROJECTS and memory.casefold() not in taken:
+                    made.append((memory, MEMORY_TEXT))
+            folders: set[str] = set()
+            for at in range(0, len(made), BATCH):
+                with self.db.transaction():
+                    for path, text in made[at : at + BATCH]:
+                        try:
+                            if check(path).casefold() in taken:
+                                raise PageRefused("There is already a page of that name.")
+                            self._editable(path)
+                            fitted = self._fits(text)
+                            self._write(path, fitted, wait=False)
+                        except (PageRefused, PathRefused) as error:
+                            refused[path] = str(error)
+                            continue
+                        self._index(path, fitted)
+                        self._remember(path, fitted, author)
+                        folders.add(parent_of(path))
+            self._contents(folders)
+        return refused
+
+    def imported(self) -> dict[str, str]:
+        """Pages that came from Notion, by the number they had there."""
+        found: dict[str, str] = {}
+        for row in self.db.all("SELECT path, props FROM pages WHERE props LIKE '%\"notion\"%'"):
+            if number := t.words(json.loads(row["props"]).get("notion")):
+                found[number] = row["path"]
+        return found
+
+    def folder(self, path: str) -> str:
         """A folder as it is already spelled, so ``Notes`` does not appear beside ``notes``."""
         path = path.strip().strip("/")
         if not path:
@@ -674,7 +714,7 @@ class PageStore:
         try:
             return self.find(path)
         except PageMissing:
-            folder = self._folder(path)
+            folder = self.folder(path)
             if folder and self._under(folder):
                 return folder
             raise
@@ -696,7 +736,7 @@ class PageStore:
             self._editable(path)
             self._unlocked(path, author)
             was = parent_of(path)
-            where = was if parent is None else self._folder(parent)
+            where = was if parent is None else self.folder(parent)
             name = name_of(path) if title is None else clean_name(title)
             if name_of(path) == MEMORY and (where, name) != (was, MEMORY):
                 raise PageRefused("A project's memory page stays where it is.")

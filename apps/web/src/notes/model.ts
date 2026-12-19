@@ -107,3 +107,17 @@ export type QuickKind = "note" | "todo" | "event";
 /** What a quickly typed line most likely is: an event with a time, a to-do with only a day. */
 export const likely = (read: { start?: string | null } | null): QuickKind =>
   !read?.start ? "note" : read.start.length > 10 ? "event" : "todo";
+
+/** Whether a project is finished, in the words used here or in the ones it came from Notion with. */
+export const isDone = (row: Pick<PageRow, "status">) =>
+  /^(done|completed?|archived?|cancell?ed)$/i.test(row.status ?? "");
+
+/** Whether a project is being worked on now. */
+export const isActive = (row: Pick<PageRow, "status">) =>
+  /^(active|in progress|doing)$/i.test(row.status ?? "");
+
+/** Projects to show: what is under way first, then the rest, each in the owner's own order. */
+export function openProjects(rows: PageRow[]): PageRow[] {
+  const open = rows.filter((r) => r.project && !isDone(r));
+  return [...open.filter(isActive), ...open.filter((r) => !isActive(r))];
+}

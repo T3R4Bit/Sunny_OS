@@ -36,6 +36,19 @@ screens were not exercised.
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
 
+## One Workspace tab, and import from Notion (2026-12-18)
+
+Built on `feat/one-workspace`. Run on fixtures only; no real Notion export has been read yet.
+
+- Web: `notes/views.ts` lists what the tab holds. `pages/Workspace.tsx` frames Calendar, To-dos,
+  Shopping and Projects, which keep their addresses and shortcuts. `notes/ImportDialog.tsx`.
+- Core: `pages/notion.py` reads the export, `PageStore.add_many` writes it, and
+  `POST /api/pages/import` takes the zip as the request's body. Each page keeps its Notion number in
+  the property `notion`, which is how a second import knows it.
+- The shapes it expects are in `tests/test_notion_import.py`. They are from knowledge of the format,
+  not from a file of the owner's, so the first real export is the test that counts.
+- 3,060 pages took 5 s on a PC.
+
 ## Sunny's questions (2026-12-18)
 
 Built on `feat/ask-back`, on top of `feat/notion-blocks`. `hermes/real.py` turns `clarify` prompts of

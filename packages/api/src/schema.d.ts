@@ -1236,6 +1236,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring In
+         * @description Takes a Notion export, sent as the zip itself. Pages it brought before are left alone.
+         */
+        post: operations["bring_in_api_pages_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/item": {
         parameters: {
             query?: never;
@@ -3375,6 +3395,31 @@ export interface components {
              * @default null
              */
             ram: number | null;
+        };
+        /**
+         * ImportResult
+         * @description What a Notion export brought in.
+         */
+        ImportResult: {
+            /** Databases */
+            databases: number;
+            /** Files */
+            files: number;
+            /** Kept */
+            kept: number;
+            /**
+             * More
+             * @default 0
+             */
+            more: number;
+            /** Pages */
+            pages: number;
+            /** Projects */
+            projects: number;
+            /** Roots */
+            roots: string[];
+            /** Skipped */
+            skipped: string[];
         };
         /** KeyRequest */
         KeyRequest: {
@@ -7873,6 +7918,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bring_in_api_pages_import_post: {
+        parameters: {
+            query?: {
+                into?: string;
+                projects?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
                 };
             };
             /** @description Validation Error */

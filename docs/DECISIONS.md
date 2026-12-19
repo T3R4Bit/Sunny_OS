@@ -722,3 +722,16 @@ from `mutation-snapshot`; a refused write is reported, not retried.
 an approval is answered, so each watch pass re-reads the open requests of sessions that have a card
 and drops those no longer open, along with cards of sessions that ended. A card can linger for about
 five seconds. Git files show a letter from Hermes's flags (`M`, `?`, `U`) and no per-file counts.
+
+**The calendar, to-dos, shopping and projects are views of the Workspace tab** (2026-12-18, owner's
+request). They keep their own addresses, shortcuts and titles, so links from chats, notices and the
+dashboard still work. The tab stays in place while its views change, which keeps the page tree's folds
+and scroll. Code projects of Hermes stand under the owner's own on one page, since both are what the
+owner calls a project.
+
+**Notion comes in from its export, not through its API** (2026-12-18). The export holds every page,
+row and file in one zip, needs no key to the owner's Notion, and passes no model. The API would add
+icons, covers, colors and view filters, at the price of a token and one request for every few
+blocks. Each page keeps its Notion number as a property, so an import can be repeated. Column kinds
+are told from the values, because the CSV does not name them: a wrong guess is changed in the column's
+settings and loses nothing.

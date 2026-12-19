@@ -1,4 +1,10 @@
-import { type ApprovalItem, type ProjectDetail, type ProjectList, unwrap } from "@sunny-os/api";
+import {
+  type ApprovalItem,
+  type ProjectDetail,
+  type ProjectList,
+  unwrap,
+  type WidgetData,
+} from "@sunny-os/api";
 import { ago, Button, Empty, ErrorState, Keys, money, Panel, Skeleton, Tag } from "@sunny-os/ui";
 import { Markdown } from "@sunny-os/ui/markdown";
 import { useState } from "react";
@@ -6,78 +12,132 @@ import { api, confirmLink, report, useApp, useScope } from "../lib/core";
 import { useResource } from "../lib/hooks";
 import { useHotkeys } from "../lib/hotkeys";
 import { Link, navigate, useLocation } from "../lib/router";
+import { isActive, isDone, openProjects, type PageRow, pageHref } from "../notes/model";
 import { Approval } from "../workspace/Thread";
 import ProjectWizard from "./ProjectWizard";
 
-export default function Projects() {
+/**
+ * The owner's projects, which are pages, and below them the folders Sunny's agents work in, with
+ * their chats, boards and git state.
+ */
+export default function Projects({ rows, onNew }: { rows: PageRow[] | null; onNew: () => void }) {
   const { path, query } = useLocation();
   const writable = useScope("chat");
   const making = writable && query.has("new");
   const [, , profile, project] = path.split("/").map(decodeURIComponent);
-  const list = useResource<ProjectList>(() => unwrap(api.GET("/api/projects")), "projects");
-  const startNew = () => navigate(`${path}?new`);
-  useHotkeys({ n: startNew }, writable && !making);
+  useHotkeys({ n: onNew }, writable && !making);
   return (
     <div className="page">
       <header className="page-head">
         <h1>Projects</h1>
         {writable && (
-          <Button onClick={startNew}>
-            New project <Keys keys={["N"]} />
-          </Button>
+          <div className="row">
+            <Button onClick={() => navigate(`${path}?new`)}>New code project</Button>
+            <Button tone="primary" onClick={onNew}>
+              New project <Keys keys={["N"]} />
+            </Button>
+          </div>
         )}
       </header>
       {making && <ProjectWizard onClose={() => navigate(path, true)} />}
-      <div className="master" data-selected={project ? "" : undefined}>
-        <nav className="panel master-list scroll" aria-label="Projects by profile">
-          {list.error && (
-            <ErrorState title="Could not load projects." onRetry={list.reload}>
-              {list.error}
-            </ErrorState>
-          )}
-          {!list.data && !list.error && <Skeleton lines={6} />}
-          {list.data?.groups.map((group) => (
-            <section key={group.profile} className="stack">
-              <h2 className="label">{group.profile}</h2>
-              {group.projects.length === 0 && <Empty>No projects in this profile.</Empty>}
+      {profile && project ? (
+        <>
+          <Link to="/projects" className="link">
+            ← All projects
+          </Link>
+          <Detail key={`${profile}/${project}`} profile={profile} id={project} />
+        </>
+      ) : (
+        <>
+          <Own rows={rows} />
+          <Code />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Projects kept as pages. A finished one is out of the way, not gone. */
+function Own({ rows }: { rows: PageRow[] | null }) {
+  const tasks = (useApp((s) => s.widgets.tasks?.data) as WidgetData["tasks"] | null)?.open;
+  const open = openProjects(rows ?? []);
+  const done = rows?.filter((r) => r.project && isDone(r)) ?? [];
+  const list = (shown: PageRow[]) => (
+    <ul className="list rows">
+      {shown.map((row) => {
+        const left = tasks?.filter((t) => t.project === row.path).length ?? 0;
+        return (
+          <li key={row.path} className="spread">
+            <Link to={pageHref(row.path)} className="grow page-link">
+              <span className="truncate">
+                {row.icon} {row.title}
+              </span>
+              <span className="item-meta truncate">{row.summary}</span>
+            </Link>
+            {left > 0 && <span className="caption">{left} to-do</span>}
+            {row.status && <Tag tone={isActive(row) ? "brand" : "neutral"}>{row.status}</Tag>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+  return (
+    <Panel
+      title="Your projects"
+      actions={
+        rows?.some((r) => r.path.toLowerCase() === "projects" && r.database) && (
+          <Link to={pageHref("projects")} className="link">
+            As a table or board
+          </Link>
+        )
+      }
+    >
+      {!rows ? <Skeleton lines={4} /> : open.length ? list(open) : <Empty>No open projects.</Empty>}
+      {done.length > 0 && (
+        <details className="finished">
+          <summary className="caption">Finished: {done.length}</summary>
+          {list(done)}
+        </details>
+      )}
+    </Panel>
+  );
+}
+
+function Code() {
+  const list = useResource<ProjectList>(() => unwrap(api.GET("/api/projects")), "projects");
+  return (
+    <Panel title="Code projects">
+      {list.error && (
+        <ErrorState title="Could not load code projects." onRetry={list.reload}>
+          {list.error}
+        </ErrorState>
+      )}
+      {!list.data && !list.error && <Skeleton lines={6} />}
+      <div className="stack">
+        {list.data?.groups.map((group) => (
+          <section key={group.profile} aria-label={group.profile}>
+            <h3 className="label">{group.profile}</h3>
+            {group.projects.length === 0 && <Empty>No projects in this profile.</Empty>}
+            <ul className="list rows">
               {group.projects.map((p) => (
-                <div
-                  key={p.id}
-                  className="item"
-                  data-active={(p.id === project && p.profile === profile) || undefined}
-                >
+                <li key={p.id} className="spread">
                   <Link
-                    className="grow"
-                    aria-current={p.id === project && p.profile === profile ? "page" : undefined}
+                    className="grow page-link"
                     to={`/projects/${p.profile}/${encodeURIComponent(p.id)}`}
                   >
                     <span className="truncate">{p.name}</span>
-                    <span className="item-meta">
-                      {p.session_count} {p.session_count === 1 ? "session" : "sessions"} ·{" "}
-                      {ago(p.last_active)}
-                    </span>
                   </Link>
-                </div>
+                  <span className="caption">
+                    {p.session_count} {p.session_count === 1 ? "session" : "sessions"} ·{" "}
+                    {ago(p.last_active)}
+                  </span>
+                </li>
               ))}
-            </section>
-          ))}
-        </nav>
-        <div className="master-detail scroll">
-          <Link to="/projects" className="link mobile-only">
-            ← All projects
-          </Link>
-          {profile && project ? (
-            <Detail key={`${profile}/${project}`} profile={profile} id={project} />
-          ) : (
-            <Panel>
-              <Empty>
-                No project selected. Pick one from the list to see its sessions and git state.
-              </Empty>
-            </Panel>
-          )}
-        </div>
+            </ul>
+          </section>
+        ))}
       </div>
-    </div>
+    </Panel>
   );
 }
 
