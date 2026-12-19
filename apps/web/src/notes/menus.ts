@@ -6,8 +6,10 @@ import {
   startCompletion,
 } from "@codemirror/autocomplete";
 import type { EditorView } from "@codemirror/view";
+import { writeColumns } from "./blocks";
 import { addDays, dayOf } from "./calendar";
 import { linkTo, type PageRow, parentOf, shownTitle } from "./model";
+import { type Around, enterColumns } from "./more";
 
 /** What a line starts with that a block would replace. */
 const PREFIX = /^(\s*)(?:#{1,6}\s+|>\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?/;
@@ -47,12 +49,26 @@ function asText(text: () => string, back = 0, then?: (view: EditorView) => void)
 
 const today = () => dayOf(new Date());
 const TABLE = "|  |  |\n| --- | --- |\n|  |  |";
+const BUTTON = "```button\nlabel: Add a to-do\nadd: - [ ] \n```";
+
+/** Columns where the slash was, with the cursor in the first. */
+function asColumns(count: number) {
+  return (view: EditorView, _: Completion, from: number, to: number) => {
+    const insert = `${writeColumns(Array(count).fill(""))}\n`;
+    view.dispatch({
+      changes: { from, to, insert },
+      selection: { anchor: from + insert.length },
+      userEvent: "input.complete",
+    });
+    requestAnimationFrame(() => enterColumns(view, from));
+  };
+}
 
 /** What a block may need beyond writing markdown. */
-export interface BlockActions {
+export interface BlockActions extends Pick<Around, "read" | "watch" | "make" | "report"> {
   /** Makes a page inside this one, or a database, and returns its path. */
   page(database: boolean): Promise<string>;
-  report(error: unknown): void;
+  openPage(path: string): void;
 }
 
 /** Takes the slash away, makes the page, then writes a link to it on a line of its own. */
@@ -98,6 +114,22 @@ const blocksFor = (actions: () => BlockActions, pick: () => void): Completion[] 
   { label: "Code", detail: "```", apply: asText(() => "```\n\n```", 4) },
   { label: "Table", apply: asText(() => TABLE, TABLE.length - 2) },
   { label: "Divider", detail: "---", apply: asText(() => "\n---\n") },
+  { label: "2 columns", detail: "side by side", apply: asColumns(2) },
+  { label: "3 columns", detail: "side by side", apply: asColumns(3) },
+  {
+    label: "Synced from another page",
+    detail: "![[",
+    apply: asText(() => "![[", 0, startCompletion),
+  },
+  {
+    label: "Embed a site",
+    detail: "YouTube, Spotify, Figma",
+    apply: asText(() => "![]()", 1),
+  },
+  { label: "Equation", detail: "$$", apply: asText(() => "$$\n\n$$", 3) },
+  { label: "Equation in the line", detail: "$ $", apply: asText(() => "$$", 1) },
+  { label: "Button", detail: "adds text or a page", apply: asText(() => BUTTON, 4) },
+  { label: "Comment", detail: "%% %%", apply: asText(() => "%%%%", 2) },
   { label: "Today", apply: asText(today) },
   { label: "Tomorrow", apply: asText(() => addDays(today(), 1)) },
 ];

@@ -1,3 +1,7 @@
+import json
+import re
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from sunny_os_core import __main__ as command_line
@@ -5,7 +9,7 @@ from sunny_os_core.app import create_app
 from sunny_os_core.auth import PRESETS
 from sunny_os_core.db import Database
 from sunny_os_core.logging_setup import redact
-from sunny_os_core.security import RateLimiter, client_ip
+from sunny_os_core.security import CSP, FRAMES, RateLimiter, client_ip
 
 
 def test_non_tailnet_sources_are_refused(core):
@@ -379,3 +383,15 @@ def test_activity_on_the_socket_counts_as_use(client, tokens, core, clock):
             pass
     row = core.db.one("SELECT last_seen FROM devices WHERE id = ?", (device.id,))
     assert row["last_seen"].startswith("2026-11-12")
+
+
+def test_frames_are_only_for_the_sites_a_page_can_show():
+    """The web app makes the addresses, core allows them, and the desktop app repeats the list."""
+    root = Path(__file__).parents[3]
+    config = json.loads((root / "apps/desktop/src-tauri/tauri.conf.json").read_text("utf-8"))
+    rules = dict(r.strip().split(" ", 1) for r in config["app"]["security"]["csp"].split(";"))
+    assert tuple(rules["frame-src"].split()) == FRAMES
+    sites = (root / "apps/web/src/notes/sites.ts").read_text("utf-8")
+    made = {f"https://{host}" for host in re.findall(r"`https://([\w.-]+)/", sites)}
+    assert made == set(FRAMES) - {"https://www.google.com"}
+    assert f"frame-src {' '.join(FRAMES)};" in CSP

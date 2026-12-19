@@ -76,6 +76,7 @@ export const SHORTCUTS: { group: string; items: Shortcut[] }[] = [
       { keys: [MOD, "F"], label: "Find and replace" },
       { keys: [MOD, "B"], label: "Bold" },
       { keys: [MOD, "I"], label: "Italic" },
+      { keys: [MOD, "Shift", "M"], label: "Comment" },
     ],
   },
   {

@@ -7,9 +7,13 @@ import {
   kindOf,
   moveBlock,
   outline,
+  readButton,
+  readColumns,
   readTable,
   removeBlock,
+  sectionOf,
   turnInto,
+  writeColumns,
   writeTable,
 } from "./blocks";
 
@@ -132,5 +136,53 @@ describe("outline and counts", () => {
     expect(countWords("---\na: b c d\n---\nIt's two-part, 3 wörter")).toBe(4);
     expect(countWords("日本語 text")).toBe(4);
     expect(countWords("")).toBe(0);
+  });
+});
+
+describe("columns", () => {
+  const text = "> [!columns]\n> One\n>\n> - a\n> ***\n> > quoted\n> ***";
+  it("are read and written back as they were", () => {
+    expect(readColumns(text)).toEqual(["One\n\n- a", "> quoted", ""]);
+    expect(writeColumns(["One\n\n- a", "> quoted"])).toBe(
+      "> [!columns]\n> One\n>\n> - a\n> ***\n> > quoted",
+    );
+    expect(readColumns(writeColumns(["", ""]))).toEqual(["", ""]);
+  });
+  it("are one block", () => {
+    expect(blocks(`${text}\n\nAfter`.split("\n"))).toHaveLength(2);
+  });
+});
+
+describe("sections", () => {
+  const page = "---\na: b\n---\nTop\n\n## Plan\nOne\n\n### Detail\nTwo\n\n## Next\nThree\n";
+  it("give a whole page without its properties, or what is under a heading", () => {
+    expect(sectionOf(page)).toMatch(/^Top/);
+    expect(sectionOf(page, "plan")).toBe("One\n\n### Detail\nTwo");
+    expect(sectionOf(page, "Next")).toBe("Three");
+    expect(sectionOf(page, "Gone")).toBeNull();
+  });
+});
+
+describe("button blocks", () => {
+  it("say what a button does", () => {
+    const block = (...lines: string[]) => ["```button", ...lines, "```"].join("\n");
+    expect(readButton(block("label: Add", "add: - [ ] a: b\\n- [ ] c"))).toEqual({
+      label: "Add",
+      add: "- [ ] a: b\n- [ ] c",
+    });
+    expect(readButton(block("page: notes", "template: templates/Trip", "title: "))).toEqual({
+      label: "Button",
+      page: "notes",
+      template: "templates/Trip",
+    });
+  });
+});
+
+describe("an equation over several lines", () => {
+  it("is one block, also with a blank line in it", () => {
+    expect(blocks(["$$", "a", "", "b", "$$", "", "Text"])).toEqual([
+      { from: 0, to: 4 },
+      { from: 6, to: 6 },
+    ]);
   });
 });

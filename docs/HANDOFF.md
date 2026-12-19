@@ -49,6 +49,20 @@ Built on `feat/one-workspace`. Run on fixtures only; no real Notion export has b
   not from a file of the owner's, so the first real export is the test that counts.
 - 3,060 pages took 5 s on a PC.
 
+## The rest of Notion's blocks and databases (2026-12-18)
+
+Built on `feat/notion-rest`, on top of `feat/one-workspace`. Run on fixtures only.
+
+- Blocks: `notes/more.ts` draws them, with their rules in `notes/blocks.ts` and the sites that may be
+  shown in `notes/sites.ts`. Columns and synced sections are small editors inside the page's editor;
+  `parts` in `Editor.tsx` is what all of them are made of.
+- Databases: `notes/formula.ts` reads and works out formulas without running code, `notes/computed.ts`
+  fills in formulas and rollups before filters and totals see the rows, `notes/timeline.ts` and
+  `TimelineView.tsx`. Core only keeps the definitions and sends the pages rollups name (`related`).
+- A new site for embeds goes in `notes/sites.ts`, `FRAMES` in `security.py` and the desktop app's
+  `tauri.conf.json`. A test compares the three.
+- Assistants see a formula's definition but not its answer, since clients work it out.
+
 ## Sunny's questions (2026-12-18)
 
 Built on `feat/ask-back`, on top of `feat/notion-blocks`. `hermes/real.py` turns `clarify` prompts of

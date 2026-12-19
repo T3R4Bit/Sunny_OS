@@ -78,8 +78,28 @@ of each.
 - **Properties** stand under the name: status, tags, dates or anything else. They are the lines between
   `---` at the top of the file.
 - **Databases.** More, Turn into a database, or `/database`. The pages inside are its rows, and its
-  columns are their properties. Show it as a table, board, gallery, list or calendar, each with its own
-  filters, order, hidden columns and totals. A row opens beside it as a full page.
+  columns are their properties. Show it as a table, board, gallery, list, calendar or timeline, each
+  with its own filters, order, hidden columns and totals. A row opens beside it as a full page. On a
+  timeline, drag a bar to move its dates or an end to stretch it.
+- **Formulas and rollups.** A column can hold a formula, written as in Notion:
+  `prop("Price") * prop("Count")`, `if(prop("Done"), "Yes", "No")`,
+  `dateBetween(prop("Due"), today(), "days")`. Its settings show the answer for the first row, or what
+  is wrong, while you type. A column of Pages names other pages, and a rollup gathers one property of
+  them: all of it, how many, the sum, average, least or most, or the percent that is done. A rollup
+  does not see formulas of the other database.
+- **Columns side by side.** `/2 columns` or `/3 columns`, then type in each. On a phone they go under
+  each other.
+- **Synced from another page.** `![[Page]]` or `![[Page#Heading]]` on a line of its own shows that page or
+  section here, and follows it as it changes. It is edited where it lives, not in the copy.
+- **Other sites.** `![](address)` on a line of its own shows a player or board from YouTube, Vimeo,
+  Spotify, Figma, Loom or a Google Maps embed address. Nothing is asked of the site until you press
+  Show, and it then learns the address of your Sunny OS, not of the page. Any other address becomes a
+  card with a link.
+- **Equations.** `$x^2$` in a line, or between lines of `$$`, in LaTeX.
+- **Buttons.** `/button` makes one that adds text under itself (`add: - [ ] Water the plants`) or makes a
+  page (`page: notes`, with `template:` and `title:` if you like). `{today}` and `{tomorrow}` in the
+  text become dates.
+- **Comments.** `%%words%%`, or Ctrl Shift M on selected words: a note to yourself that looks like one.
 - **Templates.** Any page in a folder called `templates` can be chosen when making a new page.
 - **Save.** Pages save by themselves about a second after you stop typing. Without a connection the
   text stays on that device and is sent later. When a page changed on two devices, both changes are
@@ -110,8 +130,8 @@ from a line such as "lunch with Ana friday 1pm". What was typed stays if the box
 under the page tree, downloads the whole vault as a zip of the same plain files. **Undo** shows for a
 few seconds after a page is moved or trashed and after a to-do is ticked.
 
-Not there yet: formulas and rollups in databases, equations, columns side by side, synced blocks,
-embeds of other sites, and comments.
+Not there, beside what needs other people: editing a synced section from its copy, forms, charts and
+drawing the width of columns.
 
 Each folder also gets a contents file, `__d.md`, with one line per page, so an assistant can read
 that instead of every page. Folders that Sunny OS writes itself (Hermes, Health checks and

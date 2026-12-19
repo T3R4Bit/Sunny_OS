@@ -1,18 +1,18 @@
 /** A page's rows as a table, a board, cards, a list or a month. */
-import { type Schemas, unwrap } from "@sunny-os/api";
-import { Button, Confirm, Dialog, Empty, ErrorState, Skeleton, weekday } from "@sunny-os/ui";
-import { useEffect, useRef, useState } from "react";
-import { api, report, useApp } from "../lib/core";
-import { useResource } from "../lib/hooks";
+import { unwrap } from "@sunny-os/api";
+import { Button, Dialog, Empty, ErrorState, Skeleton, weekday } from "@sunny-os/ui";
+import { useRef, useState } from "react";
+import { api, report } from "../lib/core";
 import { Cell } from "./Cell";
+import { ColumnDialog } from "./ColumnDialog";
 import { addMonths, dayOf, daysFrom, monthName, range } from "./calendar";
+import { filled } from "./computed";
 import {
   asText,
   type Column,
   cell,
   type Filter,
   type Info,
-  KINDS,
   lanes,
   NAME,
   type Row,
@@ -25,8 +25,8 @@ import {
   type View,
 } from "./database";
 import type { PageRow } from "./model";
-
-type Data = Schemas["DatabaseData"];
+import { Timeline } from "./TimelineView";
+import { useDatabase } from "./useDatabase";
 
 const VIEWS: { value: View["kind"]; label: string }[] = [
   { value: "table", label: "Table" },
@@ -34,6 +34,7 @@ const VIEWS: { value: View["kind"]; label: string }[] = [
   { value: "gallery", label: "Gallery" },
   { value: "list", label: "List" },
   { value: "calendar", label: "Calendar" },
+  { value: "timeline", label: "Timeline" },
 ];
 const OPS: Filter["op"][] = [
   "is",
@@ -67,32 +68,12 @@ export function DatabaseView({
   /** Opens a row beside the database. */
   onPeek: (path: string) => void;
 }) {
-  const data = useResource<Data>(
-    () => unwrap(api.GET("/api/pages/database", { params: { query: { path } } })),
-    path,
-  );
-  const news = useApp((s) => s.pages);
+  const data = useDatabase(path);
+  const { reload } = data;
   const key = `sunny.view:${path}`;
   const [chosen, setChosen] = useState(() => localStorage.getItem(key) ?? "");
   const [dialog, setDialog] = useState<"filter" | "view" | "new" | null>(null);
   const [column, setColumn] = useState<Column | "new" | null>(null);
-
-  // Rows changed elsewhere, or here in the page beside.
-  const { reload } = data;
-  const seen = useRef(news.revision);
-  useEffect(() => {
-    if (seen.current === news.revision) return;
-    seen.current = news.revision;
-    const changed = news.news;
-    const touched = [
-      ...(changed?.paths ?? []),
-      ...(changed?.gone ?? []),
-      ...Object.keys(changed?.moved ?? {}),
-    ];
-    if (changed && !touched.some((p) => p === path || p.startsWith(`${path}/`))) return;
-    const timer = setTimeout(reload, 150);
-    return () => clearTimeout(timer);
-  }, [news, path, reload]);
 
   if (data.error && !data.data) return <ErrorState onRetry={reload}>{data.error}</ErrorState>;
   if (!data.data) return <Skeleton lines={5} />;
@@ -102,13 +83,15 @@ export function DatabaseView({
     : [{ name: "Table", kind: "table" } as View];
   const view = views.find((v) => v.name === chosen) ?? views[0]!;
   const columns = info.columns ?? [];
-  const shown = shownRows(rows, info, view);
+  const { related } = data.data;
+  const shown = shownRows(filled(rows, info, related), info, view);
 
   const save = async (next: Info) => {
     const before = data.data;
     data.set((now) => now && { ...now, info: next });
     try {
-      data.set(await unwrap(api.PUT("/api/pages/database", { body: { path, info: next } })));
+      const sent = unwrap(api.PUT("/api/pages/database", { body: { path, info: next } }));
+      data.set(await data.send(sent));
     } catch (error) {
       data.set(before);
       report(error);
@@ -120,7 +103,8 @@ export function DatabaseView({
     localStorage.setItem(key, name);
     setChosen(name);
   };
-  const set = async (row: Row, name: string, value: Value | null) => {
+  const set = (row: Row, name: string, value: Value | null) => put(row, { [name]: value });
+  const put = async (row: Row, values: Record<string, Value | null>) => {
     const before = data.data;
     data.set(
       (now) =>
@@ -128,14 +112,18 @@ export function DatabaseView({
           ...now,
           rows: now.rows.map((r) => {
             if (r.path !== row.path) return r;
-            const { [name]: _, ...rest } = r.props;
-            return { ...r, props: value === null ? rest : { ...rest, [name]: value } };
+            const props = { ...r.props };
+            for (const [name, value] of Object.entries(values)) {
+              if (value === null) delete props[name];
+              else props[name] = value;
+            }
+            return { ...r, props };
           }),
         },
     );
     try {
-      await unwrap(
-        api.PATCH("/api/pages/item", { body: { path: row.path, props: { [name]: value } } }),
+      await data.send(
+        unwrap(api.PATCH("/api/pages/item", { body: { path: row.path, props: values } })),
       );
     } catch (error) {
       data.set(before);
@@ -208,6 +196,8 @@ export function DatabaseView({
         <List {...parts} />
       ) : view.kind === "calendar" ? (
         <Month {...parts} />
+      ) : view.kind === "timeline" ? (
+        <Timeline {...parts} set={put} />
       ) : (
         <Table {...parts} onColumn={setColumn} onTotal={(totals) => void change({ totals })} />
       )}
@@ -218,19 +208,23 @@ export function DatabaseView({
         <ColumnDialog
           column={column === "new" ? null : column}
           info={info}
+          rows={rows}
+          related={related}
           onClose={() => setColumn(null)}
           onSave={async (next, renamed) => {
             setColumn(null);
+            let now = info;
             if (renamed) {
               try {
-                await unwrap(
+                const done = await unwrap(
                   api.POST("/api/pages/database/rename", { body: { path, ...renamed } }),
                 );
+                now = done.info;
               } catch (error) {
                 return report(error);
               }
             }
-            await save(next(renamed ? swapName(info, renamed.old, renamed.new) : info));
+            await save(next(now));
           }}
         />
       )}
@@ -268,23 +262,6 @@ export function DatabaseView({
       )}
     </section>
   );
-}
-
-/** The columns and views with one column renamed, as core has just done on every row. */
-function swapName(info: Info, old: string, name: string): Info {
-  const swap = (n: string | undefined) => (n === old ? name : (n ?? ""));
-  return {
-    columns: info.columns?.map((c) => (c.name === old ? { ...c, name } : c)),
-    views: info.views?.map((v) => ({
-      ...v,
-      group: swap(v.group),
-      date: swap(v.date),
-      sort: swap(v.sort),
-      hidden: v.hidden?.map(swap),
-      filters: v.filters?.map((f) => ({ ...f, column: swap(f.column) })),
-      totals: Object.fromEntries(Object.entries(v.totals ?? {}).map(([k, t]) => [swap(k), t])),
-    })),
-  };
 }
 
 interface Parts {
@@ -595,125 +572,6 @@ function Month(parts: Parts) {
 
 // ── settings ─────────────────────────────────────────────────────────────────
 
-function ColumnDialog({
-  column,
-  info,
-  onSave,
-  onClose,
-}: {
-  column: Column | null;
-  info: Info;
-  onSave: (next: (info: Info) => Info, renamed?: { old: string; new: string }) => Promise<void>;
-  onClose: () => void;
-}) {
-  const [name, setName] = useState(column?.name ?? "");
-  const [kind, setKind] = useState<Column["kind"]>(column?.kind ?? "text");
-  const [options, setOptions] = useState((column?.options ?? []).join("\n"));
-  const [deleting, setDeleting] = useState(false);
-  const columns = info.columns ?? [];
-  const at = column ? columns.findIndex((c) => c.name === column.name) : -1;
-  const clean = name.trim();
-  const taken =
-    clean.toLowerCase() === NAME.toLowerCase() ||
-    columns.some((c) => c !== column && c.name.toLowerCase() === clean.toLowerCase());
-  const shift = (by: number) =>
-    void onSave((now) => {
-      const next = [...(now.columns ?? [])];
-      next.splice(at + by, 0, ...next.splice(at, 1));
-      return { ...now, columns: next };
-    });
-  return (
-    <Dialog title={column ? "Column" : "New column"} onClose={onClose}>
-      <form
-        className="stack"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const list = options
-            .split("\n")
-            .map((o) => o.trim())
-            .filter((o, i, all) => o && all.indexOf(o) === i);
-          const made: Column = { name: clean, kind, options: list };
-          void onSave(
-            (now) => ({
-              ...now,
-              columns: column
-                ? now.columns?.map((c) => (c.name === clean ? made : c))
-                : [...(now.columns ?? []), made],
-            }),
-            column && column.name !== clean ? { old: column.name, new: clean } : undefined,
-          );
-        }}
-      >
-        <label className="field">
-          Name
-          <input
-            type="text"
-            data-autofocus
-            maxLength={40}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          {taken && clean && <span className="field-hint">That name is taken.</span>}
-        </label>
-        <label className="field">
-          Holds
-          <select value={kind} onChange={(e) => setKind(e.target.value as Column["kind"])}>
-            {KINDS.map((k) => (
-              <option key={k.value} value={k.value}>
-                {k.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {(kind === "select" || kind === "multi") && (
-          <label className="field">
-            Choices, one on each line
-            <textarea rows={5} value={options} onChange={(e) => setOptions(e.target.value)} />
-          </label>
-        )}
-        <div className="actions">
-          <Button type="submit" tone="primary" disabled={!clean || taken}>
-            {column ? "Save" : "Add"}
-          </Button>
-          {column && (
-            <>
-              <Button disabled={at <= 0} onClick={() => shift(-1)}>
-                Move left
-              </Button>
-              <Button disabled={at >= columns.length - 1} onClick={() => shift(1)}>
-                Move right
-              </Button>
-              <Button tone="danger" onClick={() => setDeleting(true)}>
-                Delete column
-              </Button>
-            </>
-          )}
-          <Button tone="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-        </div>
-      </form>
-      {deleting && column && (
-        <Confirm
-          title={`Delete the column ${column.name}?`}
-          confirm="Delete column"
-          onClose={() => setDeleting(false)}
-          onConfirm={() =>
-            onSave((now) => ({
-              ...now,
-              columns: now.columns?.filter((c) => c.name !== column.name),
-            }))
-          }
-        >
-          <p>
-            Each row keeps what it holds as a property, so adding the column again brings it back.
-          </p>
-        </Confirm>
-      )}
-    </Dialog>
-  );
-}
-
 const namesOf = (info: Info) => [NAME, ...(info.columns ?? []).map((c) => c.name)];
 
 function FilterDialog({
@@ -850,11 +708,16 @@ function ViewDialog({
 }) {
   const columns = info.columns ?? [];
   const lanesFrom = columns.filter((c) => c.kind === "select" || c.kind === "multi");
-  const dates = columns.filter((c) => c.kind && ["date", "created", "edited"].includes(c.kind));
+  const dates = columns.filter(
+    (c) => c.kind && ["date", "created", "edited", "formula", "rollup"].includes(c.kind),
+  );
   const [name, setName] = useState(view?.name ?? "");
   const [kind, setKind] = useState<View["kind"]>(view?.kind ?? "board");
   const [group, setGroup] = useState(view?.group || lanesFrom[0]?.name || "");
   const [date, setDate] = useState(view?.date || dates[0]?.name || "");
+  const [end, setEnd] = useState(
+    view ? (view.end ?? "") : (dates.find((c) => /\bend\b|until/i.test(c.name))?.name ?? ""),
+  );
   const [hidden, setHidden] = useState(view?.hidden ?? []);
   const clean = name.trim() || (VIEWS.find((v) => v.value === kind)?.label ?? "");
   const used = taken.some((t) => t.toLowerCase() === clean.toLowerCase());
@@ -864,7 +727,7 @@ function ViewDialog({
         className="stack"
         onSubmit={(event) => {
           event.preventDefault();
-          onSave({ ...(view ?? {}), name: clean, kind, group, date, hidden } as View);
+          onSave({ ...(view ?? {}), name: clean, kind, group, date, end, hidden } as View);
         }}
       >
         <label className="field">
@@ -899,15 +762,28 @@ function ViewDialog({
             {!lanesFrom.length && <span className="field-hint">Add a Select column first.</span>}
           </label>
         )}
-        {kind === "calendar" && (
+        {(kind === "calendar" || kind === "timeline") && (
           <label className="field">
-            Days from
+            {kind === "timeline" ? "Starts on" : "Days from"}
             <select value={date} onChange={(e) => setDate(e.target.value)}>
               {dates.map((c) => (
                 <option key={c.name}>{c.name}</option>
               ))}
             </select>
             {!dates.length && <span className="field-hint">Add a Date column first.</span>}
+          </label>
+        )}
+        {kind === "timeline" && (
+          <label className="field">
+            Ends on
+            <select value={end} onChange={(e) => setEnd(e.target.value)}>
+              <option value="">The same day</option>
+              {dates
+                .filter((c) => c.name !== date)
+                .map((c) => (
+                  <option key={c.name}>{c.name}</option>
+                ))}
+            </select>
           </label>
         )}
         <fieldset className="stack tight">

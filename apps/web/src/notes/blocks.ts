@@ -22,7 +22,7 @@ export type BlockKind =
   | "toggle"
   | "code";
 
-const FENCE = /^\s*(```|~~~)/;
+const FENCE = /^\s*(```|~~~|\$\$(?=\s*$))/;
 const ITEM = /^(\s*)([-*+]|\d+[.)])\s+/;
 const QUOTE = /^\s*>/;
 const HEADING = /^#{1,6}\s/;
@@ -211,6 +211,64 @@ export function writeTable(cells: string[][]): string {
     ).join(" | ")} |`;
   const [head = [], ...rest] = cells;
   return [row(head), row(Array(width).fill("---")), ...rest.map(row)].join("\n");
+}
+
+// ── columns, sections and buttons ────────────────────────────────────────────
+
+/** The texts of a columns block: a quote whose columns are parted by a line of three stars. */
+export function readColumns(text: string): string[] {
+  const parts: string[][] = [[]];
+  for (const line of text.split("\n").slice(1)) {
+    const words = line.replace(/^\s*> ?/, "");
+    if (/^\*\*\*\s*$/.test(words)) parts.push([]);
+    else parts.at(-1)!.push(words);
+  }
+  return parts.map((lines) => lines.join("\n"));
+}
+
+export const writeColumns = (parts: string[]): string =>
+  ["[!columns]", ...parts.join("\n***\n").split("\n")].map((l) => `> ${l}`.trimEnd()).join("\n");
+
+/** A page's text without its properties, or only what is under one heading. */
+export function sectionOf(text: string, heading = ""): string | null {
+  const body = text.replace(/^---[ \t]*\n[\s\S]*?\n---[ \t]*(?:\n|$)/, "");
+  if (!heading) return body.trim();
+  const lines = body.split("\n");
+  const all = outline(lines);
+  const at = all.findIndex((h) => h.text.toLowerCase() === heading.trim().toLowerCase());
+  if (at < 0) return null;
+  const next = all.slice(at + 1).find((h) => h.level <= all[at]!.level);
+  return lines
+    .slice(all[at]!.line + 1, next?.line)
+    .join("\n")
+    .trim();
+}
+
+export interface ButtonBlock {
+  label: string;
+  /** Text to put under the button. */
+  add?: string;
+  /** The folder a new page goes in; empty for the top. */
+  page?: string;
+  template?: string;
+  title?: string;
+}
+
+/** What a ``button`` block asks for: one "name: value" on each line. */
+export function readButton(text: string): ButtonBlock {
+  const said = new Map<string, string>();
+  for (const line of text.split("\n").slice(1, -1)) {
+    const found = /^\s*(\w+):\s?(.*)$/.exec(line);
+    if (found) said.set(found[1]!.toLowerCase(), found[2]!);
+  }
+  const out: ButtonBlock = { label: said.get("label")?.trim() || "Button" };
+  if (said.has("add")) out.add = said.get("add")!.replaceAll("\\n", "\n");
+  if (said.has("page")) out.page = said.get("page")!.trim();
+  for (const name of ["template", "title"] as const) {
+    const value = said.get(name)?.trim();
+    if (value) out[name] = value;
+  }
+  return out;
 }
 
 // ── outline and counts ───────────────────────────────────────────────────────

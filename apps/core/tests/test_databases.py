@@ -220,3 +220,56 @@ def test_assistants_use_databases(client, core):
     text = call("read_database", path="Leads")
     assert "- Status: select (Open, Won)" in text and "- Leads/Ana | Status: Won" in text
     assert t.split(core.pages.page("Leads").text)[0]["database"]["views"][1]["group"] == "Status"
+
+
+def test_a_rollup_gets_what_the_named_pages_hold(store):
+    store.create("", "Parts", "", "You")
+    store.create("Parts", "Sail", '---\nCost: 40\nTags: ["a", "b"]\n---\n', "You")
+    store.create("Parts", "Rope", "---\nCost: 2\n---\n", "You")
+    store.create("", "Boats", "", "You")
+    info = DatabaseInfo(
+        columns=[
+            DatabaseColumn(name="Needs", kind="page"),
+            DatabaseColumn(
+                name="Price", kind="rollup", relation="Needs", target="Cost", show="sum"
+            ),
+            DatabaseColumn(name="Double", kind="formula", formula='prop("Price") * prop("Needs")'),
+        ],
+        views=[DatabaseView(name="Plan", kind="timeline", date="Start day", end="Needs")],
+    )
+    database.save(store, "Boats", info, "You")
+    database.add_row(store, "Boats", "One", {"Needs": ["Parts/Sail", "Rope", "Gone"]}, "", "You")
+    data = database.read(store, "Boats")
+    assert {k: (v.title, v.props) for k, v in data.related.items()} == {
+        "Parts/Sail": ("Sail", {"Cost": "40", "Tags": ["a", "b"]}),
+        "Rope": ("Rope", {"Cost": "2"}),
+    }
+    database.rename_column(store, "Boats", "Needs", "Uses", "You")
+    columns = {c.name: c for c in database.read(store, "Boats").info.columns}
+    assert columns["Price"].relation == "Uses"
+    assert columns["Double"].formula == 'prop("Price") * prop("Uses")'
+    assert database.read(store, "Boats").info.views[0].end == "Uses"
+
+
+@pytest.mark.parametrize(
+    ("formula", "renamed"),
+    [
+        ('prop("Price") * 2', 'prop("Cost") * 2'),
+        ("prop('Price') * 2", 'prop("Cost") * 2'),
+        ("prop( \"Price\" ).abs()+prop(\n'Price')", 'prop("Cost").abs()+prop("Cost")'),
+        # Words that only look like it stay as they are.
+        ("\"Write prop('Price') here\"", "\"Write prop('Price') here\""),
+        ("'a \\' prop(\"Price\")'", "'a \\' prop(\"Price\")'"),
+        ('prop("Price tag") + myprop("Price")', 'prop("Price tag") + myprop("Price")'),
+    ],
+)
+def test_a_new_column_name_reaches_formulas_however_they_are_written(formula, renamed):
+    assert database.rename_in_formula(formula, "Price", "Cost") == renamed
+
+
+def test_without_a_rollup_no_other_page_is_read(store, books):
+    assert database.read(store, "Books").related == {}
+
+
+def test_a_summary_leaves_out_comments():
+    assert t.summary("%%ask Ana first%%\nThe plan %%or not%% is set.\n") == "The plan  is set."

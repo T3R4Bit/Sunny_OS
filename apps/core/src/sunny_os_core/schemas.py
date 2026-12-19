@@ -430,8 +430,9 @@ class FileData(Model):
 
 
 ColumnKind = Literal[
-    "text", "number", "select", "multi", "date", "checkbox", "url", "page", "created", "edited"
-]
+    "text", "number", "select", "multi", "date", "checkbox", "url", "page", "created", "edited",
+    "formula", "rollup",
+]  # fmt: skip
 
 
 class DatabaseColumn(Model):
@@ -442,6 +443,16 @@ class DatabaseColumn(Model):
     #: The choices of a ``select`` or ``multi`` column, in order.
     options: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]] = Field(
         default_factory=list, max_length=100
+    )
+    #: What a ``formula`` column works out, such as ``prop("Price") * prop("Count")``. Clients work
+    #: it out: core only keeps it.
+    formula: str = Field(default_factory=str, max_length=2000)
+    #: A ``rollup`` gathers the property ``target`` of the pages that the column ``relation`` names.
+    #: An empty target is their name.
+    relation: str = Field(default_factory=str, max_length=40)
+    target: str = Field(default_factory=str, max_length=40)
+    show: Literal["list", "count", "sum", "average", "least", "most", "ticked"] = Field(
+        default_factory=lambda: "list"
     )
 
 
@@ -456,10 +467,12 @@ class DatabaseFilter(Model):
 
 class DatabaseView(Model):
     name: str = Field(min_length=1, max_length=60)
-    kind: Literal["table", "board", "gallery", "list", "calendar"] = "table"
-    #: The column a board has its lanes from, and the one a calendar places pages by.
+    kind: Literal["table", "board", "gallery", "list", "calendar", "timeline"] = "table"
+    #: The column a board has its lanes from, and the one a calendar or timeline places pages by.
     group: str = Field(default="", max_length=40)
     date: str = Field(default="", max_length=40)
+    #: Where a page ends on a timeline. Without one it takes a day.
+    end: str = Field(default_factory=str, max_length=40)
     sort: str = Field(default="", max_length=40)
     descending: bool = False
     filters: list[DatabaseFilter] = Field(default_factory=list, max_length=20)
@@ -485,10 +498,17 @@ class DatabaseRow(Model):
     updated_at: str
 
 
+class DatabaseRelated(Model):
+    title: str
+    props: dict[str, str | list[str]]
+
+
 class DatabaseData(Model):
     path: str
     info: DatabaseInfo
     rows: list[DatabaseRow]
+    #: The pages that rollups read, by the name the rows give them.
+    related: dict[str, DatabaseRelated] = Field(default_factory=dict)
 
 
 class DatabaseSave(Model):

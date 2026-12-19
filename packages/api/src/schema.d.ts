@@ -2765,22 +2765,37 @@ export interface components {
          * @description A column. Its cells are properties of the pages in the database, under its name.
          */
         DatabaseColumn: {
+            /** Formula */
+            formula?: string;
             /**
              * Kind
              * @default text
              * @enum {string}
              */
-            kind: "text" | "number" | "select" | "multi" | "date" | "checkbox" | "url" | "page" | "created" | "edited";
+            kind: "text" | "number" | "select" | "multi" | "date" | "checkbox" | "url" | "page" | "created" | "edited" | "formula" | "rollup";
             /** Name */
             name: string;
             /** Options */
             options?: string[];
+            /** Relation */
+            relation?: string;
+            /**
+             * Show
+             * @enum {string}
+             */
+            show?: "list" | "count" | "sum" | "average" | "least" | "most" | "ticked";
+            /** Target */
+            target?: string;
         };
         /** DatabaseData */
         DatabaseData: {
             info: components["schemas"]["DatabaseInfo"];
             /** Path */
             path: string;
+            /** Related */
+            related?: {
+                [key: string]: components["schemas"]["DatabaseRelated"];
+            };
             /** Rows */
             rows: components["schemas"]["DatabaseRow"][];
         };
@@ -2805,6 +2820,15 @@ export interface components {
             columns?: components["schemas"]["DatabaseColumn"][];
             /** Views */
             views?: components["schemas"]["DatabaseView"][];
+        };
+        /** DatabaseRelated */
+        DatabaseRelated: {
+            /** Props */
+            props: {
+                [key: string]: string | string[];
+            };
+            /** Title */
+            title: string;
         };
         /** DatabaseRow */
         DatabaseRow: {
@@ -2868,6 +2892,8 @@ export interface components {
              * @default false
              */
             descending: boolean;
+            /** End */
+            end?: string;
             /** Filters */
             filters?: components["schemas"]["DatabaseFilter"][];
             /**
@@ -2882,7 +2908,7 @@ export interface components {
              * @default table
              * @enum {string}
              */
-            kind: "table" | "board" | "gallery" | "list" | "calendar";
+            kind: "table" | "board" | "gallery" | "list" | "calendar" | "timeline";
             /** Name */
             name: string;
             /**

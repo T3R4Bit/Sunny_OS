@@ -1366,6 +1366,11 @@
       "DatabaseColumn": {
         "description": "A column. Its cells are properties of the pages in the database, under its name.",
         "properties": {
+          "formula": {
+            "maxLength": 2000,
+            "title": "Formula",
+            "type": "string"
+          },
           "kind": {
             "default": "text",
             "enum": [
@@ -1378,7 +1383,9 @@
               "url",
               "page",
               "created",
-              "edited"
+              "edited",
+              "formula",
+              "rollup"
             ],
             "title": "Kind",
             "type": "string"
@@ -1396,6 +1403,29 @@
             "maxItems": 100,
             "title": "Options",
             "type": "array"
+          },
+          "relation": {
+            "maxLength": 40,
+            "title": "Relation",
+            "type": "string"
+          },
+          "show": {
+            "enum": [
+              "list",
+              "count",
+              "sum",
+              "average",
+              "least",
+              "most",
+              "ticked"
+            ],
+            "title": "Show",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 40,
+            "title": "Target",
+            "type": "string"
           }
         },
         "required": [
@@ -1412,6 +1442,13 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "related": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DatabaseRelated"
+            },
+            "title": "Related",
+            "type": "object"
           },
           "rows": {
             "items": {
@@ -1486,6 +1523,37 @@
           }
         },
         "title": "DatabaseInfo",
+        "type": "object"
+      },
+      "DatabaseRelated": {
+        "properties": {
+          "props": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "title": "Props",
+            "type": "object"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "props"
+        ],
+        "title": "DatabaseRelated",
         "type": "object"
       },
       "DatabaseRow": {
@@ -1625,6 +1693,11 @@
             "title": "Descending",
             "type": "boolean"
           },
+          "end": {
+            "maxLength": 40,
+            "title": "End",
+            "type": "string"
+          },
           "filters": {
             "items": {
               "$ref": "#/components/schemas/DatabaseFilter"
@@ -1654,7 +1727,8 @@
               "board",
               "gallery",
               "list",
-              "calendar"
+              "calendar",
+              "timeline"
             ],
             "title": "Kind",
             "type": "string"

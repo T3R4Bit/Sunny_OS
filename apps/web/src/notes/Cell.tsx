@@ -1,8 +1,9 @@
 /** One value of a page, shown and edited the way its kind asks for. */
 import { ago, Button, Tag } from "@sunny-os/ui";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { confirmLink } from "../lib/core";
 import { Link } from "../lib/router";
+import { WRONG } from "./computed";
 import { asNumber, asText, type Column, type Value } from "./database";
 import { nameOf, type PageRow, pageHref } from "./model";
 
@@ -26,6 +27,9 @@ export function Cell({
     case "created":
     case "edited":
       return <span className="caption">{text && ago(text)}</span>;
+    case "formula":
+    case "rollup":
+      return <Worked value={value} label={label} />;
     case "checkbox":
       return (
         <input
@@ -128,6 +132,32 @@ export function Cell({
   }
 }
 
+/** A cell that was worked out. It is changed through what it is worked out from. */
+function Worked({ value, label }: { value: Value | undefined; label: string }) {
+  if (Array.isArray(value)) {
+    return (
+      <span className="row wrap">
+        {value.map((v) => (
+          <Tag key={v}>{v}</Tag>
+        ))}
+      </span>
+    );
+  }
+  if (value === "true" || value === "false") {
+    return <input type="checkbox" aria-label={label} checked={value === "true"} disabled />;
+  }
+  const share = /^(\d{1,3})%$/.exec(value ?? "");
+  if (share) {
+    return (
+      <span className="row">
+        <progress max={100} value={Number(share[1])} aria-label={label} />
+        <span className="mono">{value}</span>
+      </span>
+    );
+  }
+  return <span className={value === WRONG ? "tone-danger tinted" : ""}>{value}</span>;
+}
+
 /** The pages a cell names: one, or several in a list. */
 function Pages({
   label,
@@ -195,7 +225,10 @@ function Pages({
   );
 }
 
-/** Saves when it is left or Enter is pressed. Escape puts the old text back. */
+/**
+ * Saves when it is left, when Enter is pressed, and when it goes away while it is typed in, as when
+ * the page it is on gets its new name. Escape puts the old text back.
+ */
 function TextInput({
   label,
   value,
@@ -209,6 +242,12 @@ function TextInput({
 }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
+  const save = () => {
+    if (text.trim() !== value) onChange(text.trim() || null);
+  };
+  const latest = useRef(save);
+  latest.current = save;
+  useEffect(() => () => latest.current(), []);
   const wrong = number && text.trim() !== "" && asNumber(text) === null;
   return (
     <input
@@ -227,7 +266,7 @@ function TextInput({
           setText(value);
         }
       }}
-      onBlur={() => text.trim() !== value && onChange(text.trim() || null)}
+      onBlur={save}
     />
   );
 }
