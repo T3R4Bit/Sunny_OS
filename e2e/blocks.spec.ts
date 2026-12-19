@@ -247,30 +247,43 @@ test("a formula, a rollup and a timeline", async ({ page }) => {
   ).toContainText("46.75");
 });
 
+/** The new name takes a while to reach core, as over a phone connection. Until then nothing says
+ * that the page has moved, so what a test does next comes first on any machine. */
+const slowMoves = async (page: Page, ms: number) => {
+  const done = { count: 0 };
+  await page.route("**/api/pages/move", async (route) => {
+    await new Promise((wait) => setTimeout(wait, ms));
+    const reply = await route.fetch();
+    await route.fulfill({ response: reply });
+    done.count++;
+  });
+  return done;
+};
+
 test("a value typed while the row is still being named is kept", async ({ page }) => {
   const path = await make(page, "Slow names", "", "");
   await page.request.put("/api/pages/database", {
     data: { path, info: { columns: [{ name: "Cost", kind: "number" }], views: [] } },
   });
   await open(page, at(path));
-  // The new name takes a while to arrive, as over a phone connection.
-  await page.route("**/api/pages/move", async (route) => {
-    const reply = await route.fetch();
-    await new Promise((done) => setTimeout(done, 700));
-    await route.fulfill({ response: reply });
-  });
+  const moves = await slowMoves(page, 1500);
   await page.getByRole("button", { name: "New row" }).click();
   const beside = page.locator("dialog.peek");
   const name = beside.getByRole("textbox", { name: "Page name" });
+  const cost = beside.getByRole("textbox", { name: "Cost" });
   await expect(name).toHaveValue("Untitled");
   await name.fill("Wheel");
-  const answered = page.waitForResponse("**/api/pages/move");
   await name.press("Enter");
-  await beside.getByRole("textbox", { name: "Cost" }).fill("80");
+  await cost.fill("80");
+  expect(moves.count).toBe(0);
   // Nothing is pressed: the page beside starts over under its new name while this is typed.
-  await answered;
+  await expect.poll(() => moves.count).toBe(1);
   await expect.poll(() => read(page, "Slow names/Wheel")).toContain("Cost: 80");
-  await expect(beside.getByRole("textbox", { name: "Cost" })).toHaveValue("80");
+  await expect(cost).toHaveValue("80");
+  // Typed after that, it is saved when the field is left, as anywhere.
+  await cost.fill("90");
+  await cost.blur();
+  await expect.poll(() => read(page, "Slow names/Wheel")).toContain("Cost: 90");
 });
 
 test("a page that was left does not come back when its new name arrives", async ({ page }) => {
@@ -280,20 +293,14 @@ test("a page that was left does not come back when its new name arrives", async 
   });
   const plain = await make(page, "Old name", "Words\n");
   await open(page, at(path));
-  let answered = 0;
-  await page.route("**/api/pages/move", async (route) => {
-    const reply = await route.fetch();
-    await new Promise((done) => setTimeout(done, 500));
-    await route.fulfill({ response: reply });
-    answered++;
-  });
+  const moves = await slowMoves(page, 800);
   await page.getByRole("button", { name: "New row" }).click();
   const beside = page.locator("dialog.peek");
   await beside.getByRole("textbox", { name: "Page name" }).fill("Closed");
   await beside.getByRole("textbox", { name: "Page name" }).press("Enter");
   await page.keyboard.press("Escape");
   await expect(beside).toHaveCount(0);
-  await expect.poll(() => answered).toBe(1);
+  await expect.poll(() => moves.count).toBe(1);
   await page.waitForTimeout(200);
   await expect(beside).toHaveCount(0);
 
@@ -304,7 +311,7 @@ test("a page that was left does not come back when its new name arrives", async 
     .getByRole("navigation", { name: "Workspace" })
     .getByRole("link", { name: "To-dos" })
     .click();
-  await expect.poll(() => answered).toBe(2);
+  await expect.poll(() => moves.count).toBe(2);
   await page.waitForTimeout(200);
   await expect(page).toHaveURL(/\/todos$/);
 });
