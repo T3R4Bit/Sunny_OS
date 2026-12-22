@@ -16,6 +16,7 @@ import {
   type Filter,
   type Info,
   lanes,
+  merged,
   NAME,
   type Narrow,
   NO_NARROW,
@@ -151,7 +152,7 @@ export function DatabaseView({
             path,
             title: "Untitled",
             text: "",
-            props: { ...starting(view, info), ...pickedValues(info, narrow), ...props },
+            props: merged(info, starting(view, info), pickedValues(info, narrow), props),
           },
         }),
       );

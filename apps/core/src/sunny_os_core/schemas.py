@@ -619,6 +619,8 @@ class PagesChanged(Model):
     gone: list[str] = Field(default_factory=list)
     #: Pages an assistant just wrote in, with its name.
     by: dict[str, str] = Field(default_factory=dict)
+    #: The sidebar's categories changed, here or in the top folder's contents file.
+    categories: bool = False
 
 
 Repeat = Literal["", "daily", "weekdays", "weekly", "every 2 weeks", "monthly", "yearly"]

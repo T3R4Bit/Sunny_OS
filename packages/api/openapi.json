@@ -5663,6 +5663,11 @@
             "title": "By",
             "type": "object"
           },
+          "categories": {
+            "default": false,
+            "title": "Categories",
+            "type": "boolean"
+          },
           "gone": {
             "items": {
               "type": "string"

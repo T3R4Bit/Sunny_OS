@@ -443,7 +443,13 @@ def test_open_clients_hear_about_a_change(client, core, tokens):
             message = ws.receive_json()
             if message["type"] == "pages":
                 break
-        assert message["data"] == {"paths": ["Live"], "moved": {}, "gone": [], "by": {}}
+        assert message["data"] == {
+            "paths": ["Live"],
+            "moved": {},
+            "gone": [],
+            "by": {},
+            "categories": False,
+        }
 
 
 def test_news_tells_moved_pages_from_gone_ones_and_late_saves_arrive(store):

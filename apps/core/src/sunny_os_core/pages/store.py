@@ -143,6 +143,8 @@ class PageStore:
         self._orders: dict[str, tuple[int, list[str]]] = {}
         #: The sidebar's sections as read from the top folder's contents file, with its time.
         self._sections: tuple[int, dict[str, list[str]]] | None = None
+        #: The sections as open clients were last told, to tell them of a change.
+        self._told_sections: dict[str, list[str]] = {}
         self._changed: set[str] = set()
         self._moved: dict[str, str] = {}
         #: Pages an assistant wrote in, with its name.
@@ -312,11 +314,14 @@ class PageStore:
             moved, self._moved = self._moved, {}
             wrote, self._wrote = self._wrote, {}
             here = {p for p in changed if self.exists(p)}
+            sections = self._sections_read()
+            told, self._told_sections = self._told_sections, sections
             return PagesChanged(
                 paths=sorted(here)[:NEWS_LIMIT],
                 moved=dict(sorted(moved.items())[:NEWS_LIMIT]),
                 gone=sorted(changed - here - moved.keys())[:NEWS_LIMIT],
                 by={p: who for p, who in sorted(wrote.items()) if p in here},
+                categories=told != sections,
             )
 
     def find(self, path: str) -> str:

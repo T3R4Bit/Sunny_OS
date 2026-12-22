@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chipsOf,
   type Info,
+  merged,
   NO_NARROW,
   narrowed,
   narrowing,
@@ -79,5 +80,17 @@ describe("narrowing", () => {
     ).toEqual({ Tags: ["Quick"], Cuisine: "Asian" });
     // Two cuisines cannot both be a row's.
     expect(pickedValues(info, { text: "", picked: { Cuisine: ["Asian", "Italian"] } })).toEqual({});
+  });
+
+  it("adds picked tags to those a view's filters give a new row, rather than replacing them", () => {
+    const view = { Tags: ["Favorite"], Cuisine: "Mexican" };
+    const picked = pickedValues(info, { text: "", picked: { Tags: ["Quick", "favorite"] } });
+    expect(merged(info, view, picked, { Cuisine: "Asian" })).toEqual({
+      Tags: ["Favorite", "Quick"],
+      Cuisine: "Asian",
+    });
+    expect(merged(info, { Tags: "Vegan" }, { Tags: ["Quick"] })).toEqual({
+      Tags: ["Vegan", "Quick"],
+    });
   });
 });

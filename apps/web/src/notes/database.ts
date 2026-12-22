@@ -243,3 +243,26 @@ export function pickedValues(info: Info, narrow: Narrow): Record<string, Value> 
   }
   return out;
 }
+
+/**
+ * Values for a new row from several places at once, such as a view's filters, picked chips and a
+ * board's lane. A multi-select gets every value any of them names; anything else takes the last.
+ */
+export function merged(info: Info, ...parts: Record<string, Value>[]): Record<string, Value> {
+  const out: Record<string, Value> = {};
+  for (const part of parts) {
+    for (const [name, value] of Object.entries(part)) {
+      const before = out[name];
+      if (columnOf(info, name).kind === "multi" && before !== undefined) {
+        const all = [...(Array.isArray(before) ? before : [before])];
+        for (const v of Array.isArray(value) ? value : [value]) {
+          if (!all.some((have) => have.toLowerCase() === v.toLowerCase())) all.push(v);
+        }
+        out[name] = all;
+      } else {
+        out[name] = value;
+      }
+    }
+  }
+  return out;
+}

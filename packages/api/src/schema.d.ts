@@ -4498,6 +4498,11 @@ export interface components {
             by?: {
                 [key: string]: string;
             };
+            /**
+             * Categories
+             * @default false
+             */
+            categories: boolean;
             /** Gone */
             gone?: string[];
             /** Moved */

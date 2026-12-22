@@ -63,6 +63,33 @@ def test_categorize_moves_a_page_between_categories_and_makes_new_ones(store):
     assert shown(store)["Recipes"] == "Kitchen"
 
 
+def test_open_clients_are_told_when_categories_change(store):
+    store.create("", "Recipes", "", "You")
+    store.take_news()
+    store.categorize("Recipes", "Food")
+    news = store.take_news()
+    assert news.categories and not news.paths, "only the contents file changed"
+    assert not store.take_news().categories
+    # Written in Obsidian, or by another device's Sunny OS.
+    put(store, "__d", '---\ncategories: {"Kitchen": ["Recipes"]}\n---\n')
+    store.scan()
+    assert store.take_news().categories
+
+
+def test_a_category_change_reaches_open_clients(client, tokens):
+    owner = tokens("web")
+    client.post("/api/pages", json={"title": "Recipes"}, headers=owner)
+    with client.websocket_connect("/api/ws", headers=owner) as ws:
+        ws.receive_json()
+        body = {"categories": [{"name": "Food", "pages": ["Recipes"]}]}
+        client.put("/api/pages/categories", json=body, headers=owner)
+        for _ in range(60):
+            message = ws.receive_json()
+            if message["type"] == "pages":
+                break
+        assert message["data"]["categories"] is True
+
+
 def test_two_categories_cannot_share_a_name(store):
     with pytest.raises(PageRefused):
         store.set_categories([("Food", []), ("food", [])])

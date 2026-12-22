@@ -649,7 +649,7 @@ class Core:
     def announce_pages(self) -> None:
         """Tells open clients which pages changed. Events are pages, so their widget reads again."""
         news = self.pages.take_news()
-        if not (news.paths or news.moved or news.gone):
+        if not (news.paths or news.moved or news.gone or news.categories):
             return
         self.bus.publish("pages", news.model_dump(), kiosk=False)
         self.refresh_soon("events")
