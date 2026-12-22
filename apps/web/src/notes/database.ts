@@ -171,3 +171,98 @@ export function starting(view: View, info: Info, lane?: string): Record<string, 
   }
   return out;
 }
+
+/** A search and picked choices that narrow what a view shows, for a moment. Nothing is saved. */
+export interface Narrow {
+  text: string;
+  /** Picked values by column. A row needs all of them in a multi-select, one in a select. */
+  picked: Record<string, string[]>;
+}
+
+export const NO_NARROW: Narrow = { text: "", picked: {} };
+
+const CHIP_LIMIT = 30;
+
+export interface Chips {
+  column: Column;
+  values: string[];
+}
+
+/** The choices to narrow by: each select and multi-select's values that some row has. */
+export function chipsOf(rows: Row[], info: Info): Chips[] {
+  const out: Chips[] = [];
+  for (const column of info.columns ?? []) {
+    if (column.kind !== "select" && column.kind !== "multi") continue;
+    const used = new Set<string>();
+    for (const row of rows) {
+      const value = row.props[column.name];
+      for (const v of Array.isArray(value) ? value : value ? [value] : []) used.add(v);
+    }
+    const known = (column.options ?? []).filter((o) => used.has(o));
+    const rest = [...used]
+      .filter((v) => !known.includes(v))
+      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    const values = [...known, ...rest].slice(0, CHIP_LIMIT);
+    if (values.length) out.push({ column, values });
+  }
+  return out;
+}
+
+export const narrowing = (narrow: Narrow) =>
+  !!narrow.text.trim() || Object.values(narrow.picked).some((v) => v.length);
+
+/** The rows that have the words searched for and every picked choice. */
+export function narrowed(rows: Row[], info: Info, narrow: Narrow): Row[] {
+  const words = narrow.text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const picks = Object.entries(narrow.picked).filter(([, values]) => values.length);
+  if (!words.length && !picks.length) return rows;
+  return rows.filter((row) => {
+    const said = [row.title, row.summary ?? "", ...Object.values(row.props).map(asText)]
+      .join("\n")
+      .toLowerCase();
+    if (!words.every((w) => said.includes(w))) return false;
+    return picks.every(([name, values]) => {
+      const value = row.props[name];
+      const have = (Array.isArray(value) ? value : value ? [value] : []).map((v) =>
+        v.toLowerCase(),
+      );
+      const multi = columnOf(info, name).kind === "multi";
+      const has = (v: string) => have.includes(v.toLowerCase());
+      return multi ? values.every(has) : values.some(has);
+    });
+  });
+}
+
+/** What a new row should hold so that the picked choices still show it. */
+export function pickedValues(info: Info, narrow: Narrow): Record<string, Value> {
+  const out: Record<string, Value> = {};
+  for (const [name, values] of Object.entries(narrow.picked)) {
+    if (!values.length) continue;
+    if (columnOf(info, name).kind === "multi") out[name] = values;
+    else if (values.length === 1) out[name] = values[0]!;
+  }
+  return out;
+}
+
+/**
+ * Values for a new row from several places at once, such as a view's filters, picked chips and a
+ * board's lane. A multi-select gets every value any of them names; anything else takes the last.
+ */
+export function merged(info: Info, ...parts: Record<string, Value>[]): Record<string, Value> {
+  const out: Record<string, Value> = {};
+  for (const part of parts) {
+    for (const [name, value] of Object.entries(part)) {
+      const before = out[name];
+      if (columnOf(info, name).kind === "multi" && before !== undefined) {
+        const all = [...(Array.isArray(before) ? before : [before])];
+        for (const v of Array.isArray(value) ? value : [value]) {
+          if (!all.some((have) => have.toLowerCase() === v.toLowerCase())) all.push(v);
+        }
+        out[name] = all;
+      } else {
+        out[name] = value;
+      }
+    }
+  }
+  return out;
+}

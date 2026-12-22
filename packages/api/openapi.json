@@ -823,6 +823,50 @@
         "title": "CardAction",
         "type": "object"
       },
+      "Categories": {
+        "description": "Every section, in the order the sidebar shows them.",
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "maxItems": 40,
+            "title": "Categories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "title": "Categories",
+        "type": "object"
+      },
+      "Category": {
+        "description": "A section of the sidebar, and the pages at the top of the workspace that are in it.",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Pages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "Category",
+        "type": "object"
+      },
       "ChatDelta": {
         "properties": {
           "kind": {
@@ -1513,6 +1557,11 @@
             "title": "Columns",
             "type": "array"
           },
+          "template": {
+            "maxLength": 20000,
+            "title": "Template",
+            "type": "string"
+          },
           "views": {
             "items": {
               "$ref": "#/components/schemas/DatabaseView"
@@ -1671,6 +1720,18 @@
             "maxLength": 1200,
             "title": "Path",
             "type": "string"
+          },
+          "starter": {
+            "anyOf": [
+              {
+                "const": "recipes",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starter"
           }
         },
         "required": [
@@ -5056,6 +5117,11 @@
             "title": "Backlinks",
             "type": "array"
           },
+          "category": {
+            "default": "",
+            "title": "Category",
+            "type": "string"
+          },
           "created_at": {
             "default": "",
             "title": "Created At",
@@ -5224,6 +5290,13 @@
       "PageList": {
         "description": "Every page, parents before what is inside them, in the order to show.",
         "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "pages": {
             "items": {
               "$ref": "#/components/schemas/PageRow"
@@ -5291,6 +5364,20 @@
       },
       "PageNew": {
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "pattern": "^[^\\r\\n]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "free": {
             "default": false,
             "title": "Free",
@@ -5379,6 +5466,11 @@
       "PageRow": {
         "description": "A page in the tree. Its path is its file in the vault, without ``.md``.",
         "properties": {
+          "category": {
+            "default": "",
+            "title": "Category",
+            "type": "string"
+          },
           "database": {
             "default": false,
             "title": "Database",
@@ -5570,6 +5662,11 @@
             },
             "title": "By",
             "type": "object"
+          },
+          "categories": {
+            "default": false,
+            "title": "Categories",
+            "type": "boolean"
           },
           "gone": {
             "items": {
@@ -11463,6 +11560,48 @@
           }
         },
         "summary": "Capture",
+        "tags": [
+          "workspace pages"
+        ]
+      }
+    },
+    "/api/pages/categories": {
+      "put": {
+        "description": "Replaces the sidebar's sections: their names, their order and the pages in each.",
+        "operationId": "set_categories_api_pages_categories_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Categories"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Categories",
         "tags": [
           "workspace pages"
         ]

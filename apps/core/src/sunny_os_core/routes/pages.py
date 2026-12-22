@@ -27,6 +27,7 @@ from ..reminders.phrase import spot
 from ..schemas import (
     CalendarFeed,
     CalendarRange,
+    Categories,
     ColumnRename,
     DatabaseData,
     DatabaseRowNew,
@@ -87,7 +88,21 @@ async def stored[T](core: Core, work: Callable[[], T], *, changes: bool = False)
 
 @router.get("/pages", response_model=PageList, dependencies=[Depends(read)])
 async def pages(core: Core = Depends(get_core)) -> PageList:
-    return PageList(pages=await stored(core, core.pages.rows))
+    def work() -> PageList:
+        return PageList(pages=core.pages.rows(), categories=core.pages.categories())
+
+    return await stored(core, work)
+
+
+@router.put("/pages/categories", response_model=PageList, dependencies=[Depends(write)])
+async def set_categories(body: Categories, core: Core = Depends(get_core)) -> PageList:
+    """Replaces the sidebar's sections: their names, their order and the pages in each."""
+
+    def work() -> PageList:
+        core.pages.set_categories((c.name, c.pages) for c in body.categories)
+        return PageList(pages=core.pages.rows(), categories=core.pages.categories())
+
+    return await stored(core, work, changes=True)
 
 
 @router.get("/pages/item", response_model=PageDetail, dependencies=[Depends(read)])
@@ -101,7 +116,11 @@ async def create(body: PageNew, core: Core = Depends(get_core)) -> PageDetail:
         store = core.pages
         text = store.from_template(body.template, OWNER) if body.template else body.text
         title = store.free_name(body.parent, body.title) if body.free else body.title
-        return store.create(body.parent, title, text, OWNER)
+        page = store.create(body.parent, title, text, OWNER)
+        if body.category and not page.parent:
+            store.categorize(page.title, body.category)
+            page.category = body.category
+        return page
 
     return await stored(core, work, changes=True)
 
@@ -289,7 +308,13 @@ async def save_database(body: DatabaseSave, core: Core = Depends(get_core)) -> D
     """Sets the columns and views. With neither, the page gets a set to start from."""
 
     def work() -> DatabaseData:
-        info = body.info if body.info.columns or body.info.views else database.STARTER
+        info = (
+            database.STARTERS[body.starter]
+            if body.starter
+            else body.info
+            if body.info.columns or body.info.views
+            else database.STARTER
+        )
         return database.read(core.pages, database.save(core.pages, body.path, info, OWNER))
 
     return await stored(core, work, changes=True)

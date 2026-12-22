@@ -66,6 +66,7 @@ def test_summary_is_the_first_writing_without_markdown():
     )
     assert t.summary("```\ncode\n```\n\n---\n") == ""
     assert len(t.summary("word " * 100)) <= t.SUMMARY_LIMIT
+    assert t.summary("## Ingredients\n\n-\n\n## Steps\n\n1.\n\nSimmer.\n") == "Simmer."
 
 
 def test_links_in_code_are_not_links():
@@ -442,7 +443,13 @@ def test_open_clients_hear_about_a_change(client, core, tokens):
             message = ws.receive_json()
             if message["type"] == "pages":
                 break
-        assert message["data"] == {"paths": ["Live"], "moved": {}, "gone": [], "by": {}}
+        assert message["data"] == {
+            "paths": ["Live"],
+            "moved": {},
+            "gone": [],
+            "by": {},
+            "categories": False,
+        }
 
 
 def test_news_tells_moved_pages_from_gone_ones_and_late_saves_arrive(store):

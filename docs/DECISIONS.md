@@ -752,3 +752,18 @@ the address of Sunny OS without the page's path.
 **A synced section is read in its copies and edited at its source** (2026-12-18). Notion lets every copy
 be edited. Here two pages would then save one text, with each page's own versions, offline drafts and
 locks in the way. One click on its name opens the source.
+
+**Categories live in the top folder's contents file, not on each page** (2026-12-22, owner's
+request). They are sections of the sidebar, like Notion's, and only pages at the top are sorted into
+them. Kept beside the top folder's own order, they can hold folders that have no page and folders
+Sunny OS writes, and changing one rewrites one file instead of every page in it. A page renamed at
+the top keeps its category; one moved inside another page leaves it. Alternative: a `category`
+property on each page, which Obsidian would show, but which a folder without a page cannot have.
+
+**A recipe book is a database that starts with the owner's Notion columns** (2026-12-22). The names
+are those the Notion import gives their own recipe database, so an imported one and a new one read
+the same way. Ingredients and steps are written in the page, not in properties, so they can be
+lists and checked off.
+
+**Narrowing a database by search and chips is not saved** (2026-12-22). Saved filters are a view's;
+the chips are for finding a recipe now. A new row gets the picked chips, so it stays in sight.

@@ -36,6 +36,28 @@ screens were not exercised.
   model's reasoning instead of an answer. Night jobs ask for 400, which was not tried.
 - The test left a chat named "Sunny OS live test (done)" in Hermes.
 
+## Categories and recipes (2026-12-22)
+
+Built on `feat/workspace-categories`. Run on fixtures only, in a browser at desktop and phone width.
+
+- Categories are sections of the Workspace sidebar. Core keeps them in the top folder's contents
+  file as `categories: {"Food": ["Recipes"], ...}` (`PageStore.set_categories`, `categorize`), so a
+  folder without a page, or one Sunny OS writes, can be put in one too. `PageRow.category` and
+  `PageList.categories` carry them; `PUT /api/pages/categories` replaces them whole.
+- Web: `notes/categories.ts` (rules, tested), sections in `notes/Tree.tsx`, `CategoryName` and
+  `CategoryPick` in `notes/dialogs.tsx`. A page goes in by dragging it onto a heading, by the
+  heading's +, by New page, or by its page's More menu.
+- Recipes: New page, Recipes, makes a database from `database.RECIPES`. Its columns have the names
+  the Notion import gives the owner's own Notion recipe database (Cuisine, Meal, Tags, Prep min,
+  Cook min, Servings, Rating, Last made, Source URL), plus a Total min formula. A database's
+  `template` is what a new row's page starts with.
+- Any database with selects or multi-selects gets a search and chips above its rows
+  (`narrowed` in `notes/database.ts`). Nothing in it is saved.
+- A page with an Ingredients heading, or an Ingredients property from Notion, offers
+  "Add ingredients to Shopping" in More (`notes/recipes.ts`).
+- Next: the owner's real Notion import, then put its pages into categories. Assistants do not see
+  categories yet: the MCP tools list pages without them.
+
 ## One Workspace tab, and import from Notion (2026-12-18)
 
 Built on `feat/one-workspace`. Run on fixtures only; no real Notion export has been read yet.

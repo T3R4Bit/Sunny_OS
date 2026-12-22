@@ -7,13 +7,14 @@ import { Link, navigate } from "../lib/router";
 import { type ButtonBlock, countWords, outline } from "./blocks";
 import { DatabaseView } from "./DatabaseView";
 import { asText } from "./database";
-import { MovePage, NewPage, Versions } from "./dialogs";
+import { CategoryPick, MovePage, NewPage, Versions } from "./dialogs";
 import { drafts } from "./drafts";
 import { Editor, type EditorHandle } from "./Editor";
 import { EventDialog, eventLine } from "./EventDialog";
 import { copyPageLink, keepFile, vaultFiles } from "./files";
 import { above, difference, nameOf, type PageRow, pageHref, parentOf, shownTitle } from "./model";
 import { Cover, LookDialog, PageName, Properties, titleOf } from "./PageHead";
+import { ingredientsOf, inSends } from "./recipes";
 import { replacePage, usePage } from "./usePage";
 
 const STATES = {
@@ -23,7 +24,7 @@ const STATES = {
   offline: "Offline. Kept on this device",
 } as const;
 
-type Open = "new" | "move" | "versions" | "trash" | "event" | "look" | null;
+type Open = "new" | "move" | "versions" | "trash" | "event" | "look" | "category" | null;
 
 export default function PageView({
   path,
@@ -32,10 +33,15 @@ export default function PageView({
   peek = false,
   onMoved = replacePage,
   onGone,
+  categories = [],
+  onPlace,
 }: {
   path: string;
   rows: PageRow[];
   writable: boolean;
+  /** The sidebar's categories, for a page at the top of the workspace. */
+  categories?: string[];
+  onPlace?: (category: string) => Promise<void>;
   /** Shown beside something else, without the way back to it. */
   peek?: boolean;
   onMoved?: (path: string) => void;
@@ -88,6 +94,22 @@ export default function PageView({
   const words = countWords(text);
   const set = (props: Record<string, string | string[] | null>) =>
     void open.setProps(props).catch(report);
+  const category = rows.find((r) => r.path === path)?.category ?? "";
+  const placeable = writable && !!onPlace && !parentOf(path) && !memory;
+  const ingredients = ingredientsOf(text || page.text, asText(looks.Ingredients));
+  const shop = async () => {
+    try {
+      for (const items of inSends(ingredients)) {
+        await unwrap(api.POST("/api/shopping", { body: { text: items } }));
+      }
+      const count = ingredients.length;
+      notify(`Added ${count} ${count === 1 ? "item" : "items"} to Shopping.`, {
+        action: { label: "Open", run: () => navigate("/shopping") },
+      });
+    } catch (reason) {
+      report(reason);
+    }
+  };
 
   const move = async (body: { parent?: string; title?: string }) => {
     try {
@@ -180,6 +202,12 @@ export default function PageView({
           show={own}
         >
           {page.favorite ? "Remove from favorites" : "Add to favorites"}
+        </Item>
+        <Item run={() => setDialog("category")} show={placeable}>
+          {category ? `Category: ${category}` : "Put in a category"}
+        </Item>
+        <Item run={() => void shop()} show={writable && ingredients.length > 0}>
+          Add ingredients to Shopping
         </Item>
         <Item run={() => setDialog("look")} show={editable}>
           Icon, cover and font
@@ -411,6 +439,15 @@ export default function PageView({
       </footer>
 
       {dialog === "new" && <NewPage parent={path} onClose={() => setDialog(null)} />}
+      {dialog === "category" && onPlace && (
+        <CategoryPick
+          page={title}
+          current={category}
+          categories={categories}
+          onPick={onPlace}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {missing !== null && (
         <NewPage
           parent={page.project ? path : parentOf(path)}

@@ -3143,6 +3143,121 @@ input.cell-input.blank:not(:hover, :focus) {
   margin-right: var(--space-1);
 }
 
+/* ── categories in the sidebar ──────────────────────────────────────────── */
+
+.tree-section {
+  border-radius: var(--radius-md);
+}
+
+.tree-section + .tree-section {
+  margin-top: var(--space-2);
+}
+
+.tree-section[data-over] {
+  outline: 1px solid var(--color-brand);
+  background: var(--color-highlight);
+}
+
+.tree-head {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-sm);
+}
+
+.tree-head .label {
+  margin: 0;
+}
+
+.tree-head .tree-add,
+.tree-menu {
+  opacity: 0;
+}
+
+.tree-head:hover .tree-add,
+.tree-head:focus-within .tree-add,
+.tree-head:hover .tree-menu,
+.tree-menu:focus-within,
+.tree-menu[open] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tree-head .tree-add,
+  .tree-menu {
+    opacity: 1;
+  }
+}
+
+.tree-empty {
+  padding: var(--space-1) var(--space-2) var(--space-1) 20px;
+}
+
+.choices input {
+  accent-color: var(--color-brand);
+}
+
+.choices {
+  gap: var(--space-1);
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+/* ── narrowing a database ───────────────────────────────────────────────── */
+
+.database-narrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.database-narrow input[type="search"] {
+  flex: 1;
+  max-width: 320px;
+}
+
+.narrow-chips {
+  gap: var(--space-1);
+}
+
+.narrow-chips .label {
+  min-width: 64px;
+  margin-right: var(--space-1);
+}
+
+.narrow-chip {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-dim);
+  background: var(--color-panel-raised);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.narrow-chip:hover {
+  color: var(--color-text);
+}
+
+.narrow-chip[aria-pressed="true"] {
+  color: var(--color-text);
+  background: var(--color-highlight);
+  border-color: var(--color-brand);
+}
+
+.card-label {
+  color: var(--color-text-faint);
+}
+
+/* A recipe's photo across the top of its card. */
+.gallery-card[data-pictured] .cover {
+  width: calc(100% + 2 * var(--space-2));
+  height: 120px;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
 /* ── timelines ──────────────────────────────────────────────────────────── */
 
 .timeline {

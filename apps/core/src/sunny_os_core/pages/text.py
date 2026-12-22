@@ -135,7 +135,8 @@ def summary(body: str) -> str:
             continue
         if fenced or not line or line.startswith(("#", "|", "<!--")) or not re.search(r"\w", line):
             continue
-        line = re.sub(r"^(?:[-*+]|\d+[.)]|>)\s+(?:\[[ xX]\]\s+)?", "", line)
+        # An empty item, such as "1." waiting to be filled in, is no writing.
+        line = re.sub(r"^(?:[-*+]|\d+[.)]|>)(?:\s+|$)(?:\[[ xX]\]\s+)?", "", line)
         line = LINK.sub(lambda m: m[2].partition("|")[2] or m[1].rpartition("/")[2], line)
         line = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", line)
         line = re.sub(r"[*_`~]{1,3}", "", line).strip()
