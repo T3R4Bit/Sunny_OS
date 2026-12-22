@@ -57,6 +57,8 @@ log = logging.getLogger(__name__)
 TEXT_LIMIT = 500_000
 #: Larger files are left out of the index.
 FILE_LIMIT = 2_000_000
+#: How many sidebar sections there may be.
+CATEGORY_LIMIT = 40
 PAGE_LIMIT = 20_000
 BATCH = 100
 #: Saves by one author this close together count as one version.
@@ -139,6 +141,8 @@ class PageStore:
         self._attached: dict[str, list[str]] = {}
         #: Folders' own orders as read, with the time of the file they came from.
         self._orders: dict[str, tuple[int, list[str]]] = {}
+        #: The sidebar's sections as read from the top folder's contents file, with its time.
+        self._sections: tuple[int, dict[str, list[str]]] | None = None
         self._changed: set[str] = set()
         self._moved: dict[str, str] = {}
         #: Pages an assistant wrote in, with its name.
@@ -347,8 +351,11 @@ class PageStore:
                             folder_only=True,
                             read_only=generated(path),
                         )
+            sections = self._top_sections()
             inside: dict[str, list[PageRow]] = defaultdict(list)
             for row in found.values():
+                if not row.parent:
+                    row.category = sections.get(row.path.casefold(), "")
                 inside[row.parent].append(row)
             out: list[PageRow] = []
 
@@ -755,9 +762,13 @@ class PageStore:
                 if new.casefold() != path.casefold() and self._occupied(new):
                     raise PageRefused(f"There is already a page called {name} there.")
                 self._rename(path, new, author)
+            sections = None
+            if not was and not where and name != name_of(path):
+                sections = self._renamed_in_sections(name_of(path), name)
             if before is not None:
                 self._reorder(where, name, before)
-            self._contents({where, was, new} if (self.root / new).is_dir() else {where, was})
+            folders = {where, was, new} if (self.root / new).is_dir() else {where, was}
+            self._contents(folders, sections=sections)
             return new
 
     def _rename(self, old: str, new: str, author: str) -> None:
@@ -1017,6 +1028,86 @@ class PageStore:
 
     # ── contents files ────────────────────────────────────────────────────────
 
+    # ── sidebar sections ──────────────────────────────────────────────────────
+
+    def _sections_read(self) -> dict[str, list[str]]:
+        """The sections in order, with the names at the top that are in each, as the top folder's
+        contents file holds them."""
+        try:
+            stamp = self._contents_file("").stat().st_mtime_ns
+        except OSError:
+            return {}
+        if self._sections is None or self._sections[0] != stamp:
+            try:
+                text = t.normalise(self._contents_file("").read_text("utf-8"))
+            except (OSError, UnicodeDecodeError):
+                return {}
+            found = t.split(text)[0].get("categories")
+            read: dict[str, list[str]] = {}
+            if isinstance(found, dict):
+                for key, value in list(found.items())[:CATEGORY_LIMIT]:
+                    name = t.words(key)[:40]
+                    if name and name.casefold() not in {k.casefold() for k in read}:
+                        read[name] = t.items(value)
+            self._sections = (stamp, read)
+        return self._sections[1]
+
+    def _top_sections(self) -> dict[str, str]:
+        """Each name at the top that is in a section, in lower case, with its section."""
+        out: dict[str, str] = {}
+        for section, names in self._sections_read().items():
+            for name in names:
+                out.setdefault(name.casefold(), section)
+        return out
+
+    def categories(self) -> list[str]:
+        """The sidebar's sections, in order."""
+        with self._lock:
+            return list(self._sections_read())
+
+    def set_categories(self, sections: Iterable[tuple[str, Iterable[str]]]) -> None:
+        """Replaces every section. Each name at the top is in one section at most: the first that
+        names it. Names of nothing at the top are left out."""
+        with self._lock:
+            top = {name_of(r.path).casefold(): name_of(r.path) for r in self.rows() if not r.parent}
+            kept: dict[str, list[str]] = {}
+            taken: set[str] = set()
+            for name, names in sections:
+                name = " ".join(name.split())
+                if not name:
+                    raise PageRefused("A category needs a name.")
+                if name.casefold() in {k.casefold() for k in kept}:
+                    raise PageRefused(f"There are two categories called {name}.")
+                kept[name] = []
+                for member in names:
+                    key = member.casefold()
+                    if key in top and key not in taken:
+                        taken.add(key)
+                        kept[name].append(top[key])
+            if len(kept) > CATEGORY_LIMIT:
+                raise PageRefused(f"There can be at most {CATEGORY_LIMIT} categories.")
+            self._contents({""}, sections=kept)
+
+    def categorize(self, name: str, category: str) -> None:
+        """Puts a page at the top of the workspace in a section, which is made if it is new."""
+        with self._lock:
+            sections = {
+                k: [n for n in v if n.casefold() != name.casefold()]
+                for k, v in self._sections_read().items()
+            }
+            found = next((k for k in sections if k.casefold() == category.casefold()), None)
+            sections.setdefault(found or " ".join(category.split()), []).append(name)
+            self.set_categories(sections.items())
+
+    def _renamed_in_sections(self, old: str, new: str) -> dict[str, list[str]] | None:
+        sections = self._sections_read()
+        if not any(n.casefold() == old.casefold() for v in sections.values() for n in v):
+            return None
+        return {
+            k: [new if n.casefold() == old.casefold() else n for n in v]
+            for k, v in sections.items()
+        }
+
     def _contents_file(self, folder: str) -> Path:
         return self.root / folder / f"{CONTENTS}.md"
 
@@ -1052,7 +1143,12 @@ class PageStore:
         names.insert(at, name)
         self._contents({folder}, {folder: names})
 
-    def _contents(self, folders: set[str], orders: dict[str, list[str]] | None = None) -> None:
+    def _contents(
+        self,
+        folders: set[str],
+        orders: dict[str, list[str]] | None = None,
+        sections: dict[str, list[str]] | None = None,
+    ) -> None:
         """Rewrites the contents file of each folder: one line per page, so an agent reads that
         instead of opening every page."""
         # Each folder above counts the pages inside, so it may change as well.
@@ -1071,10 +1167,16 @@ class PageStore:
                 counts[at] += 1
         for folder in folders:
             order = (orders or {}).get(folder) or self._order(folder)
-            self._write_contents(folder, inside[folder], order, counts)
+            kept = (self._sections_read() if sections is None else sections) if not folder else {}
+            self._write_contents(folder, inside[folder], order, counts, kept)
 
     def _write_contents(
-        self, folder: str, rows: list[PageRow], order: list[str], counts: Counter[str]
+        self,
+        folder: str,
+        rows: list[PageRow],
+        order: list[str],
+        counts: Counter[str],
+        sections: dict[str, list[str]] | None = None,
     ) -> None:
         present = {name_of(r.path).casefold() for r in rows}
         order = [n for n in order if n.casefold() in present]
@@ -1090,6 +1192,14 @@ class PageStore:
         text = "\n".join(lines) + "\n"
         if order:
             text = t.with_props(text, {"order": order})
+        if sections:
+            # A page that went away leaves its section. A section with nothing in it stays.
+            names = {name_of(r.path).casefold(): name_of(r.path) for r in rows}
+            kept = {
+                k: [names[n.casefold()] for n in v if n.casefold() in names]
+                for k, v in sections.items()
+            }
+            text = t.with_props(text, {"categories": kept})
         try:
             file = self._contents_file(folder)
             if file.exists() and t.normalise(file.read_text("utf-8")) == text:
@@ -1097,5 +1207,7 @@ class PageStore:
             # Not worth waiting for the disk: after a crash it is written again.
             self._write(join(folder, CONTENTS), text, wait=False)
             self._orders.pop(folder, None)
+            if not folder:
+                self._sections = None
         except (OSError, UnicodeDecodeError, PageRefused, PathRefused):
             log.warning("a folder's contents file could not be written")

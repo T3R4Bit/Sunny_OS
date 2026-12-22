@@ -2,6 +2,7 @@
 import { ApiError, type Schemas } from "@sunny-os/api";
 import { cache, DRAFT } from "../lib/cache";
 import { api, unwrap } from "../lib/core";
+import type { Layout } from "./categories";
 import type { PageRow } from "./model";
 import type { Draft } from "./session";
 
@@ -66,14 +67,33 @@ export async function readPage(path: string): Promise<{ page: Detail; offline: b
   }
 }
 
-export async function readPages(): Promise<PageRow[]> {
+export interface PageListing {
+  pages: PageRow[];
+  /** The sidebar's categories, in order. */
+  categories: string[];
+}
+
+export async function readWorkspace(): Promise<PageListing> {
   try {
-    const { pages } = await unwrap(api.GET("/api/pages"));
+    const { pages, categories = [] } = await unwrap(api.GET("/api/pages"));
     void cache.put("pages", pages);
-    return pages;
+    void cache.put("categories", categories);
+    return { pages, categories };
   } catch (error) {
     const copy = reachable(error) ? undefined : await cache.get<PageRow[]>("pages");
     if (!copy) throw error;
-    return copy;
+    return { pages: copy, categories: (await cache.get<string[]>("categories")) ?? [] };
   }
+}
+
+export async function readPages(): Promise<PageRow[]> {
+  return (await readWorkspace()).pages;
+}
+
+/** Replaces the sidebar's categories, and gives back the pages as they are then. */
+export async function saveCategories(layout: Layout): Promise<PageListing> {
+  const { pages, categories = [] } = await unwrap(
+    api.PUT("/api/pages/categories", { body: { categories: layout } }),
+  );
+  return { pages, categories };
 }

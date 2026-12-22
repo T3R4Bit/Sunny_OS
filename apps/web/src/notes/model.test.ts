@@ -28,6 +28,7 @@ const row = (path: string, more: Partial<PageRow> = {}): PageRow => ({
   icon: "",
   favorite: false,
   database: false,
+  category: "",
   ...more,
 });
 

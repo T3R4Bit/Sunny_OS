@@ -320,12 +320,39 @@ class PageRow(Model):
     favorite: bool = False
     #: Its pages are rows with columns.
     database: bool = False
+    #: The sidebar section a page at the top of the workspace is in. Empty for none.
+    category: str = ""
+
+
+#: A sidebar section's name.
+CategoryName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=40, pattern=r"^[^\r\n]*$"),
+]
+
+
+class Category(Model):
+    """A section of the sidebar, and the pages at the top of the workspace that are in it."""
+
+    name: CategoryName
+    #: Names of pages and folders at the top, in no particular order: the tree's own order holds.
+    pages: list[Annotated[str, StringConstraints(max_length=200)]] = Field(
+        default_factory=list, max_length=1000
+    )
+
+
+class Categories(Model):
+    """Every section, in the order the sidebar shows them."""
+
+    categories: list[Category] = Field(max_length=40)
 
 
 class PageList(Model):
     """Every page, parents before what is inside them, in the order to show."""
 
     pages: list[PageRow]
+    #: The sidebar's sections in order, empty ones as well.
+    categories: list[str] = Field(default_factory=list)
 
 
 class PageDetail(PageRow):
@@ -351,6 +378,8 @@ class PageNew(Model):
     free: bool = False
     #: A page to start from. Its text and properties are copied.
     template: PagePath | None = None
+    #: The sidebar section to put a page at the top of the workspace in.
+    category: CategoryName | None = None
 
 
 class PageSave(Model):
@@ -486,6 +515,8 @@ class DatabaseView(Model):
 class DatabaseInfo(Model):
     columns: list[DatabaseColumn] = Field(default_factory=list, max_length=40)
     views: list[DatabaseView] = Field(default_factory=list, max_length=20)
+    #: What a new row's page starts with, when it is made with no text of its own.
+    template: str = Field(default_factory=str, max_length=20_000)
 
 
 class DatabaseRow(Model):
@@ -514,6 +545,8 @@ class DatabaseData(Model):
 class DatabaseSave(Model):
     path: PagePath
     info: DatabaseInfo
+    #: A ready-made set of columns and views, used in place of ``info``.
+    starter: Literal["recipes"] | None = None
 
 
 class ColumnRename(Model):

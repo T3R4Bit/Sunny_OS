@@ -12,8 +12,18 @@ import { useHotkeys } from "../lib/hotkeys";
 import { isDesktop } from "../lib/platform";
 import { Link, navigate, useLocation } from "../lib/router";
 import { dayOf, eventClock, eventDay, longDay } from "../notes/calendar";
-import { NewPage, Trash } from "../notes/dialogs";
-import { drafts, readPages, sendDrafts } from "../notes/drafts";
+import {
+  added,
+  type Layout,
+  layoutOf,
+  placed,
+  removed,
+  renamed,
+  shifted,
+  taken,
+} from "../notes/categories";
+import { CategoryName, NewPage, Trash } from "../notes/dialogs";
+import { drafts, readWorkspace, saveCategories, sendDrafts } from "../notes/drafts";
 import { ImportDialog } from "../notes/ImportDialog";
 import {
   isActive,
@@ -25,7 +35,7 @@ import {
   parentOf,
   recent,
 } from "../notes/model";
-import { type Move, Tree } from "../notes/Tree";
+import { type CategoryAction, type Move, Tree } from "../notes/Tree";
 import { HOME, VIEWS, type ViewPath, viewOf } from "../notes/views";
 
 // The editor is by far the largest part, and the front page does without it.
@@ -45,8 +55,13 @@ export default function Workspace() {
   const writable = useScope("chat");
   const revision = useApp((s) => s.pages.revision);
   const link = useApp((s) => s.link);
-  const pages = useResource(readPages, "pages");
-  const [adding, setAdding] = useState<{ parent: string; project?: boolean } | null>(null);
+  const pages = useResource(readWorkspace, "pages");
+  const [adding, setAdding] = useState<{
+    parent: string;
+    project?: boolean;
+    category?: string;
+  } | null>(null);
+  const [naming, setNaming] = useState<{ name?: string } | null>(null);
   const [trash, setTrash] = useState(false);
   const [importing, setImporting] = useState(false);
   const [stuck, setStuck] = useState<string[]>([]);
@@ -79,21 +94,60 @@ export default function Workspace() {
   }, [asked, bringIn, address, path, writable]);
   useHotkeys({ n: () => setAdding({ parent: path }) }, writable && !view);
 
-  const rows = pages.data ?? [];
+  const rows = pages.data?.pages ?? [];
+  const categories = pages.data?.categories ?? [];
   const here = rows.find((r) => r.path === path);
-  const move = async ({ path: from, parent, before }: Move) => {
+  // The layout as it is when a change is made, not when this was drawn.
+  const layout = useRef<Layout>([]);
+  layout.current = layoutOf(rows, categories);
+  const arrange = async (next: Layout) => {
+    try {
+      pages.set(await saveCategories(next));
+    } catch (error) {
+      report(error);
+    }
+  };
+  /** Keeps the open page in sight when it, or a page it is inside, moves. */
+  const follow = (from: string, to: string) => {
+    if (path === from || path.startsWith(`${from}/`)) {
+      navigate(pageHref(to + path.slice(from.length)), true);
+    }
+  };
+  const move = async ({ path: from, parent, before, category }: Move) => {
     try {
       const moved = await unwrap(
         api.POST("/api/pages/move", {
           body: { path: from, parent, ...(before === undefined ? {} : { before }) },
         }),
       );
-      if (path === from || path.startsWith(`${from}/`)) {
-        navigate(pageHref(moved.path + path.slice(from.length)), true);
+      follow(from, moved.path);
+      const was = rows.find((r) => r.path === from);
+      if (category !== undefined && (parentOf(from) || was?.category !== category)) {
+        await arrange(placed(layout.current, nameOf(moved.path), category));
       }
     } catch (error) {
       report(error);
     }
+  };
+  const place = async (from: string, category: string) => {
+    try {
+      let at = from;
+      if (parentOf(from)) {
+        at = (await unwrap(api.POST("/api/pages/move", { body: { path: from, parent: "" } }))).path;
+        follow(from, at);
+      }
+      await arrange(placed(layout.current, nameOf(at), category));
+    } catch (error) {
+      report(error);
+    }
+  };
+  const changeCategory = (name: string, action: CategoryAction) => {
+    if (action === "rename") return setNaming({ name });
+    const next =
+      action === "remove"
+        ? removed(layout.current, name)
+        : shifted(layout.current, name, action === "up" ? -1 : 1);
+    void arrange(next);
   };
 
   return (
@@ -126,14 +180,16 @@ export default function Workspace() {
               </ul>
             </>
           )}
-          <h2 className="label tree-label">Pages</h2>
           {pages.data ? (
             <Tree
               rows={rows}
+              categories={categories}
               current={path}
               writable={writable}
-              onNew={(parent) => setAdding({ parent })}
+              onNew={(parent, category) => setAdding({ parent, category })}
               onMove={(next) => void move(next)}
+              onPlace={(from, category) => void place(from, category)}
+              onCategory={changeCategory}
             />
           ) : pages.error ? (
             <ErrorState onRetry={reload}>{pages.error}</ErrorState>
@@ -145,6 +201,11 @@ export default function Workspace() {
           {writable && (
             <Button size="sm" onClick={() => setAdding({ parent: "" })}>
               New page <Keys keys={["N"]} />
+            </Button>
+          )}
+          {writable && (
+            <Button size="sm" tone="ghost" onClick={() => setNaming({})}>
+              New category
             </Button>
           )}
           <Button size="sm" tone="ghost" onClick={() => setTrash(true)}>
@@ -168,13 +229,13 @@ export default function Workspace() {
           <Suspense fallback={<Skeleton lines={8} />}>
             <Shown
               view={view.path}
-              rows={pages.data}
+              rows={pages.data?.pages ?? null}
               onNew={() => setAdding({ parent: "", project: true })}
             />
           </Suspense>
         ) : !path ? (
           <Front
-            rows={pages.data}
+            rows={pages.data?.pages ?? null}
             stuck={stuck}
             writable={writable}
             onNew={(project) => setAdding({ parent: "", project })}
@@ -184,11 +245,31 @@ export default function Workspace() {
           <Folder row={here} rows={rows} writable={writable} />
         ) : (
           <Suspense fallback={<Skeleton lines={8} />}>
-            <PageView key={path} path={path} rows={rows} writable={writable} />
+            <PageView
+              key={path}
+              path={path}
+              rows={rows}
+              writable={writable}
+              categories={categories}
+              onPlace={(category) => arrange(placed(layout.current, nameOf(path), category))}
+            />
           </Suspense>
         )}
       </section>
       {adding && <NewPage {...adding} onClose={() => setAdding(null)} />}
+      {naming && (
+        <CategoryName
+          name={naming.name}
+          taken={(name) => taken(layout.current, name, naming.name)}
+          onSave={async (name) => {
+            const next = naming.name
+              ? renamed(layout.current, naming.name, name)
+              : added(layout.current, name);
+            pages.set(await saveCategories(next));
+          }}
+          onClose={() => setNaming(null)}
+        />
+      )}
       {trash && <Trash writable={writable} onClose={() => setTrash(false)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </div>

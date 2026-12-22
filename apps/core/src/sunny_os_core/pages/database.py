@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from ..schemas import (
     DatabaseColumn,
     DatabaseData,
+    DatabaseFilter,
     DatabaseInfo,
     DatabaseRelated,
     DatabaseRow,
@@ -45,6 +46,93 @@ STARTER = DatabaseInfo(
         DatabaseView(name="Board", kind="board", group="Status"),
     ],
 )
+
+#: What a recipe's page starts with.
+RECIPE_TEXT = """## Ingredients
+
+-
+
+## Steps
+
+1.
+
+## Notes
+"""
+
+#: Prep and cooking time together, left empty when neither is known.
+TOTAL_MINUTES = (
+    'if(empty(prop("Prep min")) and empty(prop("Cook min")), "", '
+    'prop("Prep min") + prop("Cook min"))'
+)
+
+#: A recipe book. The columns have the names a Notion recipe database is brought in with, so one
+#: brought in and one made here can be read the same way.
+RECIPES = DatabaseInfo(
+    columns=[
+        DatabaseColumn(
+            name="Cuisine",
+            kind="select",
+            options=["Italian", "Mexican", "American", "Asian", "Indian", "Mediterranean", "Other"],
+        ),
+        DatabaseColumn(
+            name="Meal",
+            kind="multi",
+            options=["Breakfast", "Lunch", "Dinner", "Snack", "Dessert", "Drink", "Prep-Ahead"],
+        ),
+        DatabaseColumn(
+            name="Tags",
+            kind="multi",
+            options=["Favorite", "Quick", "Healthy", "Spicy", "Vegetarian", "Vegan", "Gluten-free"],
+        ),
+        DatabaseColumn(name="Prep min", kind="number"),
+        DatabaseColumn(name="Cook min", kind="number"),
+        DatabaseColumn(name="Total min", kind="formula", formula=TOTAL_MINUTES),
+        DatabaseColumn(name="Servings", kind="number"),
+        DatabaseColumn(name="Rating", kind="number"),
+        DatabaseColumn(name="Last made", kind="date"),
+        DatabaseColumn(name="Source URL", kind="url"),
+    ],
+    views=[
+        DatabaseView(
+            name="Recipes",
+            kind="gallery",
+            sort="Name",
+            hidden=["Prep min", "Cook min", "Servings", "Last made", "Source URL"],
+        ),
+        DatabaseView(name="Table", kind="table", sort="Name"),
+        DatabaseView(
+            name="By meal",
+            kind="board",
+            group="Meal",
+            hidden=["Prep min", "Cook min", "Servings", "Last made", "Source URL", "Meal"],
+        ),
+        DatabaseView(
+            name="Favorites",
+            kind="gallery",
+            sort="Rating",
+            descending=True,
+            filters=[DatabaseFilter(column="Tags", op="is", value="Favorite")],
+            hidden=["Prep min", "Cook min", "Servings", "Last made", "Source URL"],
+        ),
+        DatabaseView(
+            name="30 minutes or less",
+            kind="gallery",
+            sort="Total min",
+            filters=[DatabaseFilter(column="Total min", op="less than", value="31")],
+            hidden=["Prep min", "Cook min", "Servings", "Last made", "Source URL"],
+        ),
+        DatabaseView(
+            name="Not made lately",
+            kind="list",
+            sort="Last made",
+            hidden=["Prep min", "Cook min", "Servings", "Source URL", "Total min"],
+        ),
+    ],
+    template=RECIPE_TEXT,
+)
+
+#: Sets of columns and views a database can start from, by name.
+STARTERS = {"recipes": RECIPES}
 
 
 def _info(props: t.Props) -> DatabaseInfo | None:
@@ -182,4 +270,5 @@ def add_row(
     found = read(store, path)
     name = store.free_name(found.path, title)
     filled = {k: v for k, v in props.items() if v}
+    text = text or found.info.template
     return store.create(found.path, name, t.with_props(text, filled), author).path

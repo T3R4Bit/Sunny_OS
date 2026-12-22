@@ -66,6 +66,7 @@ def test_summary_is_the_first_writing_without_markdown():
     )
     assert t.summary("```\ncode\n```\n\n---\n") == ""
     assert len(t.summary("word " * 100)) <= t.SUMMARY_LIMIT
+    assert t.summary("## Ingredients\n\n-\n\n## Steps\n\n1.\n\nSimmer.\n") == "Simmer."
 
 
 def test_links_in_code_are_not_links():

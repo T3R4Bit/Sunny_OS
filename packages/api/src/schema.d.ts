@@ -1126,6 +1126,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Categories
+         * @description Replaces the sidebar's sections: their names, their order and the pages in each.
+         */
+        put: operations["set_categories_api_pages_categories_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/database": {
         parameters: {
             query?: never;
@@ -2538,6 +2558,24 @@ export interface components {
              */
             action: "approve" | "dismiss" | "revert";
         };
+        /**
+         * Categories
+         * @description Every section, in the order the sidebar shows them.
+         */
+        Categories: {
+            /** Categories */
+            categories: components["schemas"]["Category"][];
+        };
+        /**
+         * Category
+         * @description A section of the sidebar, and the pages at the top of the workspace that are in it.
+         */
+        Category: {
+            /** Name */
+            name: string;
+            /** Pages */
+            pages?: string[];
+        };
         /** ChatDelta */
         ChatDelta: {
             /**
@@ -2818,6 +2856,8 @@ export interface components {
         DatabaseInfo: {
             /** Columns */
             columns?: components["schemas"]["DatabaseColumn"][];
+            /** Template */
+            template?: string;
             /** Views */
             views?: components["schemas"]["DatabaseView"][];
         };
@@ -2879,6 +2919,8 @@ export interface components {
             info: components["schemas"]["DatabaseInfo"];
             /** Path */
             path: string;
+            /** Starter */
+            starter?: "recipes" | null;
         };
         /** DatabaseView */
         DatabaseView: {
@@ -4175,6 +4217,11 @@ export interface components {
             /** Backlinks */
             backlinks?: string[];
             /**
+             * Category
+             * @default
+             */
+            category: string;
+            /**
              * Created At
              * @default
              */
@@ -4279,6 +4326,8 @@ export interface components {
          * @description Every page, parents before what is inside them, in the order to show.
          */
         PageList: {
+            /** Categories */
+            categories?: string[];
             /** Pages */
             pages: components["schemas"]["PageRow"][];
         };
@@ -4295,6 +4344,8 @@ export interface components {
         };
         /** PageNew */
         PageNew: {
+            /** Category */
+            category?: string | null;
             /**
              * Free
              * @default false
@@ -4332,6 +4383,11 @@ export interface components {
          * @description A page in the tree. Its path is its file in the vault, without ``.md``.
          */
         PageRow: {
+            /**
+             * Category
+             * @default
+             */
+            category: string;
             /**
              * Database
              * @default false
@@ -7696,6 +7752,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageAt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_categories_api_pages_categories_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Categories"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageList"];
                 };
             };
             /** @description Validation Error */

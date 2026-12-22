@@ -1,7 +1,7 @@
 /** A page's rows as a table, a board, cards, a list or a month. */
 import { unwrap } from "@sunny-os/api";
 import { Button, Dialog, Empty, ErrorState, Skeleton, weekday } from "@sunny-os/ui";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { api, report } from "../lib/core";
 import { Cell } from "./Cell";
 import { ColumnDialog } from "./ColumnDialog";
@@ -9,12 +9,19 @@ import { addMonths, dayOf, daysFrom, monthName, range } from "./calendar";
 import { filled } from "./computed";
 import {
   asText,
+  type Chips,
   type Column,
   cell,
+  chipsOf,
   type Filter,
   type Info,
   lanes,
   NAME,
+  type Narrow,
+  NO_NARROW,
+  narrowed,
+  narrowing,
+  pickedValues,
   type Row,
   shownRows,
   starting,
@@ -24,7 +31,9 @@ import {
   type Value,
   type View,
 } from "./database";
+import { vaultFiles } from "./files";
 import type { PageRow } from "./model";
+import { Cover } from "./PageHead";
 import { Timeline } from "./TimelineView";
 import { useDatabase } from "./useDatabase";
 
@@ -74,6 +83,7 @@ export function DatabaseView({
   const [chosen, setChosen] = useState(() => localStorage.getItem(key) ?? "");
   const [dialog, setDialog] = useState<"filter" | "view" | "new" | null>(null);
   const [column, setColumn] = useState<Column | "new" | null>(null);
+  const [narrow, setNarrow] = useState<Narrow>(NO_NARROW);
 
   if (data.error && !data.data) return <ErrorState onRetry={reload}>{data.error}</ErrorState>;
   if (!data.data) return <Skeleton lines={5} />;
@@ -84,7 +94,10 @@ export function DatabaseView({
   const view = views.find((v) => v.name === chosen) ?? views[0]!;
   const columns = info.columns ?? [];
   const { related } = data.data;
-  const shown = shownRows(filled(rows, info, related), info, view);
+  const worked = filled(rows, info, related);
+  const chips = chipsOf(worked, info);
+  const shown = shownRows(narrowed(worked, info, narrow), info, view);
+  const narrowed_ = narrowing(narrow);
 
   const save = async (next: Info) => {
     const before = data.data;
@@ -134,7 +147,12 @@ export function DatabaseView({
     try {
       const made = await unwrap(
         api.POST("/api/pages/database/row", {
-          body: { path, title: "Untitled", text: "", props: { ...starting(view, info), ...props } },
+          body: {
+            path,
+            title: "Untitled",
+            text: "",
+            props: { ...starting(view, info), ...pickedValues(info, narrow), ...props },
+          },
         }),
       );
       reload();
@@ -188,6 +206,9 @@ export function DatabaseView({
           </div>
         )}
       </div>
+      {(chips.length > 0 || rows.length > 6) && rows.length > 0 && (
+        <NarrowBar chips={chips} narrow={narrow} onChange={setNarrow} />
+      )}
       {view.kind === "board" ? (
         <Board {...parts} />
       ) : view.kind === "gallery" ? (
@@ -202,7 +223,13 @@ export function DatabaseView({
         <Table {...parts} onColumn={setColumn} onTotal={(totals) => void change({ totals })} />
       )}
       {shown.length === 0 && (
-        <Empty>{rows.length ? "No row passes this view's filters." : "No rows yet."}</Empty>
+        <Empty>
+          {!rows.length
+            ? "No rows yet."
+            : narrowed_
+              ? "No row has all of that."
+              : "No row passes this view's filters."}
+        </Empty>
       )}
       {column && (
         <ColumnDialog
@@ -377,6 +404,9 @@ function Table(
 }
 
 /** The filled cells of a row in a few words, for cards. */
+/** Kinds of cell whose value says nothing without its column's name, such as a bare 50. */
+const NAMED = new Set<string>(["number", "formula", "rollup", "date", "created", "edited"]);
+
 function Facts({ row, parts, skip }: { row: Row; parts: Parts; skip?: string }) {
   const facts = visible(parts)
     .filter((c) => c.name !== skip && asText(cell(row, c)))
@@ -385,7 +415,11 @@ function Facts({ row, parts, skip }: { row: Row; parts: Parts; skip?: string }) 
     <>
       {facts.map((c) => (
         <span key={c.name} className="card-fact">
-          <span className="sr-only">{c.name}: </span>
+          {NAMED.has(c.kind ?? "text") ? (
+            <span className="card-label">{c.name} </span>
+          ) : (
+            <span className="sr-only">{c.name}: </span>
+          )}
           <Cell
             column={c}
             value={cell(row, c)}
@@ -481,20 +515,93 @@ function Board(parts: Parts) {
   );
 }
 
+/** A search, and the choices of each select and multi-select to narrow the rows by. */
+function NarrowBar({
+  chips,
+  narrow,
+  onChange,
+}: {
+  chips: Chips[];
+  narrow: Narrow;
+  onChange: (next: Narrow) => void;
+}) {
+  const toggle = (name: string, value: string) => {
+    const now = narrow.picked[name] ?? [];
+    const next = now.includes(value) ? now.filter((v) => v !== value) : [...now, value];
+    onChange({ ...narrow, picked: { ...narrow.picked, [name]: next } });
+  };
+  return (
+    <div className="database-narrow" role="search">
+      <div className="row wrap">
+        <input
+          type="search"
+          aria-label="Search the rows"
+          placeholder="Search"
+          maxLength={200}
+          value={narrow.text}
+          onChange={(e) => onChange({ ...narrow, text: e.target.value })}
+          onKeyDown={(e) => e.key === "Escape" && onChange({ ...narrow, text: "" })}
+        />
+        {narrowing(narrow) && (
+          <Button size="sm" tone="ghost" onClick={() => onChange(NO_NARROW)}>
+            Clear
+          </Button>
+        )}
+      </div>
+      {chips.map(({ column, values }) => (
+        <div
+          key={column.name}
+          className="row wrap narrow-chips"
+          role="group"
+          aria-label={column.name}
+        >
+          <span className="label">{column.name}</span>
+          {values.map((value) => {
+            const on = narrow.picked[column.name]?.includes(value) ?? false;
+            return (
+              <button
+                key={value}
+                type="button"
+                className="narrow-chip"
+                aria-pressed={on}
+                onClick={() => toggle(column.name, value)}
+              >
+                {value}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Gallery(parts: Parts) {
   return (
     <div className="gallery">
       {parts.rows.map((row) => (
-        <article key={row.path} className="gallery-card">
-          <span className="gallery-icon" aria-hidden="true">
-            {row.icon || row.title.slice(0, 1).toUpperCase()}
-          </span>
-          <Title row={row} onPeek={parts.onPeek} />
-          {row.summary && <p className="caption">{row.summary}</p>}
-          <Facts row={row} parts={parts} />
-        </article>
+        <Card key={row.path} row={row} parts={parts} />
       ))}
     </div>
+  );
+}
+
+function Card({ row, parts }: { row: Row; parts: Parts }) {
+  const cover = asText(row.props.cover);
+  const files = useMemo(() => vaultFiles(row.path), [row.path]);
+  return (
+    <article className="gallery-card" data-pictured={cover ? true : undefined}>
+      {cover ? (
+        <Cover value={cover} files={files} />
+      ) : (
+        <span className="gallery-icon" aria-hidden="true">
+          {row.icon || row.title.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+      <Title row={row} onPeek={parts.onPeek} />
+      {row.summary && <p className="caption">{row.summary}</p>}
+      <Facts row={row} parts={parts} />
+    </article>
   );
 }
 
